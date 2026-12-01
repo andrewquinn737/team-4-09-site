@@ -308,23 +308,20 @@ body { background: var(--paper); }
 }
 
 /* Decorative geometric pattern along the hero's left edge */
-/* Continuous geometric pattern along the hero */
 .home-hero::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 85px;
+  width: 115px;
   background-color: var(--lagoon);
   background-image: url("/img/triangle-pattern.svg");
-  background-size: auto 90px;
+  background-size: 48px 56px;
   background-repeat: repeat;
   opacity: 0.22;
   pointer-events: none;
-
-  /* Softly blend the pattern into the background */
-  mask-image: linear-gradient(to right, black 35%, transparent);
+  mask-image: linear-gradient(to right, black 45%, transparent);
 }
 
 /* Desktop: blend the photograph into the text background */
