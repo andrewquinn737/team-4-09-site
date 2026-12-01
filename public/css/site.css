@@ -372,7 +372,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .home-pillars .pcard {
-  padding: 28px;
+  padding: 28px 28px 48px;
   flex-direction: column;
   gap: 16px;
 }
@@ -394,14 +394,15 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   overflow: hidden;
 }
 
+/* Subtle decorative corner accent */
 .home-pillars .pcard::after {
   content: "";
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 150px;
-  height: 85px;
-  opacity: 0.28;
+  width: 95px;
+  height: 45px;
+  opacity: 0.18;
   pointer-events: none;
   background: url("/img/triangle-pattern.svg") center / cover,
               currentColor;
