@@ -80,4 +80,34 @@
     </a>
   </div>
 </section>
+
+<!-- Latest community update -->
+<% if (update) { %>
+  <section class="page-section home-updates">
+    <div class="wrap">
+
+      <div class="update-feature">
+        <img
+          src="/img/art-<%= update.art %>.svg?v=<%= v %>"
+          alt=""
+          loading="lazy"
+        >
+
+        <div class="update-content">
+          <span class="eyebrow">Latest News</span>
+          <h2>Change in action.</h2>
+
+          <h3><%= update.title %></h3>
+          <p><%= update.summary %></p>
+
+          <a class="card-link" href="/our-work">
+            Read the update <%- icon("arrow", 18) %>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+<% } %>
+
 <%- include("partials/footer") %>
