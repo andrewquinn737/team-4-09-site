@@ -388,6 +388,39 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   color: #805B00;
 }
 
+/* Decorative geometric corner pattern */
+.home-pillars .pcard {
+  position: relative;
+  overflow: hidden;
+}
+
+.home-pillars .pcard::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 150px;
+  height: 85px;
+  opacity: 0.28;
+  pointer-events: none;
+  background: url("/img/triangle-pattern.svg") center / cover,
+              currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* Match the pattern to each pillar */
+.home-pillars .theme-teal::after {
+  color: var(--lagoon);
+}
+
+.home-pillars .theme-coral::after {
+  color: #805B00;
+}
+
+.home-pillars .theme-green::after {
+  color: var(--green);
+}
+
 /* ---------- Home "Our Impact" strip ---------- */
 .impact-strip { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
 @media (min-width: 900px) { .impact-strip { grid-template-columns: 1.1fr 1.6fr 1.5fr; } }
