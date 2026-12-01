@@ -316,7 +316,7 @@ body { background: var(--paper); }
     mask-image: linear-gradient(
       to right,
       transparent,
-      black 10%
+      black 15%
     );
   }
 
