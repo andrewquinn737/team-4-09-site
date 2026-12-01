@@ -607,7 +607,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* Two-column featured update */
 .home-updates .update-feature {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 0.85fr 1.15fr;
   align-items: center;
   gap: 40px;
 }
@@ -633,7 +633,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 .home-updates h3 {
   font-size: 1.2rem;
-  color: var(--green);
+  color: var(--navy, #102A43);
   margin: 0 0 8px;
 }
 
