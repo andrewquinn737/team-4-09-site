@@ -60,12 +60,26 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
 }));
 
 router.get("/impact-map", page(async (req, res) => {
-  const [projects, businesses] = await Promise.all([
-    pool.query(`select pr.name, pr.province, pr.summary, pr.status, pr.latitude, pr.longitude, p.name as pillar
-                from projects pr join pillars p on p.id = pr.pillar_id where pr.latitude is not null`),
-    pool.query("select name, province, what_it_does, people_employed, latitude, longitude from businesses where latitude is not null"),
+  // Pillars drive the filter buttons and pin colors, so new pillars added in the
+  // admin site show up on the map without code changes.
+  const [pillars, projects, businesses] = await Promise.all([
+    pool.query("select slug, name from pillars order by sort_order, name"),
+    pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on,
+                       pr.latitude, pr.longitude, p.name as pillar, p.slug as pillar_slug
+                from projects pr join pillars p on p.id = pr.pillar_id
+                where pr.latitude is not null and pr.longitude is not null
+                order by p.sort_order, pr.name`),
+    pool.query(`select id, name, province, what_it_does, people_employed, sustainability_pct, started_on,
+                       latitude, longitude
+                from businesses where latitude is not null and longitude is not null order by name`),
   ]);
-  res.render("impact-map", { title: "Impact Map", projects: projects.rows, businesses: businesses.rows });
+  res.render("impact-map", {
+    title: "Impact Map",
+    pillars: pillars.rows,
+    projects: projects.rows,
+    businesses: businesses.rows,
+    asOf: new Date(),
+  });
 }));
 
 router.get("/our-businesses", page(async (req, res) => {

@@ -128,6 +128,15 @@ a.card:hover { border-color: var(--wave); transform: translateY(-2px); color: in
 /* Map */
 .map { height: 420px; border-radius: var(--radius); border: 1px solid var(--line); background: #CFE6E4; }
 @media (min-width: 900px) { .map { height: 540px; } }
+.map-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.map-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.map-filter:hover { border-color: var(--navy); }
+.map-filter.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.map-filter:focus-visible, .map-show:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.map-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--muted); flex: none; }
+.map-count { font-size: .8rem; opacity: .75; }
+.map-note { font-size: .88rem; margin: 8px 0 0; }
+.map-list-actions { display: inline-flex; align-items: center; gap: 10px; }
 
 /* CTA band */
 .cta { background: var(--lagoon); color: #fff; border-radius: var(--radius); padding: 28px 22px; }
