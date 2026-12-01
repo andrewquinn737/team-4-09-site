@@ -446,6 +446,65 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .update-card strong { display: block; color: var(--navy); line-height: 1.25; margin: 2px 0 4px; }
 .update-card p { margin: 0 0 4px; font-size: .88rem; color: var(--muted); }
 
+/* ---------- Homepage impact section ---------- */
+
+.home-impact {
+  background: var(--sand);
+  padding: 64px 0;
+  text-align: center;
+}
+
+/* Space out the impact statistics */
+.home-impact .istats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  max-width: 900px;
+  margin: 32px auto;
+}
+
+.home-impact .istat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.home-impact .istat strong {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+}
+
+/* Give each statistic a brand color */
+.home-impact .istat:nth-child(1) {
+  color: var(--lagoon);
+}
+
+.home-impact .istat:nth-child(2) {
+  color: var(--green);
+}
+
+.home-impact .istat:nth-child(3) {
+  color: #805B00;
+}
+
+.home-impact .istat span {
+  color: var(--navy);
+}
+
+.home-impact .btn {
+  margin-top: 24px;
+}
+
+/* Keep statistics readable on mobile */
+@media (max-width: 600px) {
+  .home-impact .istats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
 /* ---------- Page title bar (Impact) ---------- */
 .title-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 18px; }
 .title-bar h1 { margin: 0; }
