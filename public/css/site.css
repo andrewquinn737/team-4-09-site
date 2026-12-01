@@ -606,6 +606,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 .home-updates-grid {
   display: grid;
+  /* Match card heights when the cards stack. */
+  grid-auto-rows: 1fr;
   gap: 20px;
 }
 
@@ -618,6 +620,15 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
+}
+
+.home-update-card .card-link {
+  text-decoration: none;
+}
+
+.home-update-card .card-link:hover,
+.home-update-card .card-link:focus-visible {
+  text-decoration: underline;
 }
 
 .home-news {
@@ -635,6 +646,13 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 .home-accountability {
   background: var(--teal-tint);
+  text-align: left;
+}
+
+.home-accountability-icon {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--lagoon);
 }
 
 .home-accountability:only-child {
