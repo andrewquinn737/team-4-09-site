@@ -1,17 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
 
-  <!-- Seamless geometric pattern -->
+  <!-- Seamless repeating triangle pattern -->
   <g fill="none" stroke="white" stroke-width="2.5">
-    <path d="M0 0L24 28L48 0
-             M0 56L24 28L48 56
-             M0 0V56
-             M48 0V56
-             M24 0V56"></path>
-
-    <!-- Nested triangle details -->
-    <path d="M6 7H18V21Z
-             M30 7H42L30 21Z
-             M6 49H18V35Z
-             M30 49H42L30 35Z"></path>
+    <path d="M0 0L48 48 M48 0L0 48"></path>
+    <path d="M0 0H48V48H0Z"></path>
+    <path d="M12 5H36L24 17Z"></path>
+    <path d="M12 43H36L24 31Z"></path>
+    <path d="M5 12V36L17 24Z"></path>
+    <path d="M43 12V36L31 24Z"></path>
   </g>
 </svg>
