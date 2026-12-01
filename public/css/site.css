@@ -300,6 +300,29 @@ body { background: var(--paper); }
   margin-bottom: 28px;
 }
 
+/* Hide decorative artwork when screen space is limited */
+@media (max-width: 1100px) {
+  .home-hero::before {
+    display: none;
+  }
+}
+
+/* Decorative geometric pattern along the hero's left edge */
+.home-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 65px;
+  background-color: var(--lagoon);
+  background-image: url("/img/triangle-pattern.svg");
+  background-size: 110px 90px;
+  opacity: 0.18;
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%);
+}
+
 /* Desktop: blend the photograph into the text background */
 /* Desktop hero: balance the text and photograph */
 @media (min-width: 900px) {
