@@ -598,6 +598,63 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   }
 }
 
+/* ---------- Homepage recent updates ---------- */
+
+.home-updates {
+  padding: 40px 0;
+}
+
+/* Two-column featured update */
+.home-updates .update-feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 40px;
+}
+
+/* Featured community image */
+.home-updates .update-feature img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* Update text */
+.home-updates .update-content {
+  max-width: 480px;
+}
+
+.home-updates h2 {
+  font-size: 1.8rem;
+  margin: 6px 0 16px;
+}
+
+.home-updates h3 {
+  font-size: 1.2rem;
+  color: var(--green);
+  margin: 0 0 8px;
+}
+
+.home-updates p {
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+
+/* Stack the image and text on smaller screens */
+@media (max-width: 760px) {
+  .home-updates .update-feature {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .home-updates .update-feature img {
+    height: 200px;
+  }
+}
+
 /* ---------- Page title bar (Impact) ---------- */
 .title-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 18px; }
 .title-bar h1 { margin: 0; }
