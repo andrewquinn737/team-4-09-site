@@ -53,7 +53,8 @@ jobs:
 
       - name: Build the deploy bundle
         run: |
-          VERSION="gh-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          # Run number + attempt, so re-running a failed deploy gets a fresh version label.
+          VERSION="gh-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA::7}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           # Everything except Git data, installed packages (Beanstalk runs npm install),
           # infrastructure templates and CI files.
@@ -79,20 +80,20 @@ jobs:
         run: |
           aws elasticbeanstalk update-environment --environment-name "$EB_ENV" --version-label "$VERSION" \
             --query '[EnvironmentName,Status]' --output text
-          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENV"
 
       # Pass only when Beanstalk runs this exact version, health is Green, and the
       # live site answers over HTTPS.
       - name: Verify the deploy
         run: |
-          for i in $(seq 1 30); do
-            read -r LABEL HEALTH <<< "$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENV" \
-              --query 'Environments[0].[VersionLabel,Health]' --output text)"
-            echo "version=$LABEL health=$HEALTH"
-            if [ "$LABEL" = "$VERSION" ] && [ "$HEALTH" = "Green" ]; then
+          # Check every 15 seconds for up to 10 minutes.
+          for i in $(seq 1 40); do
+            read -r STATUS LABEL HEALTH <<< "$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENV" \
+              --query 'Environments[0].[Status,VersionLabel,Health]' --output text)"
+            echo "status=$STATUS version=$LABEL health=$HEALTH"
+            if [ "$STATUS" = "Ready" ] && [ "$LABEL" = "$VERSION" ] && [ "$HEALTH" = "Green" ]; then
               curl -fsS "$SITE_URL/health" && echo && echo "Live at $SITE_URL" && exit 0
             fi
-            sleep 10
+            sleep 15
           done
           echo "::error::Deploy did not become healthy. Check the environment's Events and logs in the Beanstalk console."
           aws elasticbeanstalk describe-events --environment-name "$EB_ENV" --max-items 15 \
