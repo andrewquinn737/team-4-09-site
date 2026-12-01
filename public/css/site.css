@@ -274,7 +274,7 @@ body { background: var(--paper); }
   width: 60%;
   height: 100%;
   object-fit: cover;
-  object-position: 35% center;
+  object-position: 20% center;
   mask-image: linear-gradient(to right, transparent, black 25%);
 }
 
