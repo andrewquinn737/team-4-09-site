@@ -450,83 +450,150 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage impact section ---------- */
 
+/* ---------- Homepage impact strip ---------- */
+
 .home-impact {
   background: var(--sand);
-  padding: 32px 0;
-  text-align: center;
+  padding: 28px 0;
 }
 
-/* Reduce spacing around the heading */
+/* Arrange heading, statistics and button horizontally */
+.home-impact .wrap {
+  display: grid;
+  grid-template-columns: 1.2fr 2fr auto;
+  align-items: center;
+  column-gap: 28px;
+  row-gap: 8px;
+}
+
+/* Heading and description */
 .home-impact .section-heading {
-  margin-bottom: 16px;
+  text-align: left;
+  margin: 0;
 }
 
 .home-impact .section-heading h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
   margin: 6px 0;
 }
 
 .home-impact .section-heading p {
-  margin: 8px 0 0;
+  font-size: 0.9rem;
+  margin: 0;
 }
 
-/* Compact statistics layout */
+/* Statistics layout */
 .home-impact .istats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  max-width: 750px;
-  margin: 20px auto;
+  gap: 12px;
+  margin: 0;
 }
 
 .home-impact .istat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 8px;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 1px solid #D9D5C9;
 }
 
+/* Statistic numbers */
 .home-impact .istat strong {
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-  line-height: 1;
+  font-size: 2rem;
+  line-height: 1.1;
 }
 
+.home-impact .istat span {
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* Compact icons above each statistic */
 .home-impact .istat svg {
-  width: 28px;
-  height: 28px;
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 4px;
 }
 
-/* Match the three brand colors */
+/* Blue: projects */
+.home-impact .istat:nth-child(1) strong,
 .home-impact .istat:nth-child(1) svg {
   color: var(--lagoon);
 }
 
+/* Green: people served */
+.home-impact .istat:nth-child(2) strong,
 .home-impact .istat:nth-child(2) svg {
   color: var(--green);
 }
 
+/* Gold: local jobs */
+.home-impact .istat:nth-child(3) strong,
 .home-impact .istat:nth-child(3) svg {
   color: #805B00;
 }
 
-/* Reduce spacing below statistics */
+/* Reporting date below the statistics */
 .home-impact .as-of {
-  margin: 8px 0;
-  font-size: 0.85rem;
+  grid-column: 2;
+  grid-row: 2;
+  text-align: center;
+  margin: 0;
+  font-size: 0.75rem;
 }
 
+/* Explore our impact button */
 .home-impact .btn {
-  margin-top: 12px;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
+  white-space: nowrap;
 }
 
-/* Keep statistics side by side on mobile */
+/* Responsive layout for smaller screens */
+@media (max-width: 900px) {
+  .home-impact .wrap {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .home-impact .section-heading {
+    text-align: center;
+  }
+
+  .home-impact .as-of,
+  .home-impact .btn {
+    grid-column: auto;
+    grid-row: auto;
+    justify-self: center;
+  }
+
+  .home-impact .istat:first-child {
+    border-left: none;
+  }
+}
+
+/* Reduce spacing on mobile */
 @media (max-width: 600px) {
   .home-impact .istats {
-    gap: 8px;
+    gap: 4px;
   }
 
   .home-impact .istat {
-    padding: 4px;
+    padding: 6px;
+  }
+
+  .home-impact .istat strong {
+    font-size: 1.75rem;
+  }
+
+  .home-impact .istat span {
     font-size: 0.8rem;
   }
 }
