@@ -54,18 +54,19 @@ router.get("/", page(async (req, res) => {
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 1"),
+    pool.query("select title, summary, art, photo, published_on from updates order by published_on desc limit 1"),
   ]);
   res.render("home", { title: null, text, pillars: pillars.rows, stats, update: update.rows[0] });
 }));
 
 router.get("/about", page(async (req, res) => {
-  const [text, people, partners] = await Promise.all([
+  const [text, people, partners, photos] = await Promise.all([
     siteText(),
     pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
     pool.query("select name, kind, website, since_year from partners order by name"),
+    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' order by sort_order"),
   ]);
-  res.render("about", { title: "About", text, people: people.rows, partners: partners.rows });
+  res.render("about", { title: "About", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
 router.get("/our-work", page(async (req, res) => {
@@ -75,7 +76,7 @@ router.get("/our-work", page(async (req, res) => {
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 3"),
+    pool.query("select title, summary, art, photo, published_on from updates order by published_on desc limit 3"),
   ]);
   res.render("work", { title: "Our Work", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
 }));
@@ -84,12 +85,14 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, updates] = await Promise.all([
+  const [projects, results, updates, photos] = await Promise.all([
     pool.query("select name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
     recentResults(5, pillar.id),
-    pool.query("select title, summary, art, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
+    pool.query("select title, summary, art, photo, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
+    // Only published photos; a withdrawn photo disappears from the site immediately.
+    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows });
+  res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows, photos: photos.rows });
 }));
 
 // Map data for the Impact page (written by Kevin for the original Impact Map page).
@@ -190,7 +193,7 @@ router.get("/contact", page(async (req, res) => {
   const { rows } = await pool.query("select name, title, email from people where group_name = 'contact' order by sort_order");
   // ?type=donor (from Get Involved) pre-selects the inquiry type. The form itself arrives in Phase 2.
   const type = INQUIRY_PATHS.some((p) => p.type === req.query.type) ? req.query.type : "";
-  res.render("contact", { title: "Contact", contacts: rows, type });
+  res.render("contact", { title: "Contact", contacts: rows, type, text: await siteText() });
 }));
 
 module.exports = router;
