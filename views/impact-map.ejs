@@ -5,13 +5,13 @@
   var points = projects.map(function (p) {
     return { id: "p" + p.id, kind: "project", cat: p.pillar_slug, name: p.name,
              label: p.pillar + " · " + p.province, status: p.status,
-             detail: p.started_on ? "Started " + fmtDate(p.started_on) : "",
-             summary: p.summary, lat: Number(p.latitude), lng: Number(p.longitude) };
+             detail: p.people_served.toLocaleString("en-US") + " people served · updated " + fmtDate(p.last_update),
+             summary: p.latest_note || p.summary, lat: Number(p.latitude), lng: Number(p.longitude) };
   }).concat(businesses.map(function (b) {
     return { id: "b" + b.id, kind: "business", cat: "business", name: b.name,
              label: "Business · " + b.province,
-             detail: b.people_employed + " jobs · " + b.sustainability_pct + "% self-sustaining",
-             summary: b.what_it_does, lat: Number(b.latitude), lng: Number(b.longitude) };
+             detail: b.people_employed + " jobs · " + b.sustainability_pct + "% self-sustaining · updated " + fmtDate(b.last_update),
+             summary: b.latest_note || b.what_it_does, lat: Number(b.latitude), lng: Number(b.longitude) };
   }));
   var filters = pillars.map(function (p) { return { cat: p.slug, name: p.name }; })
     .concat([{ cat: "business", name: "Businesses" }]);
@@ -21,7 +21,7 @@
 <section class="page-hero"><div class="wrap">
   <span class="eyebrow">Impact map</span>
   <h1>Where we work</h1>
-  <p class="lead">Projects by pillar and SRCA businesses across the Solomon Islands. Tap a marker, or use the list below, for details.</p>
+  <p class="lead">Projects by pillar and SRCA businesses across the Solomon Islands. Every location comes from field visits our staff recorded and our team approved.</p>
 </div></section>
 <section class="section-tight"><div class="wrap">
   <div class="map-filters" role="group" aria-label="Filter the map">
@@ -34,7 +34,7 @@
   </div>
 
   <div id="map" class="map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
-  <p class="muted map-note" id="map-note">Showing <%= points.length %> locations · as of <%= asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) %></p>
+  <p class="muted map-note" id="map-note">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
 
   <h2 class="mt28">All locations</h2>
   <ul class="list" id="map-list">
@@ -50,7 +50,7 @@
         </span>
       </li>
     <% }) %>
-    <% if (!points.length) { %><li>No locations to show yet.</li><% } %>
+    <% if (!points.length) { %><li>No approved field entries to show yet.</li><% } %>
   </ul>
 </div></section>
 <%- include("partials/footer", { extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>

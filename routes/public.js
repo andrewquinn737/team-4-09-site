@@ -60,25 +60,57 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
 }));
 
 router.get("/impact-map", page(async (req, res) => {
-  // Pillars drive the filter buttons and pin colors, so new pillars added in the
-  // admin site show up on the map without code changes.
+  // The map is fed by APPROVED field entries only (brief: "fed by approved field app
+  // entries"). A project or business appears once it has at least one approved entry;
+  // pending and rejected entries never reach the public site.
+  // Pins use the project/business location, not the GPS of each visit, so no
+  // family's home is pinned. Pillars drive the filters, so new pillars just work.
   const [pillars, projects, businesses] = await Promise.all([
     pool.query("select slug, name from pillars order by sort_order, name"),
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on,
-                       pr.latitude, pr.longitude, p.name as pillar, p.slug as pillar_slug
-                from projects pr join pillars p on p.id = pr.pillar_id
+                       pr.latitude, pr.longitude, p.name as pillar, p.slug as pillar_slug,
+                       agg.people_served, agg.last_update, latest.note as latest_note
+                from projects pr
+                join pillars p on p.id = pr.pillar_id
+                join lateral (
+                  select count(*) as n, coalesce(sum(fe.people_served), 0)::int as people_served,
+                         max(fe.entry_date) as last_update
+                  from field_entries fe
+                  where fe.project_id = pr.id and fe.review_status = 'approved'
+                ) agg on agg.n > 0
+                left join lateral (
+                  select fe.note from field_entries fe
+                  where fe.project_id = pr.id and fe.review_status = 'approved' and fe.note is not null
+                  order by fe.entry_date desc, fe.id desc limit 1
+                ) latest on true
                 where pr.latitude is not null and pr.longitude is not null
                 order by p.sort_order, pr.name`),
-    pool.query(`select id, name, province, what_it_does, people_employed, sustainability_pct, started_on,
-                       latitude, longitude
-                from businesses where latitude is not null and longitude is not null order by name`),
+    pool.query(`select b.id, b.name, b.province, b.what_it_does, b.people_employed, b.sustainability_pct,
+                       b.started_on, b.latitude, b.longitude,
+                       agg.last_update, latest.note as latest_note
+                from businesses b
+                join lateral (
+                  select count(*) as n, max(fe.entry_date) as last_update
+                  from field_entries fe
+                  where fe.business_id = b.id and fe.review_status = 'approved'
+                ) agg on agg.n > 0
+                left join lateral (
+                  select fe.note from field_entries fe
+                  where fe.business_id = b.id and fe.review_status = 'approved' and fe.note is not null
+                  order by fe.entry_date desc, fe.id desc limit 1
+                ) latest on true
+                where b.latitude is not null and b.longitude is not null
+                order by b.name`),
   ]);
+  // "As of" = the newest approved entry shown, not today's date.
+  const dates = projects.rows.concat(businesses.rows).map((r) => r.last_update).filter(Boolean);
+  const asOf = dates.length ? new Date(Math.max(...dates.map((d) => new Date(d).getTime()))) : null;
   res.render("impact-map", {
     title: "Impact Map",
     pillars: pillars.rows,
     projects: projects.rows,
     businesses: businesses.rows,
-    asOf: new Date(),
+    asOf,
   });
 }));
 
