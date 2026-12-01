@@ -1,0 +1,12 @@
+<%# Three colored pillar cards (Education / Basic Needs / Job Creation). Used on Home and Impact. %>
+<div class="pillar-cards">
+  <% pillars.forEach(function (p) { %>
+    <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
+      <span class="pc-icon"><%- icon(p.icon, 26) %></span>
+      <span>
+        <h3><%= p.name %></h3>
+        <p><%= p.summary %></p>
+      </span>
+    </a>
+  <% }) %>
+</div>

@@ -1,73 +1,58 @@
+<%
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+%>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="hero">
-  <div class="hero-sun" aria-hidden="true"></div>
-  <div class="wrap">
-    <span class="eyebrow on-sun">Solomon Islands</span>
-    <h1><%= text.tagline || "Community-led change" %></h1>
-    <p><%= text.mission %></p>
-    <div class="btn-row">
-      <a class="btn btn-sun" href="/get-involved">Get Involved</a>
-      <a class="btn btn-ghost ghost-light" href="/our-work">See our work</a>
-    </div>
-  </div>
-  <svg class="hero-waves" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 28c120-24 240-24 360 0s240 24 360 0 240-24 360 0 240 24 360 0v28H0z" fill="#11908E"/>
-    <path d="M0 40c120-18 240-18 360 0s240 18 360 0 240-18 360 0 240 18 360 0v16H0z" fill="#F6F1E7"/>
-  </svg>
-</section>
 
-<section class="section-tight">
+<section class="home-hero">
+  <img class="art" src="/img/art-islands.svg" alt="" width="800" height="450">
   <div class="wrap">
-    <div class="stats" aria-label="Headline results">
-      <div class="stat"><strong><%= counts.projects %></strong><span>active and completed projects</span></div>
-      <div class="stat"><strong><%= counts.provinces %></strong><span>provinces reached</span></div>
-      <div class="stat"><strong><%= counts.businesses %></strong><span>community businesses</span></div>
-      <div class="stat"><strong><%= counts.jobs %></strong><span>local jobs in SRCA businesses</span></div>
+    <div class="panel">
+      <h1><%= text.tagline %></h1>
+      <p><%= text.mission %></p>
+      <div class="btn-row">
+        <a class="btn" href="/our-work">Explore our work <%- icon("arrow", 18) %></a>
+        <a class="btn btn-outline" href="/get-involved">Partner with us <%- icon("arrow", 18) %></a>
+      </div>
     </div>
-    <p class="as-of">As of <%= new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) %>. Results will come from approved field reports once the field app launches.</p>
   </div>
 </section>
 
-<section class="section">
+<section class="page-section">
   <div class="wrap">
-    <span class="eyebrow">Our pillars</span>
-    <h2>Where we focus</h2>
-    <div class="grid grid-4 mt18">
-      <% pillars.forEach(function (p) { %>
-        <a class="card" href="/our-work/<%= p.slug %>">
-          <span class="card-icon"><%- icon(p.icon, 24) %></span>
-          <h3><%= p.name %></h3>
-          <p class="muted"><%= p.summary %></p>
-          <span class="card-link">Learn more <%- icon("arrow", 18) %></span>
+    <h2 class="sr-only">Our pillars</h2>
+    <%- include("partials/pillar-cards", { pillars: pillars }) %>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap">
+    <div class="impact-strip">
+      <div>
+        <h2 class="underline-coral">Our Impact</h2>
+        <p class="muted">A growing difference in communities across the Solomon Islands.</p>
+        <a class="card-link" href="/impact">See all results <%- icon("arrow", 18) %></a>
+      </div>
+      <div>
+        <div class="istats">
+          <div class="istat"><%- icon("gear", 30) %><strong><%= n(stats.projects) %></strong><span>Projects</span></div>
+          <div class="istat"><%- icon("people", 30) %><strong><%= n(stats.people_served) %></strong><span>People served</span></div>
+          <div class="istat"><%- icon("bag", 30) %><strong><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
+        </div>
+        <% if (stats.as_of) { %><p class="as-of">From approved field reports, as of <%= day(stats.as_of) %>.</p><% } %>
+      </div>
+      <% if (update) { %>
+        <a class="update-card" href="/our-work">
+          <img src="/img/art-<%= update.art %>.svg" alt="" width="110" height="84" loading="lazy">
+          <span>
+            <small>Recent update</small>
+            <strong><%= update.title %></strong>
+            <p><%= update.summary %></p>
+            <span class="card-link">Read the update <%- icon("arrow", 16) %></span>
+          </span>
         </a>
-      <% }) %>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap grid grid-2 center-items">
-    <div>
-      <span class="eyebrow">See the results</span>
-      <h2>Every project, on the map</h2>
-      <p class="lead">Explore where we work across the provinces, from water systems in Makira to youth trades in Honiara.</p>
-      <a class="btn" href="/impact-map"><%- icon("map", 20) %>Open the impact map</a>
-    </div>
-    <div class="card">
-      <h3>Accountable by design</h3>
-      <p class="muted">Annual reports, governance documents and where the money goes are all public.</p>
-      <a class="card-link" href="/accountability">Accountability <%- icon("arrow", 18) %></a>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="cta">
-      <h2>Partner with us</h2>
-      <p>Donors, universities and businesses each have a path to get involved.</p>
-      <a class="btn btn-sun" href="/get-involved">Find your path</a>
+      <% } %>
     </div>
   </div>
 </section>

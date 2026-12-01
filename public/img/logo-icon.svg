@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SRCA">
-  <!-- Compact icon: sunrise over the lagoon with a canoe. Flat shapes so it works at 16px and in one color. -->
-  <circle cx="32" cy="32" r="32" fill="#0B3954"/>
-  <path d="M14 34a18 18 0 0 1 36 0z" fill="#F2A541"/>
-  <path d="M6 38c6-4 10-4 16 0s10 4 16 0 10-4 16 0 6 2 6 2v4H6z" fill="#11908E"/>
-  <path d="M4 47c7-4 12-4 18 0s11 4 18 0 11-4 18 0 6 2 6 2v15H4z" fill="#0E7C7B"/>
-  <path d="M19 42h26l-3 4H22z" fill="#F6F1E7"/>
+  <!-- SRCA mark: a hibiscus over two teal waves. Flat shapes so it stays clear at 16 px and prints in one color. -->
+  <g transform="translate(32 25)">
+    <g fill="#D24A35">
+      <ellipse rx="8" ry="13" transform="rotate(0) translate(0 -10)"/>
+      <ellipse rx="8" ry="13" transform="rotate(72) translate(0 -10)"/>
+      <ellipse rx="8" ry="13" transform="rotate(144) translate(0 -10)"/>
+      <ellipse rx="8" ry="13" transform="rotate(216) translate(0 -10)"/>
+      <ellipse rx="8" ry="13" transform="rotate(288) translate(0 -10)"/>
+    </g>
+    <circle r="5" fill="#8E2A1E"/>
+    <path d="M0 0l8-11" stroke="#F2B544" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="8.5" cy="-11.5" r="2.4" fill="#F2B544"/>
+  </g>
+  <path d="M6 50c6-5 11-5 17 0s11 5 17 0 11-5 17 0" fill="none" stroke="#1B6E6E" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M12 59c5-4 9-4 14 0s9 4 14 0 9-4 14 0" fill="none" stroke="#2E9A93" stroke-width="4" stroke-linecap="round"/>
 </svg>

@@ -1,19 +1,61 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <span class="eyebrow">Our work</span>
-  <h1>Four pillars, one community-led approach</h1>
-  <p class="lead">Each pillar has its own goals, projects and results. Choose one to see what's happening on the ground.</p>
-</div></section>
-<section class="section"><div class="wrap grid grid-2">
-  <% pillars.forEach(function (p) { %>
-    <a class="card" href="/our-work/<%= p.slug %>">
-      <span class="card-icon"><%- icon(p.icon, 24) %></span>
-      <h3><%= p.name %></h3>
-      <p class="muted"><%= p.summary %></p>
-      <div class="meta"><span><%- icon("pin", 16) %><%= p.project_count %> project<%= p.project_count === 1 ? "" : "s" %></span></div>
-      <span class="card-link">See projects and results <%- icon("arrow", 18) %></span>
-    </a>
-  <% }) %>
-</div></section>
+
+<section class="banner">
+  <img src="/img/art-islands.svg" alt="" width="800" height="450">
+  <div class="banner-shade" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1>Our Work</h1>
+    <p>Community-led programs that support people, strengthen communities and create lasting opportunities across the Solomon Islands.</p>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap">
+    <% pillars.forEach(function (p) { %>
+      <article class="prow">
+        <img src="/img/art-<%= p.slug %>.svg" alt="" width="400" height="260" loading="lazy">
+        <div class="prow-body">
+          <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
+          <div>
+            <h2><%= p.name %></h2>
+            <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
+            <p><%= p.summary %></p>
+          </div>
+        </div>
+        <div class="prow-goal theme-<%= p.theme %>">
+          <strong>Our goal:</strong>
+          <p><%= p.goal_statement %></p>
+          <a class="card-link" href="/our-work/<%= p.slug %>">Learn more<span class="sr-only"> about <%= p.name %></span> <%- icon("arrow", 18) %></a>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap two-col">
+    <div class="panel-card">
+      <div class="section-head"><%- icon("list", 22) %><h2>Related Projects</h2></div>
+      <p class="muted">Explore some of our current and ongoing initiatives across communities.</p>
+      <ul class="link-list">
+        <% projects.forEach(function (pr) { %>
+          <li><span class="pin"><%- icon("pin", 18) %></span><a href="/our-work/<%= pr.pillar_slug %>"><%= pr.name %></a><span class="muted">· <%= pr.province %></span></li>
+        <% }) %>
+      </ul>
+    </div>
+    <div class="panel-card">
+      <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
+      <p class="muted">The latest from our projects, our communities and our partners.</p>
+      <ul class="news-list">
+        <% updates.forEach(function (u) { %>
+          <li>
+            <img src="/img/art-<%= u.art %>.svg" alt="" width="84" height="64" loading="lazy">
+            <span><strong><%= u.title %></strong><span><%= u.summary %></span></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</section>
 <%- include("partials/footer") %>

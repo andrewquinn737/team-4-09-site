@@ -1,34 +1,69 @@
+<% function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; } %>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <a href="/our-work" class="muted">← Our Work</a>
-  <h1 class="mt8"><span class="card-icon"><%- icon(pillar.icon, 24) %></span><%= pillar.name %></h1>
-  <p class="lead"><%= pillar.summary %></p>
-</div></section>
-<section class="section"><div class="wrap grid grid-2">
-  <div>
-    <h2>Goals</h2>
-    <ul>
-      <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
+
+<section class="banner">
+  <img src="/img/art-<%= pillar.slug %>.svg" alt="" width="400" height="260">
+  <div class="banner-shade" aria-hidden="true"></div>
+  <div class="wrap">
+    <a href="/our-work" class="on-dark">← Our Work</a>
+    <h1 class="mt8"><%= pillar.name %></h1>
+    <p><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap two-col">
+    <div class="prow-goal theme-<%= pillar.theme %> m0">
+      <strong>Our goal:</strong>
+      <p><%= pillar.goal_statement %></p>
+      <ul>
+        <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
+      </ul>
+    </div>
+    <div class="panel-card">
+      <div class="section-head"><%- icon("chart", 22) %><h2>Results</h2></div>
+      <% if (results.length) { %>
+        <ul class="link-list">
+          <% results.forEach(function (r) { %>
+            <li><span><strong><%= r.project %></strong> <span class="muted">· <%= r.province %> · <%= day(r.entry_date) %></span><br><%= r.note %></span></li>
+          <% }) %>
+        </ul>
+        <p class="source-note"><%- icon("info", 18) %>From field entries reviewed and approved by SRCA staff.</p>
+      <% } else { %>
+        <p class="muted">Results will appear here as field staff record approved entries.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap">
+    <h2 class="underline-coral">Projects</h2>
+    <div class="grid grid-2 mt16">
+      <% projects.forEach(function (p) { %>
+        <div class="card">
+          <span class="tag tag-<%= p.status %>"><%= p.status %></span>
+          <h3><%= p.name %></h3>
+          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= new Date(p.started_on).getFullYear() %></span><% } %></div>
+          <p class="muted"><%= p.summary %></p>
+        </div>
+      <% }) %>
+      <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
+    </div>
+  </div>
+</section>
+
+<% if (updates.length) { %>
+<section class="page-section">
+  <div class="wrap panel-card">
+    <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
+    <ul class="news-list">
+      <% updates.forEach(function (u) { %>
+        <li><img src="/img/art-<%= u.art %>.svg" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
+      <% }) %>
     </ul>
   </div>
-  <div class="card">
-    <h3>Results and stories</h3>
-    <p class="muted">Photos, success stories and results for this pillar will appear here as field staff record approved entries.</p>
-  </div>
-</div></section>
-<section class="section-tight"><div class="wrap">
-  <h2>Projects</h2>
-  <div class="grid grid-2">
-    <% projects.forEach(function (p) { %>
-      <div class="card">
-        <span class="tag tag-<%= p.status %>"><%= p.status %></span>
-        <h3><%= p.name %></h3>
-        <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= new Date(p.started_on).getFullYear() %></span><% } %></div>
-        <p class="muted"><%= p.summary %></p>
-      </div>
-    <% }) %>
-    <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
-  </div>
-</div></section>
+</section>
+<% } %>
 <%- include("partials/footer") %>
