@@ -1,0 +1,100 @@
+# Deploy to AWS Elastic Beanstalk whenever code lands on main
+# (a merged pull request or a direct push), or on demand from the Actions tab.
+#
+# AWS access: GitHub's OIDC token is exchanged for short-lived credentials for the
+# IAM role team409-github-deploy. Only this repo's main branch can assume it, and it
+# can only upload app versions and deploy them to team409-env. No AWS keys are stored.
+name: Deploy to Elastic Beanstalk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job request the OIDC token for AWS
+  contents: read
+
+# One deploy at a time; a newer merge waits for the running deploy to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  EB_APP: team409
+  EB_ENV: team409-env
+  EB_BUCKET: elasticbeanstalk-us-east-1-017110365814
+  ROLE_ARN: arn:aws:iam::017110365814:role/team409-github-deploy
+  SITE_URL: https://app.4-09.is404.net
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Catch a broken app before it reaches AWS: it must start and answer /health.
+      - name: Smoke test
+        run: |
+          PORT=8080 node app.js &
+          sleep 3
+          curl -fsS http://localhost:8080/health
+          kill %1
+
+      - name: Build the deploy bundle
+        run: |
+          VERSION="gh-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          # Everything except Git data, installed packages (Beanstalk runs npm install),
+          # infrastructure templates and CI files.
+          zip -q -r "$VERSION.zip" . -x ".git/*" "node_modules/*" "infra/*" ".github/*" "*.zip"
+          unzip -l "$VERSION.zip" | tail -1
+
+      - name: Sign in to AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload and register the app version
+        run: |
+          aws s3 cp "$VERSION.zip" "s3://$EB_BUCKET/$EB_APP/$VERSION.zip"
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APP" \
+            --version-label "$VERSION" \
+            --description "$(git log -1 --pretty=%s | cut -c1-180)" \
+            --source-bundle S3Bucket="$EB_BUCKET",S3Key="$EB_APP/$VERSION.zip"
+
+      - name: Deploy to the environment
+        run: |
+          aws elasticbeanstalk update-environment --environment-name "$EB_ENV" --version-label "$VERSION" \
+            --query '[EnvironmentName,Status]' --output text
+          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENV"
+
+      # Pass only when Beanstalk runs this exact version, health is Green, and the
+      # live site answers over HTTPS.
+      - name: Verify the deploy
+        run: |
+          for i in $(seq 1 30); do
+            read -r LABEL HEALTH <<< "$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENV" \
+              --query 'Environments[0].[VersionLabel,Health]' --output text)"
+            echo "version=$LABEL health=$HEALTH"
+            if [ "$LABEL" = "$VERSION" ] && [ "$HEALTH" = "Green" ]; then
+              curl -fsS "$SITE_URL/health" && echo && echo "Live at $SITE_URL" && exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Deploy did not become healthy. Check the environment's Events and logs in the Beanstalk console."
+          aws elasticbeanstalk describe-events --environment-name "$EB_ENV" --max-items 15 \
+            --query 'Events[].[EventDate,Severity,Message]' --output table
+          exit 1

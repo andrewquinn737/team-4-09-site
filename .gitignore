@@ -1,0 +1,6 @@
+node_modules/
+*.zip
+rds-ca.pem
+.DS_Store
+# Local secrets never go in Git
+.env*
