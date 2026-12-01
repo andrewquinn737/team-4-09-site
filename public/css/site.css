@@ -5,17 +5,17 @@
      tints: teal #E5F2EF · coral #FCEBE6 · green #EAF3E2 · page #FAF8F4                 */
 
 :root {
-  --navy: #123B5C;
-  --lagoon: #1B6E6E;       /* teal: links, buttons, Education */
-  --wave: #2E9A93;
-  --sun: #F2B544;
+  --navy: #102A43;
+  --lagoon: #0051BA;       /* teal: links, buttons, Education */
+  --wave: #55C2FF;
+  --sun: #FCD116;
   --coral: #C2412D;        /* Basic Needs, outline buttons */
   --coral-ink: #A3361F;    /* coral text on the coral tint */
-  --green: #3E7A31;        /* Job Creation */
-  --teal-tint: #E5F2EF;
+  --green: #E5F3E9;        /* Job Creation */
+  --teal-tint: #E8F3FC;
   --coral-tint: #FCEBE6;
   --green-tint: #EAF3E2;
-  --sand: #FAF8F4;
+  --sand: #F9F5E8;
   --paper: #FFFFFF;
   --ink: #1E2A36;
   --muted: #56616E;
@@ -259,17 +259,61 @@ body { background: var(--paper); }
 .btn-outline:hover { background: var(--coral); color: #fff; }
 
 /* ---------- Home hero ---------- */
-.home-hero { position: relative; background: var(--teal-tint); overflow: hidden; }
-.home-hero .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.home-hero .wrap { position: relative; padding-top: 36px; padding-bottom: 40px; }
-.home-hero .panel { background: rgba(255, 255, 255, .94); border-radius: 16px; padding: 22px 20px; max-width: 560px; box-shadow: var(--shadow); }
-.home-hero h1 { font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.05; margin-bottom: 14px; }
-.home-hero p { color: var(--ink); font-size: 1.05rem; }
-@media (min-width: 900px) {
-  .home-hero .wrap { padding-top: 64px; padding-bottom: 72px; }
-  .home-hero .panel { background: linear-gradient(90deg, rgba(255,255,255,.97) 70%, rgba(255,255,255,.85)); padding: 32px; }
+/* Large banner with space for the mission and community photo */
+.home-hero {
+  position: relative;
+  background: var(--sand);
+  overflow: hidden;
 }
 
+.home-hero .art {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+}
+
+.home-hero .wrap {
+  position: relative;
+  padding-top: 32px;
+  padding-bottom: 40px;
+}
+
+.home-hero .panel {
+  max-width: 560px;
+}
+
+.home-hero h1 {
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  margin-bottom: 20px;
+}
+
+.home-hero p {
+  font-size: 1.1rem;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+/* Desktop: blend the photograph into the text background */
+@media (min-width: 900px) {
+  .home-hero .art {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 65%;
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent, black 40%);
+  }
+
+  .home-hero .wrap {
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+
+  .home-hero .panel {
+    max-width: 48%;
+  }
+}
 /* ---------- Pillar cards (teal / coral / green) ---------- */
 .pillar-cards { display: grid; gap: 14px; grid-template-columns: 1fr; }
 @media (min-width: 760px) { .pillar-cards { grid-template-columns: repeat(3, 1fr); } }
