@@ -146,4 +146,7 @@ router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, re
   res.redirect("/admin/users");
 }));
 
+// Admin > Database (browse/edit every table, read-only SQL, audit log): routes/admin-db.js
+router.use("/db", require("./admin-db"));
+
 module.exports = router;

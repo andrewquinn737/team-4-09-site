@@ -769,3 +769,26 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .bar-coral { fill: var(--coral); }
 .bar-green { fill: var(--green); }
 .bar-navy { fill: var(--navy); }
+
+/* ---------- Admin > Database ---------- */
+.db-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.db-search { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.db-search input { flex: 1; min-width: 200px; min-height: 40px; padding: 8px 12px; border: 1.5px solid #CFC6B6; border-radius: 10px; font: inherit; }
+.db-grid { font-size: .85rem; }
+.db-grid td { white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.db-type { font-size: .7rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.db-null { font-size: .72rem; color: var(--muted); font-style: italic; }
+.db-actions { display: flex; gap: 6px; align-items: flex-start; }
+.db-delete summary { list-style: none; cursor: pointer; }
+.db-delete summary::-webkit-details-marker { display: none; }
+.db-delete form { position: absolute; z-index: 5; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: var(--shadow); white-space: normal; width: 220px; }
+.db-delete form p { margin: 0 0 8px; }
+.btn-danger { background: var(--coral); color: #fff; }
+.db-notice { background: var(--teal-tint); color: var(--lagoon); font-weight: 700; padding: 10px 12px; border-radius: 10px; }
+.db-form { max-width: 720px; }
+.db-form textarea, .db-sql-form textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #CFC6B6; border-radius: 10px; font: inherit; }
+.db-sql-form { display: grid; gap: 10px; max-width: 900px; }
+.db-sql-form textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9rem; }
+.db-check { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.db-pages { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.db-delete { position: relative; }
