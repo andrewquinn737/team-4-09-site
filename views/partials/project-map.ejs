@@ -23,9 +23,9 @@
   <% }) %>
 </div>
 <div id="map" class="map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
-<p class="muted map-note" id="map-note">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
+<p class="muted map-note" id="map-note" aria-live="polite">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
 <noscript><p>Enable JavaScript to explore the map. Locations are listed below.</p></noscript>
-<details class="panel-card">
+<details class="project-map-locations">
   <summary><strong>All locations (<%= points.length %>)</strong></summary>
   <ul class="list mt12" id="map-list">
     <% points.forEach(function (p) { %>
