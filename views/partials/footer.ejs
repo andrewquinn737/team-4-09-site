@@ -1,0 +1,31 @@
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div>
+      <a class="brand on-dark" href="/"><img src="/img/logo-icon.svg" alt="" width="36" height="36"><span>SRCA</span></a>
+      <p class="mt12">Community-led change across the Solomon Islands.</p>
+    </div>
+    <div>
+      <strong>Explore</strong>
+      <ul>
+        <li><a href="/our-work">Our Work</a></li>
+        <li><a href="/impact-map">Impact Map</a></li>
+        <li><a href="/our-businesses">Our Businesses</a></li>
+        <li><a href="/accountability">Accountability</a></li>
+      </ul>
+    </div>
+    <div>
+      <strong>Connect</strong>
+      <ul>
+        <li><a href="/get-involved">Get Involved</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/admin">Staff login</a></li>
+      </ul>
+    </div>
+    <p class="fine">© <%= new Date().getFullYear() %> SRCA. A nonprofit organization. Content marked "sample" is placeholder text until SRCA provides its own.</p>
+  </div>
+</footer>
+<script src="/js/site.js?v=<%= v %>" defer></script>
+<% if (typeof extraScripts !== "undefined") { %><%- extraScripts %><% } %>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Our businesses</span>
+  <h1>Community businesses that pay their own way</h1>
+  <p class="lead">Each SRCA business creates local jobs and works toward covering its own costs, so the good it does lasts.</p>
+</div></section>
+<section class="section"><div class="wrap grid grid-3">
+  <% businesses.forEach(function (b) { %>
+    <article class="card">
+      <span class="card-icon"><%- icon("briefcase", 24) %></span>
+      <h3><%= b.name %></h3>
+      <p class="muted"><%= b.what_it_does %></p>
+      <div class="meta">
+        <span><%- icon("users", 16) %><%= b.people_employed %> people employed</span>
+        <span><%- icon("pin", 16) %><%= b.province %></span>
+        <% if (b.started_on) { %><span>Started <%= new Date(b.started_on).toLocaleDateString("en-US", { month: "short", year: "numeric" }) %></span><% } %>
+      </div>
+      <progress class="progress" max="100" value="<%= b.sustainability_pct %>" aria-label="Progress toward self-sustaining"><%= b.sustainability_pct %>%</progress>
+      <small class="muted"><%= b.sustainability_pct %>% of costs covered by its own income</small>
+    </article>
+  <% }) %>
+</div></section>
+<%- include("partials/footer") %>

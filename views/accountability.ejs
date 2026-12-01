@@ -1,0 +1,19 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Accountability</span>
+  <h1>Where the money goes</h1>
+  <p class="lead"><%= text.where_money_goes %></p>
+</div></section>
+<% [["annual_report", "Annual reports"], ["financial", "Financial statements"], ["governance", "Governance documents"]].forEach(function (g) { var list = documents.filter(function (d) { return d.category === g[0]; }); if (!list.length) return; %>
+<section class="section-tight"><div class="wrap">
+  <h2><%= g[1] %></h2>
+  <ul class="list">
+    <% list.forEach(function (d) { %>
+      <li><span><%- icon("doc", 18) %> <%= d.title %></span><a href="<%= d.url %>">View<span class="sr-only"> <%= d.title %></span></a></li>
+    <% }) %>
+  </ul>
+</div></section>
+<% }) %>
+<section class="section-tight"><div class="wrap"><p class="note">Document links are placeholders until SRCA uploads its real reports.</p></div></section>
+<%- include("partials/footer") %>

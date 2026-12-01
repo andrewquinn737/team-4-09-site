@@ -1,0 +1,34 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <a href="/our-work" class="muted">← Our Work</a>
+  <h1 class="mt8"><span class="card-icon"><%- icon(pillar.icon, 24) %></span><%= pillar.name %></h1>
+  <p class="lead"><%= pillar.summary %></p>
+</div></section>
+<section class="section"><div class="wrap grid grid-2">
+  <div>
+    <h2>Goals</h2>
+    <ul>
+      <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Results and stories</h3>
+    <p class="muted">Photos, success stories and results for this pillar will appear here as field staff record approved entries.</p>
+  </div>
+</div></section>
+<section class="section-tight"><div class="wrap">
+  <h2>Projects</h2>
+  <div class="grid grid-2">
+    <% projects.forEach(function (p) { %>
+      <div class="card">
+        <span class="tag tag-<%= p.status %>"><%= p.status %></span>
+        <h3><%= p.name %></h3>
+        <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= new Date(p.started_on).getFullYear() %></span><% } %></div>
+        <p class="muted"><%= p.summary %></p>
+      </div>
+    <% }) %>
+    <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
+  </div>
+</div></section>
+<%- include("partials/footer") %>

@@ -1,0 +1,23 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Contact</span>
+  <h1>Talk to a real person</h1>
+  <p class="lead">Send us a note and the right person on our team will reply.</p>
+</div></section>
+<section class="section"><div class="wrap grid grid-2">
+  <div>
+    <% contacts.forEach(function (c) { %>
+      <div class="card person mb14">
+        <span class="avatar" aria-hidden="true"><%- icon("mail", 22) %></span>
+        <div><h3 class="m0"><%= c.name %></h3><p class="muted m0 mb4"><%= c.title %></p><% if (c.email) { %><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %></div>
+      </div>
+    <% }) %>
+  </div>
+  <div class="card">
+    <h2>Inquiry form</h2>
+    <% if (type) { %><p><span class="tag">Inquiry type: <%= type %></span></p><% } %>
+    <p class="muted">The full inquiry form (with spam protection and an automatic reply) is coming in the next update. Until then, please email the contact on this page.</p>
+  </div>
+</div></section>
+<%- include("partials/footer") %>

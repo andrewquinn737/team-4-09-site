@@ -1,0 +1,16 @@
+<body class="admin-body">
+<a class="skip" href="#main">Skip to content</a>
+<header class="admin-header">
+  <div class="wrap">
+    <a class="brand" href="/admin"><img src="/img/logo-icon.svg" alt="" width="34" height="34"><span>SRCA Admin</span></a>
+    <% if (user) { %>
+      <div class="admin-user">
+        <span class="who"><%= user.name %> · <%= user.role %></span>
+        <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sun btn-small" type="submit"><%- icon("logout", 16) %>Log out</button></form>
+      </div>
+    <% } else { %>
+      <a href="/" class="on-dark">View public site</a>
+    <% } %>
+  </div>
+</header>
+<main id="main" class="section-tight">

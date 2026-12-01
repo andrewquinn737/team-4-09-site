@@ -24,6 +24,7 @@ function fromSecret(value, field) {
 // RDS requires encrypted connections. The prebuild hook downloads Amazon's RDS
 // certificate bundle to rds-ca.pem so we can verify we're talking to the real database.
 function sslOptions() {
+  if (process.env.DB_SSL === "disable") return false; // local development database only
   const caPath = path.join(__dirname, "rds-ca.pem");
   if (fs.existsSync(caPath)) return { ca: fs.readFileSync(caPath, "utf8"), rejectUnauthorized: true };
   // Local development without the bundle: still encrypted, just not verified.
@@ -40,7 +41,7 @@ const pool = configured
       user: fromSecret(process.env.DB_USER, "username"),
       password: fromSecret(process.env.DB_PASSWORD, "password"),
       ssl: sslOptions(),
-      max: 5, // small pool: a db.t4g.micro allows ~80 connections in total
+      max: Number(process.env.DB_POOL_MAX || 5), // small pool: a db.t4g.micro allows ~80 connections
       connectionTimeoutMillis: 5000,
     })
   : null;

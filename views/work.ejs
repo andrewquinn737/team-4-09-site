@@ -1,0 +1,19 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Our work</span>
+  <h1>Four pillars, one community-led approach</h1>
+  <p class="lead">Each pillar has its own goals, projects and results. Choose one to see what's happening on the ground.</p>
+</div></section>
+<section class="section"><div class="wrap grid grid-2">
+  <% pillars.forEach(function (p) { %>
+    <a class="card" href="/our-work/<%= p.slug %>">
+      <span class="card-icon"><%- icon(p.icon, 24) %></span>
+      <h3><%= p.name %></h3>
+      <p class="muted"><%= p.summary %></p>
+      <div class="meta"><span><%- icon("pin", 16) %><%= p.project_count %> project<%= p.project_count === 1 ? "" : "s" %></span></div>
+      <span class="card-link">See projects and results <%- icon("arrow", 18) %></span>
+    </a>
+  <% }) %>
+</div></section>
+<%- include("partials/footer") %>

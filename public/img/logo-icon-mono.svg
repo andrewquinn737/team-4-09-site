@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SRCA">
+  <!-- One-color icon: set the color with CSS (fill: currentColor) for black or white printing. -->
+  <path fill="currentColor" fill-rule="evenodd" d="M32 0a32 32 0 1 1 0 64A32 32 0 0 1 32 0zm-18 34h36a18 18 0 0 0-36 0zm5 8l3 4h20l3-4zM6 40v2c6-3 10-3 16 1s10 4 16 0 10-4 16 0l4 1v-4c-4-1-10-3-16 1s-10 4-16 0-10-4-16-1z"/>
+</svg>

@@ -1,40 +1,99 @@
-// Team 4-09 web app: Express server for AWS Elastic Beanstalk.
+// SRCA website: Express server for AWS Elastic Beanstalk.
 // Beanstalk's nginx listens on port 80 and forwards to this app on PORT (8080).
 const path = require("path");
 const express = require("express");
+const helmet = require("helmet");
+const compression = require("compression");
 const { pool, configured } = require("./db");
+const { migrate } = require("./db/migrate");
+const { sessionSecret, sessions, loadUser } = require("./lib/auth");
+const { icon } = require("./lib/icons");
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 
 // Behind the load balancer, so trust its X-Forwarded-* headers (client IP, protocol).
 app.set("trust proxy", true);
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+app.locals.icon = icon; // inline SVG icons in every view
+// Changes on every deploy, so browsers fetch fresh CSS/JS while still caching them for a week.
+app.locals.v = Date.now().toString(36);
 
-// Backup HTTP -> HTTPS redirect. The load balancer already redirects port 80
-// (.ebextensions/https-redirect.config); this catches anything that slips past it.
+// Health check for the load balancer and Beanstalk: fast, no database, no redirects.
+app.get("/health", (req, res) => res.json({ status: "ok" }));
+
+// Backup HTTP -> HTTPS redirect (the load balancer already redirects port 80).
 app.use((req, res, next) => {
-  if (req.path !== "/health" && req.get("x-forwarded-proto") === "http") {
-    return res.redirect(301, `https://${req.get("host")}${req.originalUrl}`);
-  }
+  if (req.get("x-forwarded-proto") === "http") return res.redirect(301, `https://${req.get("host")}${req.originalUrl}`);
   next();
 });
 
-app.use(express.static(path.join(__dirname, "public")));
+// Security headers. The Content Security Policy only allows our own scripts plus the
+// map library and map tiles on the Impact Map page, and Google Fonts.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      "default-src": ["'self'"],
+      "script-src": ["'self'", "https://unpkg.com"],
+      "style-src": ["'self'", "https://unpkg.com", "https://fonts.googleapis.com"],
+      "font-src": ["'self'", "https://fonts.gstatic.com"],
+      "img-src": ["'self'", "data:", "https://*.tile.openstreetmap.org", "https://unpkg.com"],
+      "connect-src": ["'self'"],
+      "frame-ancestors": ["'none'"],
+      "form-action": ["'self'"],
+    },
+  },
+  strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
+}));
 
-// Health check for the load balancer and Beanstalk (must be fast and not need the DB,
-// so one slow query can't make Beanstalk think the server is down).
-app.get("/health", (req, res) => res.json({ status: "ok" }));
+app.use(compression()); // gzip pages: matters on slow, expensive connections
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
+app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
-// Database check: proves the app can reach PostgreSQL through the private subnets.
-app.get("/api/db-check", async (req, res) => {
-  if (!configured) return res.status(503).json({ ok: false, error: "Database settings are not configured yet." });
+// Everything below needs the session key, which may come from the database, so it is
+// set up in start() after migrations run.
+// Apply any new database migrations, then start taking traffic. If the database is
+// down, still start (so /health answers) and log the problem.
+async function start() {
   try {
-    const { rows } = await pool.query("select now() as time, current_user as db_user, version() as version");
-    res.json({ ok: true, ...rows[0] });
+    await migrate();
   } catch (err) {
-    console.error("db-check failed:", err.message);
-    res.status(500).json({ ok: false, error: err.message });
+    console.error("Migrations failed:", err.message);
   }
-});
+  let secret;
+  try {
+    secret = await sessionSecret();
+  } catch (err) {
+    console.error("Couldn't load the session key from the database:", err.message);
+    secret = require("crypto").randomBytes(32).toString("hex");
+  }
+  app.use(sessions(secret));
+  app.use(loadUser);
+  app.use((req, res, next) => { res.locals.path = req.path; next(); });
+  // Database check: proves the app can reach PostgreSQL through the private subnets.
+  app.get("/api/db-check", async (req, res) => {
+    if (!configured) return res.status(503).json({ ok: false, error: "Database settings are not configured yet." });
+    try {
+      const { rows } = await pool.query("select now() as time, current_user as db_user");
+      res.json({ ok: true, ...rows[0] });
+    } catch (err) {
+      console.error("db-check failed:", err.message);
+      res.status(500).json({ ok: false, error: "Database unavailable" });
+    }
+  });
 
-app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
+  app.use("/", require("./routes/public"));
+  app.use("/admin", require("./routes/admin"));
+
+  // 404 and error pages.
+  app.use((req, res) => res.status(404).render("error", { title: "Page not found", message: "We couldn't find that page." }));
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).render("error", { title: "Something went wrong", message: "Please try again in a moment." });
+  });
+
+  app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
+}
+
+start();
