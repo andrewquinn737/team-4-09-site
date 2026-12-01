@@ -38,34 +38,46 @@
   </div>
 </section>
 
-<section class="page-section">
+<!-- Impact statistics from approved field reports -->
+<section class="page-section home-impact">
   <div class="wrap">
-    <div class="impact-strip">
-      <div>
-        <h2 class="underline-coral">Our Impact</h2>
-        <p class="muted">A growing difference in communities across the Solomon Islands.</p>
-        <a class="card-link" href="/impact">See all results <%- icon("arrow", 18) %></a>
-      </div>
-      <div>
-        <div class="istats">
-          <div class="istat"><%- icon("gear", 30) %><strong><%= n(stats.projects) %></strong><span>Projects</span></div>
-          <div class="istat"><%- icon("people", 30) %><strong><%= n(stats.people_served) %></strong><span>People served</span></div>
-          <div class="istat"><%- icon("bag", 30) %><strong><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
-        </div>
-        <% if (stats.as_of) { %><p class="as-of">From approved field reports, as of <%= day(stats.as_of) %>.</p><% } %>
-      </div>
-      <% if (update) { %>
-        <a class="update-card" href="/our-work">
-          <img src="/img/art-<%= update.art %>.svg?v=<%= v %>" alt="" width="110" height="84" loading="lazy">
-          <span>
-            <small>Recent update</small>
-            <strong><%= update.title %></strong>
-            <p><%= update.summary %></p>
-            <span class="card-link">Read the update <%- icon("arrow", 16) %></span>
-          </span>
-        </a>
-      <% } %>
+    <div class="section-heading">
+      <span class="eyebrow">Our Impact</span>
+      <h2>Making a difference, together.</h2>
+      <p class="muted">
+        Creating lasting change across the Solomon Islands.
+      </p>
     </div>
+
+    <div class="istats">
+      <div class="istat">
+        <%- icon("gear", 36) %>
+        <strong><%= n(stats.projects) %></strong>
+        <span>Projects</span>
+      </div>
+
+      <div class="istat">
+        <%- icon("people", 36) %>
+        <strong><%= n(stats.people_served) %></strong>
+        <span>People served</span>
+      </div>
+
+      <div class="istat">
+        <%- icon("bag", 36) %>
+        <strong><%= n(stats.jobs) %></strong>
+        <span>Local jobs</span>
+      </div>
+    </div>
+
+    <% if (stats.as_of) { %>
+      <p class="as-of">
+        From approved field reports, as of <%= day(stats.as_of) %>.
+      </p>
+    <% } %>
+
+    <a class="btn" href="/impact">
+      Explore our impact <%- icon("arrow", 18) %>
+    </a>
   </div>
 </section>
 <%- include("partials/footer") %>
