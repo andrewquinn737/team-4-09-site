@@ -1,0 +1,18 @@
+<% var points = projects.map(function (p) { return { kind: "project", name: p.name, label: p.pillar + " · " + p.province, summary: p.summary, lat: Number(p.latitude), lng: Number(p.longitude) }; }).concat(businesses.map(function (b) { return { kind: "business", name: b.name, label: "Business · " + b.province + " · " + b.people_employed + " jobs", summary: b.what_it_does, lat: Number(b.latitude), lng: Number(b.longitude) }; })); %>
+<%- include("partials/head", { extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' }) %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">Impact map</span>
+  <h1>Where we work</h1>
+  <p class="lead">Projects (teal) and SRCA businesses (gold) across the Solomon Islands. Tap a marker for details.</p>
+</div></section>
+<section class="section-tight"><div class="wrap">
+  <div id="map" class="map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
+  <h2 class="mt28">All locations</h2>
+  <ul class="list">
+    <% points.forEach(function (p) { %>
+      <li><span><strong><%= p.name %></strong><br><span class="muted"><%= p.label %></span></span><span class="tag <%= p.kind === "business" ? "tag-planned" : "" %>"><%= p.kind %></span></li>
+    <% }) %>
+  </ul>
+</div></section>
+<%- include("partials/footer", { extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>

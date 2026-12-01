@@ -1,0 +1,17 @@
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <h1 class="admin-title">Welcome, <%= user.name.split(" ")[0] %></h1>
+  <p class="muted">Everything SRCA staff manage lives here. Tiles marked "coming soon" arrive in the next phases.</p>
+  <div class="tiles mt16">
+    <div class="tile soon"><%- icon("inbox", 26) %><strong>Inquiries (CRM)</strong><small>Coming soon: inbox, statuses, owners, CSV export</small></div>
+    <div class="tile soon"><%- icon("edit", 26) %><strong>Pages & stories</strong><small>Coming soon: drafts, publishing, version history</small></div>
+    <div class="tile soon"><%- icon("phone", 26) %><strong>Field entries</strong><small>Coming soon: review and approve field app entries</small></div>
+    <div class="tile"><%- icon("pin", 26) %><strong>Projects</strong><small><%= stats.projects %> projects · <%= stats.businesses %> businesses</small></div>
+    <div class="tile"><%- icon("users", 26) %><strong>Partners</strong><small><%= stats.partners %> partners listed</small></div>
+    <% if (user.role === "admin") { %>
+      <a class="tile" href="/admin/users"><%- icon("shield", 26) %><strong>Staff users</strong><small><%= stats.users %> account<%= stats.users === 1 ? "" : "s" %> · roles and access</small></a>
+    <% } %>
+  </div>
+</div>
+<%- include("../partials/admin-footer") %>

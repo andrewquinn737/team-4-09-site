@@ -1,0 +1,17 @@
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/logo-icon.svg" alt="" width="36" height="36"><span>SRCA</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul>
+        <% [["/", "Home"], ["/about", "About"], ["/our-work", "Our Work"], ["/impact-map", "Impact Map"], ["/our-businesses", "Our Businesses"], ["/accountability", "Accountability"], ["/contact", "Contact"]].forEach(function (l) { %>
+          <li><a href="<%= l[0] %>" <%- (path === l[0] || (l[0] !== "/" && path.startsWith(l[0]))) ? 'aria-current="page"' : "" %>><%= l[1] %></a></li>
+        <% }) %>
+        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved">Get Involved</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">

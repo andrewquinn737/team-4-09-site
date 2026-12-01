@@ -1,0 +1,42 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<section class="page-hero"><div class="wrap">
+  <span class="eyebrow">About SRCA</span>
+  <h1>Who we are</h1>
+  <p class="lead"><%= text.mission %></p>
+</div></section>
+
+<section class="section"><div class="wrap grid grid-2">
+  <div>
+    <h2>Our history</h2>
+    <p><%= text.history %></p>
+  </div>
+  <div class="card">
+    <h3><%- icon("shield", 20) %> Legal status</h3>
+    <p class="muted"><%= text.legal_status %></p>
+  </div>
+</div></section>
+
+<% [["board", "Board of directors"], ["leadership", "Leadership"]].forEach(function (g) { var list = people.filter(function (p) { return p.group_name === g[0]; }); if (!list.length) return; %>
+<section class="section-tight"><div class="wrap">
+  <h2><%= g[1] %></h2>
+  <div class="grid grid-3">
+    <% list.forEach(function (p) { %>
+      <div class="card person">
+        <span class="avatar" aria-hidden="true"><%= p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("") %></span>
+        <div><h3 class="m0"><%= p.name %></h3><p class="muted m0 mb6"><%= p.title %></p><p class="m0"><%= p.bio %></p></div>
+      </div>
+    <% }) %>
+  </div>
+</div></section>
+<% }) %>
+
+<section class="section"><div class="wrap">
+  <h2>Current partners</h2>
+  <ul class="list">
+    <% partners.forEach(function (p) { %>
+      <li><strong><%= p.name %></strong><span><span class="tag"><%= p.kind %></span><% if (p.since_year) { %> <span class="muted">since <%= p.since_year %></span><% } %></span></li>
+    <% }) %>
+  </ul>
+</div></section>
+<%- include("partials/footer") %>

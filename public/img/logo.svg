@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" role="img" aria-label="SRCA">
+  <!-- Full logo: icon + wordmark. -->
+  <circle cx="32" cy="32" r="32" fill="#0B3954"/>
+  <path d="M14 34a18 18 0 0 1 36 0z" fill="#F2A541"/>
+  <path d="M6 38c6-4 10-4 16 0s10 4 16 0 10-4 16 0 6 2 6 2v4H6z" fill="#11908E"/>
+  <path d="M4 47c7-4 12-4 18 0s11 4 18 0 11-4 18 0 6 2 6 2v15H4z" fill="#0E7C7B"/>
+  <path d="M19 42h26l-3 4H22z" fill="#F6F1E7"/>
+  <text x="78" y="44" font-family="'Nunito Sans', Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="2" fill="#0B3954">SRCA</text>
+</svg>
