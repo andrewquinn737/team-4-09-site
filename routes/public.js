@@ -50,13 +50,13 @@ async function headline() {
 }
 
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, update] = await Promise.all([
+  const [text, pillars, stats, map] = await Promise.all([
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 1"),
+    mapData(),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, update: update.rows[0] });
+  res.render("home", { title: null, ...map, text, pillars: pillars.rows, stats, paths: INQUIRY_PATHS });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -92,7 +92,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows });
 }));
 
-// Map data for the Impact page (written by Kevin for the original Impact Map page).
+// Map data for Home and Impact (written by Kevin for the original Impact Map page).
 // The map is fed by APPROVED field entries only (brief: "fed by approved field app
 // entries"). A project or business appears once it has at least one approved entry;
 // pending and rejected entries never reach the public site.
