@@ -672,6 +672,62 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   }
 }
 
+/* ---------- Homepage Get Involved ---------- */
+.home-involved {
+  padding: 32px 0;
+  background: var(--green-tint);
+}
+
+.home-involved-intro {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.home-involved .eyebrow,
+.home-involved-card .icon {
+  color: var(--green);
+}
+
+.home-involved p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.home-involved-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.home-involved-card {
+  display: block;
+  padding: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.home-involved-card .icon {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.home-involved-card:hover {
+  border-color: var(--green);
+  box-shadow: var(--shadow);
+}
+
+.home-involved-card:focus-visible {
+  outline-color: var(--green);
+}
+
+@media (min-width: 761px) {
+  .home-involved-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Page title bar (Impact) ---------- */
 .title-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 18px; }
 .title-bar h1 { margin: 0; }
