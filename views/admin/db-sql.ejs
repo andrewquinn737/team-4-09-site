@@ -1,0 +1,28 @@
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin/db" class="muted">← All tables</a>
+  <h1 class="admin-title mt8">SQL query <span class="muted">(read-only)</span></h1>
+  <p class="muted">Run one SELECT at a time to explore the data. This box can't change anything, can't see password hashes or sessions, stops after 5 seconds, and shows up to 500 rows. Every query is recorded in the audit log.</p>
+  <form method="post" action="/admin/db/sql" class="db-sql-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="sr-only" for="sql">SQL</label>
+    <textarea id="sql" name="sql" rows="6" spellcheck="false"><%= sql %></textarea>
+    <button class="btn" type="submit">Run query</button>
+  </form>
+  <% if (error) { %><p class="alert mt16" role="alert"><%= error %></p><% } %>
+  <% if (result) { %>
+    <p class="muted mt16"><%= result.total.toLocaleString("en-US") %> row<%= result.total === 1 ? "" : "s" %> in <%= result.ms %> ms<%= result.total > 500 ? " (showing the first 500)" : "" %></p>
+    <div class="table-wrap">
+      <table class="db-grid">
+        <thead><tr><% result.fields.forEach(function (f) { %><th><%= f %></th><% }) %></tr></thead>
+        <tbody>
+          <% result.rows.forEach(function (r) { %>
+            <tr><% r.forEach(function (cell) { var s = cell === null ? "" : (cell instanceof Date ? cell.toISOString() : (typeof cell === "object" ? JSON.stringify(cell) : String(cell))); %><td><%= s.length > 120 ? s.slice(0, 120) + "…" : s %><% if (cell === null) { %><span class="db-null">null</span><% } %></td><% }) %></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

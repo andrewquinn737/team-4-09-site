@@ -1,0 +1,63 @@
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin/db" class="muted">← All tables</a>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= desc.table %></h1>
+    <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/<%= desc.table %>/new"><%- icon("edit", 16) %>Add row</a><% } %>
+  </div>
+  <% if (desc.table === "users") { %><p class="muted">Staff accounts are managed on <a href="/admin/users">Staff users</a>. Password hashes are never shown.</p><% } %>
+  <% if (desc.table === "audit_log") { %><p class="muted">A permanent record of every change, deletion, export and SQL query. It can't be edited or deleted.</p><% } %>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <form class="db-search" method="get" action="/admin/db/t/<%= desc.table %>">
+    <label class="sr-only" for="q">Search <%= desc.table %></label>
+    <input id="q" name="q" type="search" value="<%= search %>" placeholder="Search any column…">
+    <button class="btn btn-small" type="submit">Search</button>
+    <% if (search) { %><a class="btn btn-ghost btn-small" href="/admin/db/t/<%= desc.table %>">Clear</a><% } %>
+  </form>
+  <p class="muted"><%= total.toLocaleString("en-US") %> row<%= total === 1 ? "" : "s" %><%= search ? " match “" + search + "”" : "" %></p>
+
+  <div class="table-wrap">
+    <table class="db-grid">
+      <thead><tr>
+        <% if (canEdit || canDelete) { %><th><span class="sr-only">Actions</span></th><% } %>
+        <% desc.columns.forEach(function (c) { %><th scope="col"><%= c.name %><br><span class="db-type"><%= c.pg_type %></span></th><% }) %>
+      </tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { var pk = desc.pk ? r[desc.pk.name] : null; %>
+          <tr>
+            <% if (canEdit || canDelete) { %>
+              <td class="db-actions">
+                <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/admin/db/t/<%= desc.table %>/edit?pk=<%= encodeURIComponent(show(pk)) %>">Edit</a><% } %>
+                <% if (canDelete) { %>
+                  <details class="db-delete">
+                    <summary class="btn btn-ghost btn-small">Delete</summary>
+                    <form method="post" action="/admin/db/t/<%= desc.table %>/delete">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <input type="hidden" name="pk" value="<%= show(pk) %>">
+                      <p>Delete row <%= show(pk) %>? This can't be undone.</p>
+                      <button class="btn btn-small btn-danger" type="submit">Yes, delete</button>
+                    </form>
+                  </details>
+                <% } %>
+              </td>
+            <% } %>
+            <% desc.columns.forEach(function (c) { var s = show(r[c.name]); %>
+              <td title="<%= s.length > 80 ? s.slice(0, 500) : "" %>"><%= s.length > 80 ? s.slice(0, 80) + "…" : s %><% if (r[c.name] === null) { %><span class="db-null">null</span><% } %></td>
+            <% }) %>
+          </tr>
+        <% }) %>
+        <% if (!rows.length) { %><tr><td colspan="<%= desc.columns.length + 1 %>" class="muted">No rows.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+  <% if (pages > 1) { %>
+    <nav class="db-pages" aria-label="Pages">
+      <% if (pageNum > 1) { %><a class="btn btn-ghost btn-small" href="?q=<%= encodeURIComponent(search) %>&page=<%= pageNum - 1 %>">← Previous</a><% } %>
+      <span class="muted">Page <%= pageNum %> of <%= pages %></span>
+      <% if (pageNum < pages) { %><a class="btn btn-ghost btn-small" href="?q=<%= encodeURIComponent(search) %>&page=<%= pageNum + 1 %>">Next →</a><% } %>
+    </nav>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

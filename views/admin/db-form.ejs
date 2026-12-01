@@ -1,0 +1,39 @@
+<%
+  // When the form comes back with errors, row holds exactly what was typed (row.__raw).
+  function val(c) { var v = row[c.name]; return row.__raw ? (v == null ? "" : String(v)) : formValue(c, v); }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin/db/t/<%= desc.table %>" class="muted">← <%= desc.table %></a>
+  <h1 class="admin-title mt8"><%= pk ? "Edit row " + pk : "Add a row" %> <span class="muted">· <%= desc.table %></span></h1>
+  <% errors.forEach(function (e) { %><p class="alert" role="alert"><%= e %></p><% }) %>
+  <form class="form db-form" method="post" action="/admin/db/t/<%= desc.table %>/<%= pk ? "edit" : "new" %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (pk) { %><input type="hidden" name="pk" value="<%= pk %>"><% } %>
+    <% desc.columns.forEach(function (c) { var id = "f_" + c.name; %>
+      <% if (c.auto) { %>
+        <div class="field"><label><%= c.name %></label><p class="muted m0"><%= pk ? val(c) : "Filled in automatically" %></p></div>
+      <% } else if (c.kind === "boolean") { %>
+        <label class="db-check"><input type="checkbox" name="<%= id %>" <%= row[c.name] === true ? "checked" : "" %>> <%= c.name %></label>
+      <% } else { %>
+        <div class="field">
+          <label for="<%= id %>"><%= c.name %> <span class="db-type"><%= c.pg_type %><%= c.nullable ? "" : " · required" %><%= (!pk && c.default_expr) ? " · leave blank for default" : "" %></span></label>
+          <% if (c.kind === "json" || c.kind === "array" || (c.kind === "text" && (val(c).length > 60 || /note|summary|bio|body|value|meaning|action|advice|details|text|goals|mission|what_it_does/.test(c.name)))) { %>
+            <textarea id="<%= id %>" name="<%= id %>" rows="<%= c.kind === "json" ? 6 : 3 %>"><%= val(c) %></textarea>
+            <% if (c.kind === "array") { %><small class="muted">One item per line.</small><% } %>
+            <% if (c.kind === "json") { %><small class="muted">JSON, for example {"key": "value"}.</small><% } %>
+          <% } else { %>
+            <input id="<%= id %>" name="<%= id %>" type="<%= c.kind === "date" ? "date" : "text" %>" <%- c.kind === "number" ? 'inputmode="decimal"' : "" %> value="<%= val(c) %>">
+            <% if (c.kind === "timestamp") { %><small class="muted">Date and time, for example 2026-12-01T09:30:00Z.</small><% } %>
+          <% } %>
+        </div>
+      <% } %>
+    <% }) %>
+    <div class="btn-row">
+      <button class="btn" type="submit"><%= pk ? "Save changes" : "Add row" %></button>
+      <a class="btn btn-ghost" href="/admin/db/t/<%= desc.table %>">Cancel</a>
+    </div>
+  </form>
+</div>
+<%- include("../partials/admin-footer") %>

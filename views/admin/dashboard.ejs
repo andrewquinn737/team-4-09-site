@@ -10,6 +10,7 @@
     <a class="tile" href="/admin/reports"><%- icon("chart", 26) %><strong>Reports</strong><small><%= stats.people_served.toLocaleString("en-US") %> people served · <%= stats.pending %> entr<%= stats.pending === 1 ? "y" : "ies" %> waiting for review</small></a>
     <div class="tile"><%- icon("pin", 26) %><strong>Projects</strong><small><%= stats.projects %> projects · <%= stats.businesses %> businesses</small></div>
     <div class="tile"><%- icon("users", 26) %><strong>Partners</strong><small><%= stats.partners %> partners listed</small></div>
+    <a class="tile" href="/admin/db"><%- icon("list", 26) %><strong>Database</strong><small>Browse<%= user.role === "viewer" ? "" : ", edit" %><%= user.role === "admin" ? ", delete and query" : "" %> every table</small></a>
     <% if (user.role === "admin") { %>
       <a class="tile" href="/admin/users"><%- icon("shield", 26) %><strong>Staff users</strong><small><%= stats.users %> account<%= stats.users === 1 ? "" : "s" %> · roles and access</small></a>
     <% } %>
