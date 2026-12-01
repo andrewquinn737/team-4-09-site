@@ -314,14 +314,14 @@ body { background: var(--paper); }
   top: 0;
   bottom: 0;
   left: 0;
-  width: 115px;
+  width: 135px;
   background-color: var(--lagoon);
   background-image: url("/img/triangle-pattern.svg?v=2");
-  background-size: 48px 48px;
+  background-size: 36px 36px;
   background-repeat: repeat;
-  opacity: 0.22;
+  opacity: 0.16;
   pointer-events: none;
-  mask-image: linear-gradient(to right, black 45%, transparent);
+  mask-image: linear-gradient(to right, black 30%, transparent);
 }
 
 /* Desktop: blend the photograph into the text background */
