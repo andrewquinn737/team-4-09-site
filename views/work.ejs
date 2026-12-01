@@ -2,7 +2,7 @@
 <%- include("partials/header") %>
 
 <section class="banner">
-  <img src="/img/art-islands.svg" alt="" width="800" height="450">
+  <img src="/img/art-islands.svg?v=<%= v %>" alt="" width="800" height="450">
   <div class="banner-shade" aria-hidden="true"></div>
   <div class="wrap">
     <h1>Our Work</h1>
@@ -14,7 +14,7 @@
   <div class="wrap">
     <% pillars.forEach(function (p) { %>
       <article class="prow">
-        <img src="/img/art-<%= p.slug %>.svg" alt="" width="400" height="260" loading="lazy">
+        <img src="/img/art-<%= p.slug %>.svg?v=<%= v %>" alt="" width="400" height="260" loading="lazy">
         <div class="prow-body">
           <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
           <div>
@@ -50,7 +50,7 @@
       <ul class="news-list">
         <% updates.forEach(function (u) { %>
           <li>
-            <img src="/img/art-<%= u.art %>.svg" alt="" width="84" height="64" loading="lazy">
+            <img src="/img/art-<%= u.art %>.svg?v=<%= v %>" alt="" width="84" height="64" loading="lazy">
             <span><strong><%= u.title %></strong><span><%= u.summary %></span></span>
           </li>
         <% }) %>
