@@ -31,5 +31,6 @@
 </footer>
 <script src="/js/site.js?v=<%= v %>" defer></script>
 <% if (typeof extraScripts !== "undefined") { %><%- extraScripts %><% } %>
+<% if (typeof withMap !== "undefined" && withMap) { %><%- '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' %><% } %>
 </body>
 </html>

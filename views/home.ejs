@@ -1,59 +1,72 @@
 <%
-  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
-  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  function n(value) { return Number(value ?? 0).toLocaleString("en-US"); }
+  function day(value) { return new Date(value).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { withMap: true }) %>
 <%- include("partials/header") %>
 
 <section class="home-hero">
-  <img class="art" src="/img/photos/hero-community.jpg?v=<%= v %>" alt="A local SRCA work crew and volunteers in front of a newly built water tank and washroom" width="1600" height="900" fetchpriority="high">
-  <div class="wrap">
-    <div class="panel">
+  <div class="wrap home-hero-grid">
+    <div class="home-intro">
+      <p class="home-org"><%= site.org_name || "Solomon Rise & Care Association" %></p>
       <h1><%= text.tagline %></h1>
-      <p><%= text.mission %></p>
+      <p class="home-mission"><%= text.mission %></p>
       <div class="btn-row">
-        <a class="btn" href="/our-work">Explore our work <%- icon("arrow", 18) %></a>
-        <a class="btn btn-outline" href="/get-involved">Partner with us <%- icon("arrow", 18) %></a>
+        <a class="btn" href="#our-work">Explore our work</a>
+        <a class="btn btn-outline" href="#get-involved">Get involved</a>
       </div>
+    </div>
+    <img class="home-hero-art" src="/img/art-islands.svg?v=<%= v %>" alt="Illustration of a crew paddling an outrigger canoe along an island coast" width="800" height="450">
+  </div>
+</section>
+
+<section class="home-section home-impact" id="our-impact" aria-labelledby="home-impact-title">
+  <div class="wrap home-impact-grid">
+    <div>
+      <h2 id="home-impact-title" class="underline-coral">Our impact across the islands</h2>
+      <p class="lead">Explore where we work and see the results communities are reporting.</p>
+      <dl class="home-stats">
+        <div><dt>Projects with results</dt><dd><%= n(stats.projects) %></dd></div>
+        <div><dt>People served</dt><dd><%= n(stats.people_served) %></dd></div>
+        <div><dt>Local jobs</dt><dd><%= n(stats.jobs) %></dd></div>
+      </dl>
+      <% if (stats.as_of) { %><p class="as-of">Latest approved project report: <%= day(stats.as_of) %>.</p><% } %>
+      <a class="card-link" href="/impact">See project results and reports</a>
+    </div>
+    <div class="panel-card home-map">
+      <h3>Project and business locations</h3>
+      <%- include("partials/project-map") %>
     </div>
   </div>
 </section>
 
-<section class="page-section">
+<section class="home-section" id="our-work" aria-labelledby="home-work-title">
   <div class="wrap">
-    <h2 class="sr-only">Our pillars</h2>
-    <%- include("partials/pillar-cards", { pillars: pillars }) %>
+    <div class="home-section-intro">
+      <h2 id="home-work-title" class="underline-coral">What we do</h2>
+      <p class="lead">We partner with communities in three areas.</p>
+    </div>
+    <%- include("partials/pillar-cards") %>
+    <p class="home-section-link"><a class="card-link" href="/about">Meet Solomon Rise &amp; Care Association</a></p>
   </div>
 </section>
 
-<section class="page-section">
+<section class="home-section home-involved" id="get-involved" aria-labelledby="home-involved-title">
   <div class="wrap">
-    <div class="impact-strip">
-      <div>
-        <h2 class="underline-coral">Our Impact</h2>
-        <p class="muted">A growing difference in communities across the Solomon Islands.</p>
-        <a class="card-link" href="/impact">See all results <%- icon("arrow", 18) %></a>
+    <div class="home-involved-banner">
+      <div class="home-involved-intro">
+        <h2 id="home-involved-title">How you can get involved</h2>
+        <p>Support local projects, partner on student-led work, or share your business expertise.</p>
       </div>
-      <div>
-        <div class="istats">
-          <div class="istat"><%- icon("gear", 30) %><strong><%= n(stats.projects) %></strong><span>Projects</span></div>
-          <div class="istat"><%- icon("people", 30) %><strong><%= n(stats.people_served) %></strong><span>People served</span></div>
-          <div class="istat"><%- icon("bag", 30) %><strong><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
-        </div>
-        <% if (stats.as_of) { %><p class="as-of">From approved field reports, as of <%= day(stats.as_of) %>.</p><% } %>
-      </div>
-      <% if (update) { %>
-        <a class="update-card" href="/our-work">
-          <img src="<%= update.photo ? "/img/photos/" + update.photo : "/img/art-" + update.art + ".svg" %>?v=<%= v %>" alt="" width="110" height="84" loading="lazy">
-          <span>
-            <small>Recent update</small>
-            <strong><%= update.title %></strong>
-            <p><%= update.summary %></p>
-            <span class="card-link">Read the update <%- icon("arrow", 16) %></span>
-          </span>
-        </a>
-      <% } %>
+      <img src="/img/art-job-creation.svg?v=<%= v %>" alt="Illustration of a market stall with produce and tools" width="400" height="260" loading="lazy">
     </div>
+    <ul class="home-involved-links">
+      <% paths.forEach(function (p) { %>
+        <li><a href="/contact?type=<%= p.type %>"><%- icon(p.icon, 22) %><%= p.title %></a></li>
+      <% }) %>
+    </ul>
+    <p class="home-section-link"><a class="card-link" href="/get-involved">Explore ways to get involved</a></p>
   </div>
 </section>
-<%- include("partials/footer") %>
+
+<%- include("partials/footer", { withMap: true }) %>
