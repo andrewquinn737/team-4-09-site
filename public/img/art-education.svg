@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Abstract illustration: an open book under a rising sun">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration: a village school with an open book">
   <rect width="400" height="260" fill="#E5F2EF"/>
-  <circle cx="200" cy="120" r="70" fill="#F2B544" opacity=".9"/>
-  <path d="M0 200c70-18 130-18 200 0s130 18 200 0v60H0z" fill="#2E9A93"/>
-  <g transform="translate(200 150)">
-    <path d="M0 0c-30-16-64-18-96-8v62c32-10 66-8 96 8z" fill="#FFFFFF" stroke="#123B5C" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M0 0c30-16 64-18 96-8v62c-32-10-66-8-96 8z" fill="#FFFFFF" stroke="#123B5C" stroke-width="4" stroke-linejoin="round"/>
-    <g stroke="#1B6E6E" stroke-width="3" stroke-linecap="round"><path d="M-80 12c18-6 40-6 60 2M-80 28c18-6 40-6 60 2M20 14c20-8 42-8 60-2M20 30c20-8 42-8 60-2"/></g>
-  </g>
+  <circle cx="320" cy="60" r="30" fill="#F6C96A"/>
+  <rect y="190" width="400" height="70" fill="#B9D8A8"/>
+  <path d="M90 120l90-50 90 50z" fill="#8E5A34"/>
+  <rect x="104" y="120" width="152" height="80" fill="#F4E7CC"/>
+  <rect x="164" y="150" width="32" height="50" fill="#1B6E6E"/>
+  <rect x="118" y="138" width="30" height="24" fill="#9FD6D1"/><rect x="212" y="138" width="30" height="24" fill="#9FD6D1"/>
+  <g transform="translate(270 170)"><path d="M0 10c20-12 40-12 56 0v40c-16-12-36-12-56 0z" fill="#FFFFFF" stroke="#123B5C" stroke-width="3"/><path d="M56 10c16-12 36-12 56 0v40c-20-12-40-12-56 0z" fill="#FFFFFF" stroke="#123B5C" stroke-width="3"/></g>
 </svg>

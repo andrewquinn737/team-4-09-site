@@ -1,15 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Abstract illustration: rising bars with a growing sprout">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration: a market stall with produce and tools">
   <rect width="400" height="260" fill="#EAF3E2"/>
-  <g fill="#3E7A31">
-    <rect x="112" y="160" width="40" height="70" rx="8" opacity=".55"/>
-    <rect x="170" y="124" width="40" height="106" rx="8" opacity=".75"/>
-    <rect x="228" y="88" width="40" height="142" rx="8"/>
-  </g>
-  <path d="M90 232h220" stroke="#123B5C" stroke-width="5" stroke-linecap="round"/>
-  <g transform="translate(300 96)">
-    <path d="M0 40V0" stroke="#3E7A31" stroke-width="5" stroke-linecap="round"/>
-    <path d="M0 8c-4-18-18-26-32-24 2 16 14 26 32 24z" fill="#5C9A44"/>
-    <path d="M0 2c6-18 22-24 36-20-4 16-18 24-36 20z" fill="#3E7A31"/>
-  </g>
-  <circle cx="96" cy="70" r="22" fill="#F2B544"/>
+  <rect y="200" width="400" height="60" fill="#D8C49A"/>
+  <path d="M80 90h240l-20 36H100z" fill="#D24A35"/>
+  <path d="M80 90h40l-6 36h-34zM160 90h40l-4 36h-36zM240 90h40l-2 36h-38z" fill="#F2B544"/>
+  <g stroke="#7A4E2D" stroke-width="6"><path d="M104 126v80M296 126v80"/></g>
+  <rect x="96" y="160" width="208" height="16" fill="#8E5A34"/>
+  <circle cx="130" cy="150" r="12" fill="#3F7A3A"/><circle cx="160" cy="150" r="12" fill="#5C9A44"/><circle cx="190" cy="152" r="10" fill="#F2B544"/>
+  <rect x="220" y="138" width="22" height="22" rx="4" fill="#1B6E6E"/><rect x="250" y="142" width="34" height="18" rx="4" fill="#123B5C"/>
+  <g transform="translate(330 196) rotate(-30)"><rect x="-4" y="-46" width="8" height="46" fill="#7A4E2D"/><rect x="-14" y="-58" width="28" height="14" rx="3" fill="#56616E"/></g>
 </svg>
