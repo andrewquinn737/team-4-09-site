@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">
+  <!-- Layered geometric pattern -->
+  <defs>
+    <pattern id="triangles" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+      <g fill="none" stroke="white" stroke-width="2.5">
+        <path d="M0 0H32L16 32Z"></path>
+        <path d="M8 5H24L16 21Z"></path>
+        <path d="M0 32L16 0L32 32"></path>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="160" height="90" fill="url(#triangles)"></rect>
+</svg>
