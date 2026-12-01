@@ -1,23 +1,34 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <span class="eyebrow">Contact</span>
-  <h1>Talk to a real person</h1>
-  <p class="lead">Send us a note and the right person on our team will reply.</p>
-</div></section>
-<section class="section"><div class="wrap grid grid-2">
-  <div>
-    <% contacts.forEach(function (c) { %>
-      <div class="card person mb14">
-        <span class="avatar" aria-hidden="true"><%- icon("mail", 22) %></span>
-        <div><h3 class="m0"><%= c.name %></h3><p class="muted m0 mb4"><%= c.title %></p><% if (c.email) { %><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %></div>
-      </div>
-    <% }) %>
+
+<div class="wrap">
+  <div class="title-bar">
+    <div>
+      <h1 class="underline-coral">Contact us</h1>
+      <p>Questions, partnerships and donations: a real person on our team will reply.</p>
+    </div>
   </div>
-  <div class="card">
-    <h2>Inquiry form</h2>
-    <% if (type) { %><p><span class="tag">Inquiry type: <%= type %></span></p><% } %>
-    <p class="muted">The full inquiry form (with spam protection and an automatic reply) is coming in the next update. Until then, please email the contact on this page.</p>
+</div>
+
+<section class="page-section">
+  <div class="wrap two-col">
+    <div class="panel-card">
+      <div class="section-head"><%- icon("pin", 22) %><h2>Solomon Rise &amp; Care Association</h2></div>
+      <ul class="link-list">
+        <% if (text.contact_address) { %><li><%- icon("home", 18) %><span><%= text.contact_address %></span></li><% } %>
+        <% if (text.contact_postal) { %><li><%- icon("mail", 18) %><span><%= text.contact_postal %></span></li><% } %>
+        <% if (text.contact_phones) { %><li><%- icon("phone", 18) %><span><%= text.contact_phones %></span></li><% } %>
+        <% if (text.contact_email) { %><li><%- icon("mail", 18) %><a href="mailto:<%= text.contact_email %>"><%= text.contact_email %></a></li><% } %>
+      </ul>
+      <% contacts.forEach(function (c) { %>
+        <p class="muted m0 mt12"><strong><%= c.name %></strong> · <%= c.title %></p>
+      <% }) %>
+    </div>
+    <div class="panel-card">
+      <h2>Inquiry form</h2>
+      <% if (type) { %><p><span class="tag">Inquiry type: <%= type %></span></p><% } %>
+      <p class="muted">The online inquiry form (with spam protection and an automatic reply) is coming in the next update. Until then, please email or call us using the details on this page.</p>
+    </div>
   </div>
-</div></section>
+</section>
 <%- include("partials/footer") %>

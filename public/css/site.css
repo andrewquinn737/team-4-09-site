@@ -381,3 +381,16 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* Section spacing on the redesigned pages */
 .page-section { padding: 22px 0; }
 .update-card, .update-card:hover { text-decoration: none; color: inherit; }
+
+/* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
+.gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.gallery figure { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery figcaption { padding: 10px 12px; font-size: .9rem; font-weight: 700; color: var(--navy); }
+/* Our Work rows and pillar banners now use photos. */
+.prow > img { object-fit: cover; }
+.banner img { opacity: 1; }
+.gallery-one { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); max-width: 420px; justify-self: center; }
+.gallery-one img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.gallery-one figcaption { padding: 10px 12px; font-size: .9rem; font-weight: 700; color: var(--navy); }
+.link-list li .icon { color: var(--lagoon); }

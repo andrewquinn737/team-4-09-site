@@ -3,7 +3,7 @@
 <%- include("partials/header") %>
 
 <section class="banner">
-  <img src="/img/art-<%= pillar.slug %>.svg?v=<%= v %>" alt="" width="400" height="260">
+  <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
   <div class="banner-shade" aria-hidden="true"></div>
   <div class="wrap">
     <a href="/our-work" class="on-dark">← Our Work</a>
@@ -37,6 +37,22 @@
   </div>
 </section>
 
+<% if (photos.length) { %>
+<section class="page-section">
+  <div class="wrap">
+    <h2 class="underline-coral">In the field</h2>
+    <div class="gallery mt16">
+      <% photos.forEach(function (ph) { %>
+        <figure>
+          <img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="640" height="480" loading="lazy">
+          <% if (ph.caption) { %><figcaption><%= ph.caption %></figcaption><% } %>
+        </figure>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
 <section class="page-section">
   <div class="wrap">
     <h2 class="underline-coral">Projects</h2>
@@ -60,7 +76,7 @@
     <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
     <ul class="news-list">
       <% updates.forEach(function (u) { %>
-        <li><img src="/img/art-<%= u.art %>.svg?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
+        <li><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
       <% }) %>
     </ul>
   </div>

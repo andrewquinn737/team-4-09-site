@@ -1,42 +1,108 @@
+<%
+  // Core values are stored as "Name|Description;Name|Description" in site_text.
+  var values = (text.core_values || "").split(";").map(function (v) { var p = v.split("|"); return { name: p[0], body: p[1] || "" }; }).filter(function (v) { return v.name; });
+  var founders = people.filter(function (p) { return p.group_name === "leadership"; });
+  var board = people.filter(function (p) { return p.group_name === "board"; });
+  var founderPhoto = photos.find(function (p) { return p.file === "about-founders.jpg"; });
+  var teamPhotos = photos.filter(function (p) { return p.file !== "about-founders.jpg"; });
+%>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <span class="eyebrow">About SRCA</span>
-  <h1>Who we are</h1>
-  <p class="lead"><%= text.mission %></p>
-</div></section>
 
-<section class="section"><div class="wrap grid grid-2">
-  <div>
-    <h2>Our history</h2>
-    <p><%= text.history %></p>
+<div class="wrap">
+  <div class="title-bar">
+    <div>
+      <h1 class="underline-coral">About SRCA</h1>
+      <p><%= text.motto ? "“" + text.motto + "”" : "" %></p>
+    </div>
   </div>
-  <div class="card">
-    <h3><%- icon("shield", 20) %> Legal status</h3>
-    <p class="muted"><%= text.legal_status %></p>
-  </div>
-</div></section>
+</div>
 
-<% [["board", "Board of directors"], ["leadership", "Leadership"]].forEach(function (g) { var list = people.filter(function (p) { return p.group_name === g[0]; }); if (!list.length) return; %>
-<section class="section-tight"><div class="wrap">
-  <h2><%= g[1] %></h2>
-  <div class="grid grid-3">
-    <% list.forEach(function (p) { %>
-      <div class="card person">
-        <span class="avatar" aria-hidden="true"><%= p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("") %></span>
-        <div><h3 class="m0"><%= p.name %></h3><p class="muted m0 mb6"><%= p.title %></p><p class="m0"><%= p.bio %></p></div>
-      </div>
-    <% }) %>
+<section class="page-section">
+  <div class="wrap two-col">
+    <div class="prow-goal theme-teal m0">
+      <strong>Our vision</strong>
+      <p><%= text.vision %></p>
+    </div>
+    <div class="prow-goal theme-coral m0">
+      <strong>Our mission</strong>
+      <p><%= text.mission %></p>
+    </div>
+  </div>
+</section>
+
+<section class="page-section">
+  <div class="wrap two-col center-items">
+    <div>
+      <h2 class="underline-coral">Our story</h2>
+      <p><%= text.history %></p>
+      <% founders.forEach(function (f) { %>
+        <p><strong><%= f.name %>, <%= f.title %>.</strong> <%= f.bio %></p>
+      <% }) %>
+    </div>
+    <% if (founderPhoto) { %>
+      <figure class="gallery-one">
+        <img src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="700" height="875" loading="lazy">
+        <figcaption><%= founderPhoto.caption %></figcaption>
+      </figure>
+    <% } %>
+  </div>
+</section>
+
+<% if (values.length) { %>
+<section class="page-section">
+  <div class="wrap">
+    <h2 class="underline-coral">Core values</h2>
+    <div class="grid grid-3 mt16">
+      <% values.forEach(function (v, i) { %>
+        <div class="pcard theme-<%= ["teal", "coral", "green"][i % 3] %>">
+          <span><h3><%= v.name %></h3><p><%= v.body %></p></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (teamPhotos.length) { %>
+<section class="page-section">
+  <div class="wrap">
+    <h2 class="underline-coral">Our team</h2>
+    <p class="muted">Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.</p>
+    <div class="gallery mt16">
+      <% teamPhotos.forEach(function (ph) { %>
+        <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="page-section">
+  <div class="wrap two-col">
+    <div class="panel-card">
+      <div class="section-head"><%- icon("shield", 22) %><h2>Legal status</h2></div>
+      <p><%= text.legal_status %></p>
+      <p class="muted m0"><%= text.contact_postal %></p>
+    </div>
+    <div class="panel-card">
+      <div class="section-head"><%- icon("heart", 22) %><h2>Partners &amp; supporters</h2></div>
+      <ul class="link-list">
+        <% partners.forEach(function (p) { %>
+          <li><span><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><strong><%= p.name %></strong><% } %></span></li>
+        <% }) %>
+      </ul>
+      <p class="muted m0">With thanks to local Church leaders, Relief Society sisters, volunteers, and the families and community members who contribute their talents and faith.</p>
+    </div>
+  </div>
+</section>
+
+<% if (board.length) { %>
+<section class="page-section"><div class="wrap">
+  <h2 class="underline-coral">Board</h2>
+  <div class="grid grid-3 mt16">
+    <% board.forEach(function (p) { %><div class="card"><h3 class="m0"><%= p.name %></h3><p class="muted m0"><%= p.title %></p></div><% }) %>
   </div>
 </div></section>
-<% }) %>
-
-<section class="section"><div class="wrap">
-  <h2>Current partners</h2>
-  <ul class="list">
-    <% partners.forEach(function (p) { %>
-      <li><strong><%= p.name %></strong><span><span class="tag"><%= p.kind %></span><% if (p.since_year) { %> <span class="muted">since <%= p.since_year %></span><% } %></span></li>
-    <% }) %>
-  </ul>
-</div></section>
+<% } %>
 <%- include("partials/footer") %>
