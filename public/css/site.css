@@ -247,7 +247,8 @@ body { background: var(--paper); }
   .site-nav .nav-cta { display: none; }
 }
 
-/* Woven band under the header and above the footer (pattern inspired by local weaving). */
+/* Simple geometric zig-zag band under the header. Deliberately generic: traditional
+   Solomon Islands patterns belong to their communities and shouldn't be borrowed as decoration. */
 .band { height: 10px; background:
   linear-gradient(135deg, var(--lagoon) 25%, transparent 25%) 0 0 / 20px 10px,
   linear-gradient(225deg, var(--coral) 25%, transparent 25%) 10px 0 / 20px 10px,

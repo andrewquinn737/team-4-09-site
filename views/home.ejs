@@ -6,7 +6,7 @@
 <%- include("partials/header") %>
 
 <section class="home-hero">
-  <img class="art" src="/img/art-islands.svg" alt="" width="800" height="450">
+  <img class="art" src="/img/art-islands.svg?v=<%= v %>" alt="" width="800" height="450">
   <div class="wrap">
     <div class="panel">
       <h1><%= text.tagline %></h1>
@@ -44,7 +44,7 @@
       </div>
       <% if (update) { %>
         <a class="update-card" href="/our-work">
-          <img src="/img/art-<%= update.art %>.svg" alt="" width="110" height="84" loading="lazy">
+          <img src="/img/art-<%= update.art %>.svg?v=<%= v %>" alt="" width="110" height="84" loading="lazy">
           <span>
             <small>Recent update</small>
             <strong><%= update.title %></strong>

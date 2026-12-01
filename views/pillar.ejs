@@ -3,7 +3,7 @@
 <%- include("partials/header") %>
 
 <section class="banner">
-  <img src="/img/art-<%= pillar.slug %>.svg" alt="" width="400" height="260">
+  <img src="/img/art-<%= pillar.slug %>.svg?v=<%= v %>" alt="" width="400" height="260">
   <div class="banner-shade" aria-hidden="true"></div>
   <div class="wrap">
     <a href="/our-work" class="on-dark">← Our Work</a>
@@ -60,7 +60,7 @@
     <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
     <ul class="news-list">
       <% updates.forEach(function (u) { %>
-        <li><img src="/img/art-<%= u.art %>.svg" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
+        <li><img src="/img/art-<%= u.art %>.svg?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
       <% }) %>
     </ul>
   </div>
