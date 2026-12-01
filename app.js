@@ -38,13 +38,17 @@ app.use(helmet({
       "script-src": ["'self'", "https://unpkg.com"],
       "style-src": ["'self'", "https://unpkg.com", "https://fonts.googleapis.com"],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
-      "img-src": ["'self'", "data:", "https://*.tile.openstreetmap.org", "https://unpkg.com"],
+      "img-src": ["'self'", "data:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://unpkg.com"],
       "connect-src": ["'self'"],
       "frame-ancestors": ["'none'"],
       "form-action": ["'self'"],
     },
   },
   strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
+  // OpenStreetMap only serves map tiles to sites that send a Referer header (its tile
+  // usage policy). Helmet's default ("no-referrer") made every tile show "Access blocked".
+  // This sends only our site's origin to other sites, never full page URLs.
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
 }));
 
 app.use(compression()); // gzip pages: matters on slow, expensive connections

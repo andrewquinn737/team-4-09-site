@@ -24,7 +24,8 @@
   });
 
   var map = L.map(el, { scrollWheelZoom: false }).setView([-8.9, 159.6], 6);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  // OpenStreetMap's current tile address (the old a/b/c subdomains are deprecated).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 12,
     attribution: "&copy; OpenStreetMap contributors",
   }).addTo(map);
