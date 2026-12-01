@@ -356,6 +356,38 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .theme-green { background: var(--green-tint); border-color: #D3E6C6; }
 .theme-green .pc-icon, .theme-green h3 { color: var(--green); }
 
+/* ---------- Homepage pillar section ---------- */
+
+.home-pillars {
+  padding: 64px 0;
+}
+
+.home-pillars .section-heading {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.home-pillars .pillar-cards {
+  gap: 24px;
+}
+
+.home-pillars .pcard {
+  padding: 28px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Soft yellow for Basic Needs */
+.home-pillars .theme-coral {
+  background: #FBF3D9;
+  border-color: #E8D9A5;
+}
+
+.home-pillars .theme-coral h3,
+.home-pillars .theme-coral .pc-icon {
+  color: #805B00;
+}
+
 /* ---------- Home "Our Impact" strip ---------- */
 .impact-strip { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
 @media (min-width: 900px) { .impact-strip { grid-template-columns: 1.1fr 1.6fr 1.5fr; } }
