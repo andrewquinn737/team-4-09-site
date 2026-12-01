@@ -81,19 +81,18 @@
   </div>
 </section>
 
-<!-- Latest community update -->
-<% if (update) { %>
-  <section class="page-section home-updates">
-    <div class="wrap">
-
-      <div class="update-feature">
+<!-- Keep Accountability visible even when there is no published update. -->
+<section class="page-section home-updates">
+  <div class="wrap home-updates-grid">
+    <% if (update) { %>
+      <article class="home-update-card home-news">
         <img
-          src="/img/water-tank.png?v=<%= v %>"
+          src="/img/photos/update-water-tank.jpg?v=<%= v %>"
           alt="Water tank installed in a local community"
           loading="lazy"
         >
 
-        <div class="update-content">
+        <div>
           <span class="eyebrow">Latest News</span>
           <h2>Change in action.</h2>
 
@@ -104,10 +103,19 @@
             Read the update <%- icon("arrow", 18) %>
           </a>
         </div>
-      </div>
+      </article>
+    <% } %>
 
-    </div>
-  </section>
-<% } %>
+    <article class="home-update-card home-accountability">
+      <div>
+        <span class="eyebrow">Accountability</span>
+        <h2>Built on trust</h2>
+        <a class="card-link" href="/accountability">
+          Explore our accountability <%- icon("arrow", 18) %>
+        </a>
+      </div>
+    </article>
+  </div>
+</section>
 
 <%- include("partials/footer") %>
