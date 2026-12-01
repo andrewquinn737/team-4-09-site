@@ -344,16 +344,22 @@ body { background: var(--paper); }
     );
   }
 
-  /* Vertically center the hero content */
-  .home-hero .wrap {
-    padding-top: 80px;
-    padding-bottom: 80px;
-  }
+/* Center the content between the pattern and photo */
+.home-hero .wrap {
+  width: 46%;
+  max-width: none;
+  margin-left: 135px;
+  margin-right: auto;
+  padding: 80px 30px;
+  box-sizing: border-box;
+}
 
-  /* Prevent text from overlapping the photograph */
-  .home-hero .panel {
-    max-width: 40%;
-  }
+.home-hero .panel {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  text-align: left;
+}
 
   .home-hero h1 {
     font-size: clamp(2rem, 3vw, 2.8rem);
