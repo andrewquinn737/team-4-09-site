@@ -301,23 +301,44 @@ body { background: var(--paper); }
 }
 
 /* Desktop: blend the photograph into the text background */
+/* Desktop hero: balance the text and photograph */
 @media (min-width: 900px) {
   .home-hero .art {
     position: absolute;
     right: 0;
     top: 0;
-    width: 65%;
+    width: 60%;
     height: 100%;
-    mask-image: linear-gradient(to right, transparent, black 40%);
+    object-fit: cover;
+    object-position: 25% center;
+
+    /* Keep the fade away from the people */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 10%
+    );
   }
 
+  /* Vertically center the hero content */
   .home-hero .wrap {
-    padding-top: 100px;
-    padding-bottom: 100px;
+    padding-top: 80px;
+    padding-bottom: 80px;
   }
 
+  /* Prevent text from overlapping the photograph */
   .home-hero .panel {
-    max-width: 48%;
+    max-width: 40%;
+  }
+
+  .home-hero h1 {
+    font-size: clamp(2rem, 3vw, 2.8rem);
+    line-height: 1.15;
+  }
+
+  .home-hero p {
+    font-size: 1rem;
+    line-height: 1.7;
   }
 }
 /* ---------- Pillar cards (teal / coral / green) ---------- */
