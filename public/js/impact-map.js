@@ -9,11 +9,10 @@
   // Pin colors per category. They differ in lightness, not just hue, so they
   // stay distinguishable for color-blind visitors. Unknown pillars get a fallback.
   var COLORS = {
-    "education": "#0B3954",     // navy
-    "health-water": "#11908E",  // wave
-    "livelihoods": "#B5471F",   // coral
-    "environment": "#7DB94E",   // leaf green (lighter than wave)
-    "business": "#F2A541"       // sun
+    "education": "#1B6E6E",     // teal (Education cards)
+    "basic-needs": "#D24A35",   // coral (Basic Needs cards)
+    "job-creation": "#3E7A31",  // green (Job Creation cards)
+    "business": "#F2B544"       // gold (SRCA businesses), much lighter than the others
   };
   var FALLBACK = "#5A6472";
   function colorFor(cat) { return COLORS[cat] || FALLBACK; }

@@ -14,6 +14,23 @@ async function siteText() {
 // Wrap async handlers so a database error shows the error page instead of hanging.
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
+// The header menu (Our Work drop-down) and footer need the pillar names and site text on
+// every page. They rarely change, so keep them for a minute instead of asking the
+// database on every page view.
+let chrome = { at: 0, pillars: [], text: {} };
+router.use(page(async (req, res, next) => {
+  if (Date.now() - chrome.at > 60 * 1000) {
+    const [pillars, text] = await Promise.all([
+      pool.query("select slug, name from pillars order by sort_order"),
+      siteText(),
+    ]);
+    chrome = { at: Date.now(), pillars: pillars.rows, text };
+  }
+  res.locals.navPillars = chrome.pillars;
+  res.locals.site = chrome.text;
+  next();
+}));
+
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
   { type: "donor", title: "Donors", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
@@ -21,17 +38,25 @@ const INQUIRY_PATHS = [
   { type: "business", title: "Businesses", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
 ];
 
+// Headline numbers for Home, from approved field entries (projects with results,
+// people served) and SRCA businesses (local jobs), with the date of the newest entry.
+async function headline() {
+  const { rows } = await pool.query(`select
+      (select count(distinct fe.project_id) from field_entries fe where fe.review_status = 'approved')::int as projects,
+      (select coalesce(sum(fe.people_served), 0) from field_entries fe where fe.review_status = 'approved')::int as people_served,
+      (select coalesce(sum(people_employed), 0) from businesses)::int as jobs,
+      (select max(entry_date) from field_entries where review_status = 'approved') as as_of`);
+  return rows[0];
+}
+
 router.get("/", page(async (req, res) => {
-  const [text, pillars, counts] = await Promise.all([
+  const [text, pillars, stats, update] = await Promise.all([
     siteText(),
-    pool.query("select slug, name, summary, icon from pillars order by sort_order"),
-    pool.query(`select
-        (select count(*) from projects where status <> 'planned')::int as projects,
-        (select count(distinct province) from projects)::int as provinces,
-        (select coalesce(sum(people_employed), 0) from businesses)::int as jobs,
-        (select count(*) from businesses)::int as businesses`),
+    pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
+    headline(),
+    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 1"),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, counts: counts.rows[0] });
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, update: update.rows[0] });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -44,27 +69,36 @@ router.get("/about", page(async (req, res) => {
 }));
 
 router.get("/our-work", page(async (req, res) => {
-  const { rows } = await pool.query(`
-    select p.slug, p.name, p.summary, p.icon, count(pr.id)::int as project_count
-    from pillars p left join projects pr on pr.pillar_id = p.id
-    group by p.id order by p.sort_order`);
-  res.render("work", { title: "Our Work", pillars: rows });
+  const [pillars, projects, updates] = await Promise.all([
+    pool.query(`select p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
+                from pillars p left join projects pr on pr.pillar_id = p.id
+                group by p.id order by p.sort_order`),
+    pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
+                where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
+    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 3"),
+  ]);
+  res.render("work", { title: "Our Work", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
-  const projects = await pool.query(
-    "select name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [rows[0].id]);
-  res.render("pillar", { title: rows[0].name, pillar: rows[0], projects: projects.rows });
+  const pillar = rows[0];
+  const [projects, results, updates] = await Promise.all([
+    pool.query("select name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
+    recentResults(5, pillar.id),
+    pool.query("select title, summary, art, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
+  ]);
+  res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows });
 }));
 
-router.get("/impact-map", page(async (req, res) => {
-  // The map is fed by APPROVED field entries only (brief: "fed by approved field app
-  // entries"). A project or business appears once it has at least one approved entry;
-  // pending and rejected entries never reach the public site.
-  // Pins use the project/business location, not the GPS of each visit, so no
-  // family's home is pinned. Pillars drive the filters, so new pillars just work.
+// Map data for the Impact page (written by Kevin for the original Impact Map page).
+// The map is fed by APPROVED field entries only (brief: "fed by approved field app
+// entries"). A project or business appears once it has at least one approved entry;
+// pending and rejected entries never reach the public site.
+// Pins use the project/business location, not the GPS of each visit, so no
+// family's home is pinned. Pillars drive the filters, so new pillars just work.
+async function mapData() {
   const [pillars, projects, businesses] = await Promise.all([
     pool.query("select slug, name from pillars order by sort_order, name"),
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on,
@@ -105,14 +139,35 @@ router.get("/impact-map", page(async (req, res) => {
   // "As of" = the newest approved entry shown, not today's date.
   const dates = projects.rows.concat(businesses.rows).map((r) => r.last_update).filter(Boolean);
   const asOf = dates.length ? new Date(Math.max(...dates.map((d) => new Date(d).getTime()))) : null;
-  res.render("impact-map", {
-    title: "Impact Map",
-    pillars: pillars.rows,
-    projects: projects.rows,
-    businesses: businesses.rows,
-    asOf,
-  });
+  return { pillars: pillars.rows, projects: projects.rows, businesses: businesses.rows, asOf };
+}
+
+// Latest approved results for the "Recent Project Results" table.
+async function recentResults(limit = 6, pillarId = null) {
+  const { rows } = await pool.query(`
+    select pr.name as project, pr.province, fe.note, fe.people_served, fe.entry_date, p.slug as pillar_slug
+    from field_entries fe
+    join projects pr on pr.id = fe.project_id
+    join pillars p on p.id = pr.pillar_id
+    where fe.review_status = 'approved' and ($2::int is null or p.id = $2)
+    order by fe.entry_date desc, fe.id desc
+    limit $1`, [limit, pillarId]);
+  return rows;
+}
+
+router.get("/impact", page(async (req, res) => {
+  const [map, results, docs, text, fullPillars] = await Promise.all([
+    mapData(),
+    recentResults(6),
+    pool.query("select title, category, year, url from documents order by sort_order"),
+    siteText(),
+    pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
+  ]);
+  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, fullPillars: fullPillars.rows });
 }));
+
+// The map now lives on the Impact page.
+router.get("/impact-map", (req, res) => res.redirect(301, "/impact#projects-map"));
 
 router.get("/our-businesses", page(async (req, res) => {
   const { rows } = await pool.query("select * from businesses order by started_on");

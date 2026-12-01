@@ -1,28 +1,31 @@
+<% var s = (typeof site !== "undefined" && site) || {}; %>
 </main>
+<svg class="footer-waves" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18c120-16 240-16 360 0s240 16 360 0 240-16 360 0 240 16 360 0v18H0z" fill="#2E9A93"/><path d="M0 26c120-12 240-12 360 0s240 12 360 0 240-12 360 0 240 12 360 0v10H0z" fill="#123B5C"/></svg>
 <footer class="site-footer">
   <div class="wrap">
     <div>
-      <a class="brand on-dark" href="/"><img src="/img/logo-icon.svg" alt="" width="36" height="36"><span>SRCA</span></a>
-      <p class="mt12">Community-led change across the Solomon Islands.</p>
+      <a class="lockup" href="/"><img src="/img/logo-icon.svg" alt="" width="42" height="42"><span class="lockup-abbr">SRCA</span><span class="lockup-name"><%= s.org_name || "Solomon Rise & Care Association" %><small>Solomon Islands</small></span></a>
+      <p class="footer-tagline"><%= s.footer_tagline || "People. Opportunity. Stronger Solomon Islands." %></p>
     </div>
     <div>
       <strong>Explore</strong>
       <ul>
+        <li><a href="/">Home</a></li>
         <li><a href="/our-work">Our Work</a></li>
-        <li><a href="/impact-map">Impact Map</a></li>
-        <li><a href="/our-businesses">Our Businesses</a></li>
-        <li><a href="/accountability">Accountability</a></li>
+        <li><a href="/impact">Impact</a></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="/get-involved">Get Involved</a></li>
       </ul>
     </div>
     <div>
-      <strong>Connect</strong>
+      <p><%= s.footer_blurb || "A community-focused nonprofit working with people across the Solomon Islands." %></p>
       <ul>
-        <li><a href="/get-involved">Get Involved</a></li>
-        <li><a href="/contact">Contact</a></li>
+        <li><a href="/contact"><%- icon("mail", 16) %> Contact us</a></li>
+        <li><span><%- icon("pin", 16) %> Solomon Islands</span></li>
         <li><a href="/admin">Staff login</a></li>
       </ul>
     </div>
-    <p class="fine">© <%= new Date().getFullYear() %> SRCA. A nonprofit organization. Content marked "sample" is placeholder text until SRCA provides its own.</p>
+    <p class="fine">© <%= new Date().getFullYear() %> <%= s.org_name || "Solomon Rise & Care Association" %>. Content marked "sample" and the illustrations are placeholders until SRCA provides its own text and photos.</p>
   </div>
 </footer>
 <script src="/js/site.js?v=<%= v %>" defer></script>

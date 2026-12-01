@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SRCA">
-  <!-- One-color icon: set the color with CSS (fill: currentColor) for black or white printing. -->
-  <path fill="currentColor" fill-rule="evenodd" d="M32 0a32 32 0 1 1 0 64A32 32 0 0 1 32 0zm-18 34h36a18 18 0 0 0-36 0zm5 8l3 4h20l3-4zM6 40v2c6-3 10-3 16 1s10 4 16 0 10-4 16 0l4 1v-4c-4-1-10-3-16 1s-10 4-16 0-10-4-16-1z"/>
+  <!-- One-color mark for black or white printing: set color with CSS (currentColor). -->
+  <g transform="translate(32 25)" fill="currentColor">
+    <ellipse rx="8" ry="13" transform="translate(0 -10)"/>
+    <ellipse rx="8" ry="13" transform="rotate(72) translate(0 -10)"/>
+    <ellipse rx="8" ry="13" transform="rotate(144) translate(0 -10)"/>
+    <ellipse rx="8" ry="13" transform="rotate(216) translate(0 -10)"/>
+    <ellipse rx="8" ry="13" transform="rotate(288) translate(0 -10)"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-linecap="round">
+    <path d="M6 50c6-5 11-5 17 0s11 5 17 0 11-5 17 0" stroke-width="4.5"/>
+    <path d="M12 59c5-4 9-4 14 0s9 4 14 0 9-4 14 0" stroke-width="4"/>
+  </g>
 </svg>
