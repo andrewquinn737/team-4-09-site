@@ -1,0 +1,123 @@
+<%
+  var fmt = function (n) { return Number(n || 0).toLocaleString("en-US"); };
+  var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "Never"; };
+  var money = function (n) { return n === null || n === undefined ? "—" : "SBD " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin">← Dashboard</a></p>
+  <div class="report-head">
+    <div>
+      <h1 class="admin-title m0">Reports</h1>
+      <p class="muted mt8">Results come from approved field entries only, the same numbers donors see on the public site.</p>
+    </div>
+    <form method="get" action="/admin/reports" class="report-range">
+      <label for="range">Time range</label>
+      <select id="range" name="range">
+        <% Object.keys(ranges).forEach(function (key) { %>
+          <option value="<%= key %>" <%= key === range ? "selected" : "" %>><%= ranges[key].label %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-small">Update</button>
+      <% if (user.role === "admin") { %>
+        <a class="btn btn-ghost btn-small" href="/admin/reports/export.csv?range=<%= range %>"><%- icon("download", 16) %>Export CSV</a>
+      <% } %>
+    </form>
+  </div>
+
+  <!-- Headline numbers -->
+  <div class="report-kpis mt16">
+    <div class="stat"><strong><%= fmt(kpis.people_served) %></strong><span>People served</span></div>
+    <div class="stat"><strong><%= fmt(kpis.approved) %></strong><span>Approved field entries</span></div>
+    <div class="stat <%= kpis.pending ? "stat-alert" : "" %>">
+      <strong><%= fmt(kpis.pending) %></strong>
+      <span>Waiting for review<%= kpis.oldest_pending ? " · oldest " + fmtDate(kpis.oldest_pending) : "" %></span>
+    </div>
+    <div class="stat"><strong><%= fmt(business.jobs) %></strong><span>Jobs in <%= business.businesses %> SRCA businesses</span></div>
+  </div>
+  <p class="muted report-range-note"><%= ranges[range].label %><%= kpis.rejected ? " · " + kpis.rejected + " rejected entr" + (kpis.rejected === 1 ? "y" : "ies") + " not counted" : "" %></p>
+
+  <div class="grid grid-2 mt20">
+    <!-- People served by pillar -->
+    <section class="card">
+      <h2 class="admin-subtitle m0">People served by pillar</h2>
+      <ul class="bars mt16">
+        <% pillars.forEach(function (p) { %>
+          <li>
+            <div class="bar-label"><strong><%= p.name %></strong><span><%= fmt(p.people_served) %></span></div>
+            <svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="<%= p.name %>: <%= fmt(p.people_served) %> people served">
+              <rect class="bar-track" width="100" height="10" rx="5"></rect>
+              <rect class="bar-fill bar-<%= p.theme %>" width="<%= p.pct %>" height="10" rx="5"></rect>
+            </svg>
+            <small class="muted"><%= p.projects %> project<%= p.projects === 1 ? "" : "s" %> · <%= p.entries %> approved entr<%= p.entries === 1 ? "y" : "ies" %></small>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+
+    <!-- 6-month trend (always the last 6 months, independent of the range filter) -->
+    <section class="card">
+      <h2 class="admin-subtitle m0">Last 6 months</h2>
+      <p class="muted mt8">People served per month, from approved entries.</p>
+      <ul class="bars mt12">
+        <% months.forEach(function (m) { %>
+          <li>
+            <div class="bar-label"><strong><%= m.label %></strong><span><%= fmt(m.people_served) %> · <%= m.entries %> entr<%= m.entries === 1 ? "y" : "ies" %></span></div>
+            <svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="<%= m.label %>: <%= fmt(m.people_served) %> people served">
+              <rect class="bar-track" width="100" height="10" rx="5"></rect>
+              <rect class="bar-fill bar-navy" width="<%= m.pct %>" height="10" rx="5"></rect>
+            </svg>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Businesses -->
+  <section class="mt28">
+    <h2 class="admin-subtitle">SRCA businesses</h2>
+    <p class="muted"><%= business.self_sustaining %> of <%= business.businesses %> self-sustaining · average progress <%= business.avg_sustainability %>%</p>
+    <div class="table-wrap mt12">
+      <table>
+        <thead><tr><th scope="col">Business</th><th scope="col">Jobs</th><th scope="col">Toward self-sustaining</th><th scope="col">Latest monthly revenue</th><th scope="col">Last approved update</th></tr></thead>
+        <tbody>
+          <% businesses.forEach(function (b) { %>
+            <tr>
+              <td><strong><%= b.name %></strong><br><small class="muted"><%= b.province %></small></td>
+              <td><%= b.people_employed %></td>
+              <td>
+                <svg class="bar bar-inline" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="<%= b.sustainability_pct %>% self-sustaining">
+                  <rect class="bar-track" width="100" height="10" rx="5"></rect>
+                  <rect class="bar-fill bar-green" width="<%= Math.min(100, b.sustainability_pct) %>" height="10" rx="5"></rect>
+                </svg>
+                <small><%= b.sustainability_pct %>%</small>
+              </td>
+              <td><%= money(b.monthly_revenue) %></td>
+              <td><%= fmtDate(b.last_update) %></td>
+            </tr>
+          <% }) %>
+          <% if (!businesses.length) { %><tr><td colspan="5">No businesses yet.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Follow-up list -->
+  <section class="mt28">
+    <h2 class="admin-subtitle">Needs a follow-up visit</h2>
+    <p class="muted">Active or planned projects with no approved update in the last 60 days.</p>
+    <div class="table-wrap mt12">
+      <table>
+        <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Status</th><th scope="col">Last approved update</th></tr></thead>
+        <tbody>
+          <% attention.forEach(function (a) { %>
+            <tr><td><strong><%= a.name %></strong></td><td><%= a.pillar %></td><td><span class="tag <%= a.status === "planned" ? "tag-planned" : "" %>"><%= a.status %></span></td><td><%= fmtDate(a.last_approved) %></td></tr>
+          <% }) %>
+          <% if (!attention.length) { %><tr><td colspan="4">Every active project has a recent approved update.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<%- include("../partials/admin-footer") %>

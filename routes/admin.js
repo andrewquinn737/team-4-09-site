@@ -3,6 +3,7 @@
 const express = require("express");
 const { pool } = require("../db");
 const { requireLogin, requireRole, hashPassword, verifyLogin, csrf } = require("../lib/auth");
+const { RANGES, pickRange, getReport, getExportRows, toCsv } = require("../lib/reports");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -77,8 +78,30 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from projects)::int as projects,
       (select count(*) from businesses)::int as businesses,
       (select count(*) from partners)::int as partners,
-      (select count(*) from users)::int as users`);
+      (select count(*) from users)::int as users,
+      (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
+      (select count(*) from field_entries where review_status = 'pending')::int as pending`);
   res.render("admin/dashboard", { title: "Dashboard", stats: rows[0] });
+}));
+
+// ---- Reports (any staff role can view; only admins can export) -------------------------
+router.get("/reports", requireLogin, page(async (req, res) => {
+  const range = pickRange(req.query.range);
+  const report = await getReport(range);
+  res.render("admin/reports", { title: "Reports", range, ranges: RANGES, ...report });
+}));
+
+// CSV of approved field entries. Admin only, because exports are the easiest way for
+// data to leave the system (brief: "export to CSV (admins only)").
+router.get("/reports/export.csv", requireRole("admin"), page(async (req, res) => {
+  const range = pickRange(req.query.range);
+  const rows = await getExportRows(range);
+  const stamp = new Date().toISOString().slice(0, 10);
+  console.log(`export: ${req.session.user.email} downloaded ${rows.length} field entries (range=${range})`);
+  res.set("Content-Type", "text/csv; charset=utf-8");
+  res.set("Content-Disposition", `attachment; filename="srca-field-entries-${range}-${stamp}.csv"`);
+  res.set("Cache-Control", "no-store");
+  res.send(toCsv(rows));
 }));
 
 // ---- Users (admins only) ------------------------------------------------------------

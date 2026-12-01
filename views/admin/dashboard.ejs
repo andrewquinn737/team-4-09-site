@@ -7,6 +7,7 @@
     <div class="tile soon"><%- icon("inbox", 26) %><strong>Inquiries (CRM)</strong><small>Coming soon: inbox, statuses, owners, CSV export</small></div>
     <div class="tile soon"><%- icon("edit", 26) %><strong>Pages & stories</strong><small>Coming soon: drafts, publishing, version history</small></div>
     <div class="tile soon"><%- icon("phone", 26) %><strong>Field entries</strong><small>Coming soon: review and approve field app entries</small></div>
+    <a class="tile" href="/admin/reports"><%- icon("chart", 26) %><strong>Reports</strong><small><%= stats.people_served.toLocaleString("en-US") %> people served · <%= stats.pending %> entr<%= stats.pending === 1 ? "y" : "ies" %> waiting for review</small></a>
     <div class="tile"><%- icon("pin", 26) %><strong>Projects</strong><small><%= stats.projects %> projects · <%= stats.businesses %> businesses</small></div>
     <div class="tile"><%- icon("users", 26) %><strong>Partners</strong><small><%= stats.partners %> partners listed</small></div>
     <% if (user.role === "admin") { %>
