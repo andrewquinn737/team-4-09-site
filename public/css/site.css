@@ -675,6 +675,17 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   text-align: center;
 }
 
+.home-involved-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--green);
+}
+
 .home-involved .eyebrow,
 .home-involved-card .icon {
   color: var(--green);
