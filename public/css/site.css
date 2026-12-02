@@ -420,7 +420,16 @@ body { background: var(--paper); }
     height: 100%;
     object-fit: cover;
     object-position: center 74%;
-    mask-image: linear-gradient(90deg, transparent 4%, rgb(0 0 0 / .12) 10%, rgb(0 0 0 / .5) 18%, rgb(0 0 0 / .88) 26%, #000 32%);
+    mask-image: linear-gradient(90deg, transparent, #000 4%);
+  }
+
+  /* Match the original photo mask with a separately animated blue overlay. */
+  .home-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 40%;
+    background: linear-gradient(90deg, var(--lagoon) 4%, rgb(0 81 186 / .88) 10%, rgb(0 81 186 / .5) 18%, rgb(0 81 186 / .12) 26%, transparent 32%);
+    pointer-events: none;
   }
 
   .home-hero .wrap {
@@ -497,6 +506,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .home-pillars .theme-green { --pillar-accent: var(--green); }
+
+.home-pillar-frame { overflow: hidden; }
 
 .home-pillars .home-pillar-photo {
   width: 100%;
@@ -632,7 +643,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   line-height: 1.1;
 }
 
-.home-impact .istat span {
+.home-impact .istat > span {
   font-size: 0.85rem;
   text-align: center;
 }
@@ -719,7 +730,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     font-size: 1.75rem;
   }
 
-  .home-impact .istat span {
+  .home-impact .istat > span {
     font-size: 0.8rem;
   }
 }
@@ -1003,12 +1014,9 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Shared pillar pages ---------- */
 /* Theme tokens keep the layout shared. Basic Needs uses a darker ink for text and icons. */
-.pillar-page, .pillar-nav-link {
+.pillar-page {
   --pillar-accent: var(--green);
   --pillar-accent-ink: var(--pillar-accent);
-}
-
-.pillar-page {
   --pillar-tint: var(--green-tint);
   --pillar-section-bg: var(--sand);
   --pillar-hero-bg: var(--pillar-accent);
@@ -1088,11 +1096,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 .pillar-hero .eyebrow {
   display: block;
-  margin: 0 0 6px;
+  margin: 12px 0 6px;
   color: var(--pillar-hero-ink);
 }
 
 .pillar-basic-needs .pillar-hero .eyebrow { color: var(--pillar-accent-ink); }
+
+.pillar-hero a, .pillar-hero a:hover { color: var(--pillar-hero-ink); }
+.pillar-hero a:focus-visible { outline-color: var(--pillar-hero-ink); }
 
 .pillar-hero h1 {
   font-size: clamp(1.9rem, 4vw, 3.1rem);
@@ -1116,7 +1127,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 @media (min-width: 760px) {
   .pillar-hero::before { bottom: 0; }
-  .pillar-hero .wrap { padding-block: 48px; }
   .pillar-hero-copy { width: 53%; }
   .pillar-hero-photo { position: absolute; inset: 0 0 0 52%; height: auto; }
   .pillar-hero-photo::after { background: linear-gradient(to right, var(--pillar-hero-bg), transparent 36%); }
@@ -1178,13 +1188,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .pillar-field + .pillar-updates { padding-top: 0; }
 .pillar-updates .news-list { gap: 10px; }
 .pillar-updates .news-list img { border-radius: 4px; }
-
-.pillar-nav { background: var(--paper); border-top: 1px solid var(--line); }
-.pillar-nav .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-block: 12px; }
-.pillar-nav h2 { font-size: 1rem; margin: 0; }
-.pillar-nav ul { display: flex; flex-wrap: wrap; gap: 0 24px; list-style: none; margin: 0; padding: 0; }
-.pillar-nav-link { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; color: var(--pillar-accent-ink); font-weight: 700; text-decoration: none; }
-.pillar-nav-link:hover { color: var(--pillar-accent-ink); text-decoration: underline; }
 .pillar-cta h2 { margin-bottom: 12px; }
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
@@ -1253,3 +1256,69 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .tag-rejected { background: var(--coral-tint); color: var(--coral-ink); }
 .conflict-card { border: 2px solid #F2B544; }
 .photo-wait { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--sand); color: var(--muted); font-weight: 700; }
+
+/* Homepage motion. Content is visible by default, including before the observer runs. */
+.home-impact [data-count] { position: relative; }
+.home-impact [data-count].is-counting > :first-child { opacity: 0; }
+.home-count-current { position: absolute; inset: 0; text-align: center; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes home-overlay-in {
+    from { opacity: .85; }
+  }
+
+  @keyframes home-diamonds-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes home-fade-up {
+    from { opacity: var(--home-start-opacity, .15); translate: 0 var(--home-rise, 12px); }
+  }
+
+  .home-hero::before { animation: home-overlay-in 1.2s ease-out; }
+  .home-hero .wrap::before { animation: home-diamonds-in 1s ease-out; }
+  .home-hero h1,
+  .home-hero p,
+  .home-hero .btn-row {
+    animation: home-fade-up .6s ease-out backwards;
+  }
+  .home-hero p { animation-delay: .12s; }
+  .home-hero .btn-row { --home-start-opacity: .55; animation-delay: .24s; }
+
+  .home-scroll-enter {
+    animation: home-fade-up .55s ease-out backwards;
+    --home-rise: 8px;
+  }
+  .home-pillars .pcard:nth-child(2).home-scroll-enter,
+  .home-news + .home-accountability.home-scroll-enter,
+  .home-involved-cta.home-scroll-enter { animation-delay: .08s; }
+  .home-pillars .pcard:nth-child(3).home-scroll-enter { animation-delay: .16s; }
+
+  .home-hero .btn-row:focus-within,
+  .home-scroll-enter:focus-within { animation: none; }
+
+  @media (hover: hover) {
+    .home-pillar-explore > span { display: inline-block; }
+    .home-pillars .home-pillar-photo { transition: transform .28s ease-out; }
+    .home-pillars .pcard:hover .home-pillar-photo { transform: scale(1.035); }
+
+    :is(.home-hero, .home-impact, .home-involved) .btn > :is(svg, span),
+    .home-updates .card-link > svg,
+    .home-pillar-explore > span { transition: transform .18s ease-out; }
+    :is(.home-hero, .home-impact, .home-involved) .btn:hover > :is(svg, span),
+    .home-updates .card-link:hover > svg,
+    .home-pillars .pcard:hover .home-pillar-explore > span { transform: translateX(4px); }
+  }
+
+  @media (min-width: 900px) {
+    body:has(.home-hero) .site-nav > ul > li > a { transition: border-bottom-color .18s ease-out; }
+    body:has(.home-hero) .site-nav > ul > li > a:is(:hover, :focus-visible) {
+      border-bottom-color: var(--lagoon);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-pillars .pcard { transition: none; }
+  .home-pillars .pcard:hover { transform: none; }
+}
