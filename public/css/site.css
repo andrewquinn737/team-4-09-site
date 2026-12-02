@@ -1585,7 +1585,7 @@ a.stat { text-decoration: none; color: inherit; }
 .pillar-select:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 /* Map key: a small box on the satellite map, one category per line. */
 .impact-map-frame { position: relative; }
-.map-legend { position: absolute; top: 12px; right: 12px; z-index: 2; list-style: none; display: grid; gap: 6px; margin: 0; padding: 10px 12px; font-size: .82rem; font-weight: 700; color: var(--ink); background: rgba(255, 255, 255, .94); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.map-legend { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; list-style: none; display: grid; grid-template-columns: repeat(2, max-content); justify-content: start; gap: 6px 18px; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 10px 12px; font-size: .82rem; font-weight: 700; color: var(--ink); background: rgba(255, 255, 255, .94); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .map-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .r-tip { font-size: .85rem; }
 .r-pill-inline { display: none; }
@@ -1657,3 +1657,4 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .site-hero .pillar-hero-photo::after { background: linear-gradient(to bottom, var(--pillar-hero-bg), transparent 22%); }
   .site-hero .pillar-hero-photo img { object-position: center 40%; }
 }
+.map-credit { margin: 2px 0 0; font-size: .72rem; color: var(--muted); }

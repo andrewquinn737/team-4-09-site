@@ -23,7 +23,7 @@
   });
 
   // Mouse wheel / trackpad zoom on, a bit gentler than Leaflet's default step.
-  var map = L.map(el, { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
+  var map = L.map(el, { attributionControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
   // Satellite imagery (Esri World Imagery, free with attribution) plus a transparent
   // layer of island and town names on top, so places are still easy to find.
   var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
