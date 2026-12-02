@@ -58,15 +58,11 @@
 %>
 <%
   // One filter for the whole middle of the page: stats, map, location list and results table.
-  function filterBar(labelId) { %>
-        <div class="map-filters" role="group" aria-labelledby="<%= labelId %>">
-          <button type="button" class="map-filter is-active" data-cat="all" aria-pressed="true">All <span class="map-count"><%= points.length %></span></button>
-          <% filters.forEach(function (f) { %>
-            <button type="button" class="map-filter" data-cat="<%= f.cat %>" aria-pressed="false">
-              <span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %> <span class="map-count"><%= catCount(f.cat) %></span>
-            </button>
-          <% }) %>
-        </div>
+  function filterBar(id) { %>
+        <select class="pillar-select" id="<%= id %>" data-filter>
+          <option value="all">All pillars (<%= points.length %>)</option>
+          <% filters.forEach(function (f) { %><option value="<%= f.cat %>"><%= f.name %> (<%= catCount(f.cat) %>)</option><% }) %>
+        </select>
 <% } %>
 <section class="site-section" id="projects-map">
   <div class="wrap">
@@ -77,8 +73,8 @@
     </div>
 
     <div class="impact-filterbar">
-      <span class="impact-filter-label" id="filter-label-top">Show</span>
-      <% filterBar("filter-label-top") %>
+      <label class="impact-filter-label" for="filter-top">Show</label>
+      <% filterBar("filter-top") %>
     </div>
 
     <div class="impact-stats" role="group" aria-label="Headline results" aria-live="polite">
@@ -94,6 +90,9 @@
         <p class="muted m0 map-hint">Scroll or pinch to zoom · drag to move</p>
       </div>
       <div id="map" class="map impact-map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
+      <ul class="map-legend" aria-label="Map key">
+        <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
+      </ul>
       <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
       <details class="impact-locations">
         <summary>All locations (<span id="map-list-count"><%= points.length %></span>)</summary>
@@ -123,20 +122,20 @@
     </div>
     <div class="impact-card results-card">
       <div class="impact-card-head results-head">
-        <span class="impact-filter-label" id="filter-label-table">Showing</span>
-        <% filterBar("filter-label-table") %>
+        <label class="impact-filter-label" for="filter-table">Showing</label>
+        <% filterBar("filter-table") %>
+        <span class="muted r-tip">Select an entry to see its details.</span>
       </div>
-      <div class="rtable-scroll" role="region" aria-labelledby="results-title" tabindex="0">
       <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">
-        <caption class="sr-only">Recent approved field results. Scroll sideways to see every column.</caption>
+        <caption class="sr-only">Recent approved field results. Select an entry to show its details.</caption>
         <thead>
-          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Location</th><th scope="col">Result</th><th scope="col">Numbers</th><th scope="col">Updated</th></tr>
+          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col"><span class="sr-only">Details</span></th></tr>
         </thead>
         <tbody>
           <% results.forEach(function (r, i) {
                var cat = r.pillar_slug || "business";
                var key = r.project_id ? "p" + r.project_id : (r.business_id ? "b" + r.business_id : ""); %>
-            <tr id="result-<%= r.id %>" data-cat="<%= cat %>" data-key="<%= key %>" <%= i >= TABLE_LIMIT ? "hidden" : "" %>>
+            <tr class="r-row" id="result-<%= r.id %>" data-cat="<%= cat %>" data-key="<%= key %>" <%= i >= TABLE_LIMIT ? "hidden" : "" %>>
               <td class="r-photo">
                 <% if (r.photo) { %>
                   <img src="/impact/photo/<%= r.photo %>" alt="Field photo from <%= r.project %>" width="96" height="72" loading="lazy">
@@ -145,18 +144,31 @@
                   <span class="r-nophoto theme-<%= r.pillar_theme || "green" %>" role="img" aria-label="No photo"><%- icon(r.pillar_slug === "education" ? "book" : r.pillar_slug === "basic-needs" ? "home" : r.pillar_slug ? "users" : "briefcase", 22) %></span>
                 <% } %>
               </td>
-              <td class="r-project"><strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %></span></td>
-              <td><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
-              <td><%= r.province %></td>
-              <td class="r-result"><%= r.note || "—" %></td>
-              <td class="r-numbers"><%= numbers(r) %></td>
-              <td class="r-date"><%= day(r.entry_date) %></td>
+              <td class="r-project">
+                <button type="button" class="r-toggle" aria-expanded="false" aria-controls="detail-<%= r.id %>">
+                  <strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %> · <%= day(r.entry_date) %></span>
+                  <span class="pill r-pill-inline theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span>
+                </button>
+              </td>
+              <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
+              <td class="r-chev" aria-hidden="true"><%- icon("arrow", 18) %></td>
+            </tr>
+            <tr class="r-detail" id="detail-<%= r.id %>" data-for="result-<%= r.id %>" hidden>
+              <td colspan="4">
+                <dl class="r-facts">
+                  <div class="r-fact-wide"><dt>Result</dt><dd><%= r.note || "—" %></dd></div>
+                  <div><dt>Location</dt><dd><%= r.province %></dd></div>
+                  <div><dt>Numbers</dt><dd><%= numbers(r) %></dd></div>
+                  <div><dt>Type</dt><dd><%= TYPE_LABEL[r.entry_type] || "—" %></dd></div>
+                  <div><dt>Updated</dt><dd><%= day(r.entry_date) %></dd></div>
+                  <% if (r.photo_count) { %><div><dt>Photos</dt><dd><%= r.photo_count %> with recorded consent</dd></div><% } %>
+                </dl>
+              </td>
             </tr>
           <% }) %>
-          <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="7" class="muted">No approved results for this pillar yet.</td></tr>
+          <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted">No approved results for this pillar yet.</td></tr>
         </tbody>
       </table>
-      </div>
       <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.</p>
     </div>
   </div>

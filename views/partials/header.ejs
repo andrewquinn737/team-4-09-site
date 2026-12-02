@@ -22,7 +22,8 @@
     <a class="lockup" href="/" aria-label="SR&amp;C home, <%= orgName %>">
       <img src="/img/logo-icon-header.png?v=<%= v %>" alt="" width="142" height="137">
       <span class="lockup-abbr">SR&amp;C</span>
-      <span class="lockup-name"><%= orgName %></span>
+      <% var cut = orgName.indexOf(" Care "); %>
+      <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
     <nav id="site-nav" class="site-nav" aria-label="Main">

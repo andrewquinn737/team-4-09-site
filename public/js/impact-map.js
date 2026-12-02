@@ -76,19 +76,32 @@
   var table = document.getElementById("results-table");
   var limit = table ? Number(table.getAttribute("data-limit")) || 10 : 10;
   var extraRow = null;
+  function detailOf(row) { return document.getElementById(row.querySelector(".r-toggle").getAttribute("aria-controls")); }
+  function setOpen(row, open) {
+    row.querySelector(".r-toggle").setAttribute("aria-expanded", String(open));
+    row.classList.toggle("is-open", open);
+    detailOf(row).hidden = !open || row.hidden;
+  }
   function updateTable(cat) {
     if (!table) return;
-    var shown = 0, visible = 0;
-    table.querySelectorAll("tbody tr[data-cat]").forEach(function (tr) {
+    var shown = 0;
+    table.querySelectorAll("tbody tr.r-row").forEach(function (tr) {
       var match = cat === "all" || tr.getAttribute("data-cat") === cat;
       var show = match && (shown < limit || tr === extraRow);
       if (match && shown < limit) shown++;
       tr.hidden = !show;
-      if (show) tr.classList.toggle("r-alt", (visible++ % 2) === 1);
+      detailOf(tr).hidden = !show || tr.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true";
     });
     var empty = table.querySelector(".r-empty");
     if (empty) empty.hidden = shown > 0 || !!extraRow;
   }
+
+  // Select an entry (anywhere on its row) to show or hide its details right below it.
+  if (table) table.addEventListener("click", function (e) {
+    var row = e.target.closest("tr.r-row");
+    if (!row) return;
+    setOpen(row, row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true");
+  });
 
   function applyFilter(cat) {
     current = cat;
@@ -106,11 +119,7 @@
     });
     var lc = document.getElementById("map-list-count");
     if (lc) lc.textContent = listShown;
-    document.querySelectorAll(".map-filter").forEach(function (btn) {
-      var active = btn.getAttribute("data-cat") === cat;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
+    document.querySelectorAll("select[data-filter]").forEach(function (sel) { sel.value = cat; });
     if (note) note.textContent = "Showing " + shown + " locations" + noteSuffix;
     extraRow = null;
     updateStats(cat);
@@ -127,14 +136,16 @@
     if (!row) return; // fall back to the plain #results jump
     e.preventDefault();
     if (current !== "all" && row.getAttribute("data-cat") !== current) applyFilter("all");
-    extraRow = row; updateTable(current);
+    extraRow = row; updateTable(current); setOpen(row, true);
     row.scrollIntoView({ behavior: "smooth", block: "center" });
     row.classList.remove("r-flash"); void row.offsetWidth; row.classList.add("r-flash");
-    row.setAttribute("tabindex", "-1"); row.focus({ preventScroll: true });
+    row.querySelector(".r-toggle").focus({ preventScroll: true });
   });
 
-  document.querySelectorAll(".map-filter").forEach(function (btn) {
-    btn.addEventListener("click", function () { applyFilter(btn.getAttribute("data-cat")); });
+  // The pillar dropdowns (top of the page and top of the table) stay in sync.
+  document.querySelectorAll("select[data-filter]").forEach(function (sel) {
+    sel.value = "all";
+    sel.addEventListener("change", function () { applyFilter(sel.value); });
   });
 
   // "Show on map" buttons in the list: zoom to that pin and open its popup.
