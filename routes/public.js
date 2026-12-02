@@ -63,15 +63,23 @@ const publishedPhotos = (preferred, placement, count) => pool.query(
    order by array_position($1::text[], file) nulls last, sort_order
    limit $3`, [preferred, placement, count]);
 
+async function newsUpdates(limit) {
+  const { rows } = await pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
+    from updates u left join pillars p on p.id = u.pillar_id
+    order by u.published_on desc, u.id desc limit $1`, [limit]);
+  return withStoryUrls(rows);
+}
+
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
+  const [text, pillars, stats, storyPhotos, teamPhotos, updates] = await Promise.all([
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
+    newsUpdates(1),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows });
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestNews: updates[0] });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -91,19 +99,9 @@ router.get("/our-work", page(async (req, res) => {
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
-    pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
-                from updates u left join pillars p on p.id = u.pillar_id
-                order by u.published_on desc, u.id desc limit 3`),
+    newsUpdates(3),
   ]);
-  const storySlugs = new Set();
-  const stories = updates.rows.map((update) => {
-    const slug = slugify(update.title);
-    // The story route resolves a shared slug to the newest matching update.
-    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
-    storySlugs.add(slug);
-    return { ...update, storyUrl };
-  });
-  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates: stories });
+  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
@@ -136,13 +134,23 @@ const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-h
 
 // ---- Stories: one shareable page per news story (the "updates" table) ----------------------
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function withStoryUrls(updates) {
+  const storySlugs = new Set();
+  return updates.map((update) => {
+    const slug = slugify(update.title);
+    // The story route resolves a shared slug to the newest matching update.
+    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
+    storySlugs.add(slug);
+    return { ...update, storyUrl };
+  });
+}
 router.get("/stories/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.art, u.published_on, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
     from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`);
   const story = rows.find((r) => slugify(r.title) === req.params.slug);
   if (!story) return next();
   res.render("story", {
-    title: story.title, story, req_slug: req.params.slug, more: rows.filter((r) => r !== story).slice(0, 3).map((r) => ({ ...r, slug: slugify(r.title) })),
+    title: story.title, story, req_slug: req.params.slug, more: withStoryUrls(rows).filter((r) => r.storyUrl && r.id !== story.id).slice(0, 3),
     pageDescription: story.summary, ogImage: STORY_OG[story.photo] || (story.photo ? `/img/photos/${story.photo}` : null), ogType: "article",
   });
 }));
