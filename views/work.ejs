@@ -18,7 +18,9 @@
     </div>
     <% pillars.forEach(function (p) { %>
       <article class="prow">
-        <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
+        <div class="prow-photo">
+          <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
+        </div>
         <div class="prow-body">
           <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
           <div>
