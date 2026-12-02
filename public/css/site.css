@@ -494,6 +494,12 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .theme-green { background: var(--green-tint); border-color: #D3E6C6; }
 .theme-green .pc-icon, .theme-green h3 { color: var(--green); }
 
+/* About page vision and mission cards use the requested softer palette. */
+.about-goals { background: #F7F3E8; color: #16324F; }
+.about-goals .section-heading h2 { color: #16324F; }
+.about-goals .prow-goal.theme-teal { background: #DCEBFA; border-color: #DCEBFA; color: #16324F; }
+.about-goals .prow-goal.theme-coral { background: #F9DFD7; border-color: #F9DFD7; color: #16324F; }
+
 /* ---------- Homepage pillar section ---------- */
 
 .page-section.home-pillars {
