@@ -11,17 +11,19 @@
     </pattern>
     <linearGradient id="fade">
       <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".5"/>
       <stop offset="1" stop-color="#fff"/>
     </linearGradient>
     <linearGradient id="bottom-fade" x2="0%" y2="100%">
       <stop offset=".65" stop-color="#fff"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <mask id="edge"><rect x="850" width="590" height="104" fill="url(#fade)"/></mask>
-    <mask id="bottom"><rect x="850" width="590" height="104" fill="url(#bottom-fade)"/></mask>
+    <mask id="edge"><rect x="720" width="720" height="104" fill="url(#fade)"/></mask>
+    <mask id="bottom"><rect x="720" width="720" height="104" fill="url(#bottom-fade)"/></mask>
   </defs>
   <use href="#wave" fill="#F9F5E8"/>
   <g clip-path="url(#curve)" mask="url(#edge)">
-    <rect x="850" width="590" height="104" fill="url(#diamonds)" opacity=".26" mask="url(#bottom)"/>
+    <rect x="720" width="720" height="104" fill="url(#diamonds)" opacity=".26" mask="url(#bottom)"/>
   </g>
 </svg>
