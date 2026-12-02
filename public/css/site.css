@@ -1030,6 +1030,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .banner h1 { color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); margin-bottom: 8px; }
 .banner p { color: #fff; max-width: 34rem; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); margin: 0; }
 .banner-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,59,92,.75), rgba(18,59,92,.15)); }
+.work-pillar-list { display: grid; gap: 16px; }
 .prow {
   display: grid;
   gap: 0;
@@ -1042,29 +1043,31 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   text-decoration: none;
   cursor: pointer;
 }
-.prow-teal { --pillar-accent: var(--lagoon); }
-.prow-coral { --pillar-accent: var(--coral); }
-.prow-green { --pillar-accent: var(--green); }
 .prow:hover { color: inherit; }
-.prow:focus-visible { outline-color: var(--pillar-accent, var(--lagoon)); }
+.prow:focus-visible { outline-color: var(--pillar-accent-ink); }
+.prow .pc-icon, .prow .card-link { color: var(--pillar-accent-ink); }
+.prow .pc-icon { flex-shrink: 0; }
 .prow .card-link { text-decoration: underline; }
+.prow.pillar-basic-needs :is(.pc-icon, .prow-goal) { background: var(--pillar-tint); }
 @media (hover: hover) {
   .prow:hover {
-    border-color: var(--pillar-accent, var(--lagoon));
+    border-color: var(--pillar-accent);
     box-shadow: 0 2px 4px rgba(18, 59, 92, .07), 0 14px 28px -16px rgba(18, 59, 92, .3);
   }
 }
-@media (min-width: 860px) { .prow { grid-template-columns: 260px 1fr 280px; } }
-.prow + .prow { margin-top: 16px; }
 .prow-photo { position: relative; height: 170px; overflow: hidden; }
-.prow-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 860px) { .prow-photo { height: auto; min-height: 170px; } }
-.prow-body { padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
-.prow-body h2 { font-size: 1.4rem; margin: 0; }
+.prow-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.prow-body { padding: 18px; display: flex; gap: 14px; align-items: flex-start; align-self: center; }
+.prow-body h2 { font-size: 1.55rem; margin: 0; }
 .prow-body .subtitle { font-weight: 700; color: var(--muted); margin: 2px 0 8px; font-size: .9rem; }
 .prow-body p { margin: 0; }
 .prow-goal { margin: 0 18px 18px; padding: 16px; border-radius: 12px; align-self: center; }
-@media (min-width: 860px) { .prow-goal { margin: 18px 18px 18px 0; } }
+@media (min-width: 860px) {
+  .work-pillar-list { grid-auto-rows: 1fr; }
+  .prow { grid-template-columns: 30% minmax(0, 1fr) 280px; min-height: 244px; }
+  .prow-photo { height: auto; }
+  .prow .prow-goal { margin: 18px 18px 18px 0; }
+}
 .prow-goal strong { display: block; color: var(--navy); }
 .prow-goal p { margin: 4px 0 8px; font-size: .92rem; }
 .two-col { display: grid; gap: 16px; }
@@ -1088,7 +1091,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 /* ---------- Shared pillar pages ---------- */
 /* Theme tokens keep the layout shared. Basic Needs uses a darker ink for text and icons. */
-.pillar-page, .pillar-nav-link {
+.prow, .pillar-page, .pillar-nav-link {
   --pillar-accent: var(--green);
   --pillar-accent-ink: var(--pillar-accent);
 }
