@@ -1618,8 +1618,16 @@ a.stat { text-decoration: none; color: inherit; }
 }
 
 /* Phone menu: scrolls by itself; the page underneath is locked while it is open. */
-@media (max-width: 899.98px) { .site-nav.open { max-height: var(--menu-max, 80vh); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } }
-html.menu-open, html.menu-open body { overflow: hidden; }
+/* The open menu covers the whole screen under the header bar, wherever you are on the page.
+   Only <html> is locked: locking <body> too broke the sticky header, so a menu opened
+   halfway down the page appeared at the very top of the page instead. */
+@media (max-width: 899.98px) {
+  .site-nav.open { position: fixed; top: var(--menu-top, 64px); left: 0; right: 0; bottom: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--line); border-bottom: 0; box-shadow: none; z-index: 19; padding-bottom: env(safe-area-inset-bottom); }
+}
+html.menu-open { overflow: hidden; }
+/* Past the page edges (iPhone bounce), show white above and the footer's navy below,
+   instead of a white strip under the footer. */
+html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%); }
 
 /* Results table sits inside the map card, right under the map. */
 .results-wrap { margin: 16px -20px 0; border-top: 1px solid var(--line); }

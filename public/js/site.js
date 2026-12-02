@@ -7,7 +7,7 @@
   // While the menu is open, the menu scrolls and the page behind it stays put.
   function fit() {
     var bottom = header ? header.getBoundingClientRect().bottom : 0;
-    nav.style.setProperty("--menu-max", Math.max(200, window.innerHeight - bottom) + "px");
+    nav.style.setProperty("--menu-top", Math.max(0, bottom) + "px");
   }
   function setOpen(open) {
     nav.classList.toggle("open", open);
