@@ -222,7 +222,6 @@ progress.progress::-moz-progress-bar { background: linear-gradient(90deg, var(--
 body { background: var(--paper); }
 
 /* ---------- Header: logo lockup + menu with drop-downs ---------- */
-.site-header { box-shadow: 0 1px 0 var(--line); }
 .site-header .wrap { min-height: 68px; }
 .lockup { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); }
 .lockup img { width: 42px; height: auto; flex-shrink: 0; }
@@ -239,7 +238,7 @@ body { background: var(--paper); }
   .site-nav > ul > li { position: relative; }
   .site-nav > ul > li > a { font-weight: 700; padding: 22px 12px; border-radius: 0; border-bottom: 3px solid transparent; }
   .site-nav > ul > li > a:hover { background: none; color: var(--lagoon); }
-  .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--coral); }
+  .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
   .site-nav .sub { display: none; position: absolute; top: 100%; left: 0; min-width: 220px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; z-index: 30; }
   .site-nav .has-sub:hover .sub, .site-nav .has-sub:focus-within .sub { display: block; }
   .site-nav .sub a { padding: 9px 12px; border-radius: 8px; color: var(--ink); }
@@ -247,106 +246,134 @@ body { background: var(--paper); }
   .site-nav .nav-cta { display: none; }
 }
 
-/* Simple geometric zig-zag band under the header. Deliberately generic: traditional
-   Solomon Islands patterns belong to their communities and shouldn't be borrowed as decoration. */
-.band { height: 10px; background:
-  linear-gradient(135deg, var(--lagoon) 25%, transparent 25%) 0 0 / 20px 10px,
-  linear-gradient(225deg, var(--coral) 25%, transparent 25%) 10px 0 / 20px 10px,
-  var(--teal-tint); }
-
 /* ---------- Buttons ---------- */
 .btn-outline { background: var(--paper); color: var(--coral); border: 2px solid var(--coral); }
 .btn-outline:hover { background: var(--coral); color: #fff; }
 
 /* ---------- Home hero ---------- */
-/* ---------- Home hero ---------- */
 
 .home-hero {
   position: relative;
-  background: var(--sand);
+  isolation: isolate;
   overflow: hidden;
+  background: var(--lagoon);
+  color: #fff;
 }
 
-/* Community photograph on mobile */
-.home-hero .art {
-  display: block;
+.home-hero-photo {
   width: 100%;
-  height: 260px;
-  object-fit: cover;
-  object-position: 25% center;
+  height: auto;
 }
 
-/* Hero text and spacing */
 .home-hero .wrap {
   position: relative;
-  padding: 32px 24px 40px;
+  padding: 24px 24px 72px;
 }
 
-.home-hero .panel {
-  max-width: 560px;
+.home-hero-copy {
+  max-width: 32rem;
+}
+
+.home-hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  margin-bottom: 12px;
+}
+
+.home-hero .eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 2px;
+  background: var(--sun);
 }
 
 .home-hero h1 {
-  font-size: clamp(2rem, 3vw, 2.8rem);
-  line-height: 1.15;
-  margin-bottom: 20px;
+  color: inherit;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  margin-bottom: 16px;
 }
 
 .home-hero p {
-  font-size: 1rem;
-  line-height: 1.7;
-  margin-bottom: 28px;
+  max-width: 31rem;
+  margin-bottom: 22px;
 }
 
-/* Desktop hero layout */
+.home-hero .btn {
+  border-radius: 999px;
+}
+
+.home-hero-secondary {
+  border: 1.5px solid #fff;
+  background: transparent;
+}
+
+.home-hero-secondary:hover {
+  background: #fff;
+  color: var(--navy);
+}
+
+.home-hero-wave {
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  height: 48px;
+  pointer-events: none;
+}
+
 @media (min-width: 900px) {
-  .home-hero .art {
+  .home-hero {
+    display: grid;
+    align-items: center;
+    min-height: max(448px, 39vw);
+  }
+
+  /* The fade occupies 15% of the hero, leaving the rightmost 45% opaque. */
+  .home-hero-photo {
     position: absolute;
-    right: 0;
-    top: 0;
+    inset: 0 0 0 auto;
+    z-index: -1;
     width: 60%;
     height: 100%;
-    mask-image: linear-gradient(to right, transparent, black 15%);
+    object-fit: cover;
+    object-position: center 74%;
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 16%) 6%, rgb(0 0 0 / 84%) 19%, #000 25%);
   }
 
-  /* Center the text within the left side of the banner */
   .home-hero .wrap {
-    width: 40%;
-    max-width: none;
-    margin: 0;
-    padding: 80px 30px;
-    box-sizing: border-box;
+    padding: 40px 24px 80px;
   }
 
-  .home-hero .panel {
-    width: 100%;
-    max-width: 460px;
-    margin: 0 auto;
+  .home-hero-copy {
+    max-width: min(48%, 32rem);
+    transform: translateX(-8px);
+  }
+
+  .home-hero-wave {
+    height: 65px;
   }
 }
 
-/* Decorative pattern on larger screens */
-@media (min-width: 1101px) {
+@media (min-width: 1100px) {
   .home-hero::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 135px;
-    background: var(--lagoon)
-      url("/img/triangle-pattern.svg?v=2") repeat;
-    background-size: 36px 36px;
-    opacity: 0.16;
+    inset: 0 auto 0 0;
+    width: 115px;
+    background: url("/img/home-hero-diamonds.svg") left center / 115px auto repeat-y;
+    mask-image: linear-gradient(90deg, #000 76%, transparent);
+    opacity: .48;
     pointer-events: none;
-    mask-image: linear-gradient(to right, black 30%, transparent);
   }
 
-  /* Balance the space between the pattern and photo fade */
   .home-hero .wrap {
-    width: 44%;
-    padding-left: 135px;
-    padding-right: 30px;
+    padding-left: max(132px, 9vw - (100vw - 1120px) / 2);
+  }
+
+  .home-hero-copy {
+    transform: translateX(-40px);
   }
 }
 
@@ -368,6 +395,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* ---------- Homepage pillar section ---------- */
 
 .home-pillars {
+  background: var(--sand);
   padding: 64px 0;
 }
 
@@ -674,17 +702,27 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage Get Involved ---------- */
 .home-involved {
-  padding: 32px 0;
+  padding: 28px 0;
   background: var(--green-tint);
-}
-
-.home-involved-intro {
-  margin-bottom: 20px;
   text-align: center;
 }
 
-.home-involved .eyebrow,
-.home-involved-card .icon {
+.home-involved-intro {
+  margin-bottom: 12px;
+}
+
+.home-involved-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--green);
+}
+
+.home-involved .eyebrow {
   color: var(--green);
 }
 
@@ -693,39 +731,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   color: var(--muted);
 }
 
-.home-involved-grid {
-  display: grid;
-  gap: 16px;
+.home-involved-cta {
+  background: var(--green);
+  color: #fff;
 }
 
-.home-involved-card {
-  display: block;
-  padding: 18px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  text-decoration: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.home-involved-card .icon {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.home-involved-card:hover {
-  border-color: var(--green);
-  box-shadow: var(--shadow);
-}
-
-.home-involved-card:focus-visible {
-  outline-color: var(--green);
-}
-
-@media (min-width: 761px) {
-  .home-involved-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.home-involved-cta:hover {
+  background: var(--navy);
+  color: #fff;
 }
 
 /* ---------- Page title bar (Impact) ---------- */
@@ -805,6 +818,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .site-footer .lockup-name small { color: #C9D6E2; }
 .footer-tagline { font-style: italic; color: #C9D6E2; margin-top: 10px; }
 .footer-waves { display: block; width: 100%; height: 36px; background: var(--paper); }
+.footer-waves-green { background: var(--green-tint); }
 
 /* Section spacing on the redesigned pages */
 .page-section { padding: 22px 0; }
