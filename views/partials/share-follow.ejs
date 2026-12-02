@@ -6,16 +6,17 @@
   share sheet.
 %>
 <%
+  var compact = typeof compactShare !== "undefined" && compactShare;
   var s2 = (typeof site !== "undefined" && site) || {};
   var u = typeof shareUrl !== "undefined" && shareUrl ? shareUrl : "";
   var t = typeof shareText !== "undefined" && shareText ? shareText : "";
   var fbShare = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u + (u.indexOf("?") > -1 ? "&" : "?") + "utm_source=facebook");
   var waShare = "https://wa.me/?text=" + encodeURIComponent((t ? t + " " : "") + u);
 %>
-<div class="share-follow">
+<div class="share-follow<%= compact ? " share-follow-compact" : "" %>">
   <div class="share-box">
     <h2 class="share-title"><%= typeof shareHeading !== "undefined" && shareHeading ? shareHeading : "Share this" %></h2>
-    <p class="muted m0">One share can reach the person who funds the next project.</p>
+    <% if (!compact) { %><p class="muted m0">One share can reach the person who funds the next project.</p><% } %>
     <div class="share-buttons">
       <a class="btn btn-small share-fb" href="<%= fbShare %>" target="_blank" rel="noopener"><%- icon("facebook", 18) %>Share on Facebook</a>
       <a class="btn btn-small btn-ghost" href="<%= waShare %>" target="_blank" rel="noopener"><%- icon("phone", 18) %>WhatsApp</a>
@@ -23,7 +24,7 @@
       <button class="btn btn-small btn-ghost" type="button" data-native-share data-url="<%= u %>" data-text="<%= t %>" hidden><%- icon("arrow", 18) %>More…</button>
     </div>
   </div>
-  <% if (s2.facebook_url || s2.instagram_url) { %>
+  <% if (!compact && (s2.facebook_url || s2.instagram_url)) { %>
     <div class="follow-box">
       <h2 class="share-title">Follow the work</h2>
       <p class="muted m0">New results from the field, every week.</p>
