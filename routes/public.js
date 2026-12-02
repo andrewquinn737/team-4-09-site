@@ -186,7 +186,7 @@ router.get("/impact/photo/:uuid", page(async (req, res, next) => {
 router.get("/impact", page(async (req, res) => {
   const [map, results, docs, text] = await Promise.all([
     mapData(),
-    recentResults(100), // the table shows the 10 newest for the chosen filter
+    recentResults(null), // The Impact page filters and reveals all approved results client-side.
     pool.query("select title, category, year, url from documents order by sort_order"),
     siteText(),
   ]);
