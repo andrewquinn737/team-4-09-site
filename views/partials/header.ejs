@@ -5,7 +5,6 @@
     { href: "/our-work", label: "Our Work", tab: "work" },
     { href: "/impact", label: "Impact", tab: "impact" },
     { href: "/about", label: "About", tab: "about" },
-    { href: "/get-involved", label: "Get Involved", tab: "involved" },
   ];
   function current(item) {
     if (item.href === "/") return path === "/";
@@ -22,7 +21,7 @@
       <% var cut = orgName.indexOf(" Care "); %>
       <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
-    <a class="btn btn-sun btn-small header-give" href="/give"><%- icon("heart", 16) %>Give</a>
+    <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %>Get Involved</a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
@@ -31,7 +30,7 @@
             <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %></a>
           </li>
         <% }) %>
-        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/give"<%- path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %>Give</a></li>
+        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved" data-tab="involved"<%- path.startsWith("/get-involved") || path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %>Get Involved</a></li>
       </ul>
     </nav>
   </div>

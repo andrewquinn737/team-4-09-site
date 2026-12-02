@@ -2777,3 +2777,7 @@ html { scroll-behavior: smooth; }
 .r-chev .icon { transform: none !important; transition: transform .2s; }
 .rtable tbody tr.r-row:hover .r-chev .icon { transform: translateX(4px) !important; }
 @media (prefers-reduced-motion: reduce) { .rtable tbody tr.r-row:hover .r-chev .icon { transform: none !important; } }
+/* Get Involved: the small "give monthly / bank transfer" line under the gift options. */
+.give-more { margin: 22px auto 0; max-width: 46rem; text-align: center; font-size: .95rem; }
+.give-more a { font-weight: 800; }
+#give, #partner { scroll-margin-top: 96px; }
