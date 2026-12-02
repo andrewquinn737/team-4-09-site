@@ -1,32 +1,22 @@
-<<<<<<< HEAD
 <%
-  const expired = typeof formExpired !== "undefined" && formExpired;
-  const adminError = /^\/admin(?:\/|$)/i.test(path);
+  var expired = typeof formExpired !== "undefined" && formExpired;
+  var staffArea = typeof path !== "undefined" && /^\/admin(?:\/|$)/i.test(path);
 %>
-<%- include("partials/head") %>
-<%- include("partials/header", { mainClass: expired ? "form-expired" : "" }) %>
-=======
-<% var staffArea = typeof path !== "undefined" && /^\/admin/.test(path); %>
 <%- include("partials/head") %>
 <% if (staffArea) { %>
 <%- include("partials/admin-header") %>
 <div class="wrap"><div class="card auth-card">
   <h1 class="admin-title-sm"><%= title %></h1>
   <p class="muted"><%= message %></p>
-  <p><a class="btn" href="<%= user ? "/admin" : "/admin/login" %>"><%= user ? "Back to the admin site" : "Go to staff login" %></a></p>
+  <p><a class="btn" href="<%= user ? "/admin" : "/admin/login" %>"><%= user ? "Back to admin dashboard" : "Go to staff login" %></a></p>
 </div></div>
 <%- include("partials/admin-footer") %>
 <% } else { %>
-<%- include("partials/header") %>
->>>>>>> 72d5652d6e38e83e77c97ac6289c861b9a7c6894
+<%- include("partials/header", { mainClass: expired ? "form-expired" : "" }) %>
 <%- include("partials/page-hero", {
   heroTitle: title,
-  heroLead: expired && adminError
-    ? "Your form session has expired. Please return to the admin dashboard and try again."
-    : message,
-  heroButtons: adminError
-    ? [{ href: "/admin", label: "Back to admin dashboard", sun: true }]
-    : [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
+  heroLead: message,
+  heroButtons: [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
 }) %>
 <%- include("partials/footer") %>
 <% } %>
