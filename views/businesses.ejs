@@ -13,19 +13,21 @@
     <h2>Local jobs, close to home.</h2>
     <p class="muted">Progress shows how much of each business's costs its own income now covers.</p>
   </div>
-</div><div class="wrap grid grid-3">
+</div><div class="wrap grid grid-3 business-grid">
   <% businesses.forEach(function (b) { %>
-    <article class="card">
+    <article class="card business-card">
       <span class="card-icon"><%- icon("briefcase", 24) %></span>
       <h3><%= b.name %></h3>
       <p class="muted"><%= b.what_it_does %></p>
-      <div class="meta">
-        <span><%- icon("users", 16) %><%= b.people_employed %> people employed</span>
-        <span><%- icon("pin", 16) %><%= b.province %></span>
-        <% if (b.started_on) { %><span>Started <%= new Date(b.started_on).toLocaleDateString("en-US", { month: "short", year: "numeric" }) %></span><% } %>
+      <div class="business-card-details">
+        <div class="meta">
+          <span><%- icon("users", 16) %><%= b.people_employed %> people employed</span>
+          <span><%- icon("pin", 16) %><%= b.province %></span>
+          <% if (b.started_on) { %><span class="business-card-start">Started <%= new Date(b.started_on).toLocaleDateString("en-US", { month: "short", year: "numeric" }) %></span><% } %>
+        </div>
+        <progress class="progress" max="100" value="<%= b.sustainability_pct %>" aria-label="Progress toward self-sustaining"><%= b.sustainability_pct %>%</progress>
+        <small class="muted business-card-caption"><%= b.sustainability_pct %>% of costs covered by its own income</small>
       </div>
-      <progress class="progress" max="100" value="<%= b.sustainability_pct %>" aria-label="Progress toward self-sustaining"><%= b.sustainability_pct %>%</progress>
-      <small class="muted"><%= b.sustainability_pct %>% of costs covered by its own income</small>
     </article>
   <% }) %>
 </div></section>
