@@ -66,15 +66,25 @@
   var current = "all";
 
   // Headline numbers: the server's totals for "All", otherwise added up from the pins shown.
+  var statsGroup = document.querySelector(".impact-stats");
   var statEls = {};
   document.querySelectorAll("[data-stat]").forEach(function (s) { statEls[s.getAttribute("data-stat")] = s; s.setAttribute("data-all", s.textContent); });
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function updateStats(cat) {
-    if (cat === "all") { Object.keys(statEls).forEach(function (k) { statEls[k].textContent = statEls[k].getAttribute("data-all"); }); return; }
+    if (statsGroup) statsGroup.setAttribute("data-filtered", "");
+    if (cat === "all") {
+      Object.keys(statEls).forEach(function (k) { setStat(statEls[k], statEls[k].getAttribute("data-all")); });
+      return;
+    }
     var shown = points.filter(function (p) { return p.cat === cat; });
     var sum = function (k) { return shown.reduce(function (t, p) { return t + (p[k] || 0); }, 0); };
     var values = { projects: shown.filter(function (p) { return p.kind === "project"; }).length, people: sum("people"), jobs: sum("jobs"), places: shown.length };
-    Object.keys(statEls).forEach(function (k) { statEls[k].textContent = fmt(values[k]); });
+    Object.keys(statEls).forEach(function (k) { setStat(statEls[k], fmt(values[k])); });
+  }
+
+  function setStat(stat, text) {
+    stat.parentElement.setAttribute("data-final", text);
+    stat.textContent = text;
   }
 
   // Results table: the newest N rows for the chosen filter (plus one row a popup asked for).
