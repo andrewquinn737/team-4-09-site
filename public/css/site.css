@@ -2308,6 +2308,7 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .admin-header-inner .brand { color: #fff; margin-right: auto; }
 .admin-menu-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .admin-menu-btn[hidden] { display: none; }
+.admin-menu-btn span { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-shell { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 58px); }
 .admin-nav { background: #fff; border-bottom: 1px solid #DDE2E7; padding: 12px 10px 16px; }
 .admin-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -2328,8 +2329,9 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .admin-shell.nav-closed .admin-nav { display: none; }
 }
 @media (min-width: 900px) {
-  .admin-shell { grid-template-columns: 240px minmax(0, 1fr); }
-  .admin-nav { border-bottom: 0; border-right: 1px solid #DDE2E7; position: sticky; top: 0; align-self: start; height: calc(100vh - 58px); overflow-y: auto; }
+  /* The white sidebar column (and its edge line) runs the full height of the page, however long. */
+  .admin-shell { grid-template-columns: 240px minmax(0, 1fr); background: linear-gradient(to right, #fff 239px, #DDE2E7 239px, #DDE2E7 240px, transparent 240px); }
+  .admin-nav { border-bottom: 0; background: transparent; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
   .admin-menu-btn { display: none !important; }
   .admin-main .wrap { margin: 0; max-width: 1180px; padding: 0 28px; }
 }
@@ -2345,6 +2347,25 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .admin-header-inner .brand span { display: none; }
   .admin-header-inner { gap: 8px; padding: 0 12px; }
 }
+
+/* ---- Two-step sign-in (admin/security, admin/login-verify) ---- */
+.pill-green { background: var(--green-tint); color: var(--green); }
+.narrow-wide { max-width: 760px; }
+.btn-block { width: 100%; justify-content: center; }
+.setup-steps { padding-left: 20px; display: grid; gap: 10px; }
+.totp-qr { display: block; margin: 10px 0; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #e5e5e5); }
+.totp-key { word-break: break-all; font-size: 15px; letter-spacing: .04em; }
+.recovery-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 18px; padding-left: 22px; margin: 12px 0 0; }
+.recovery-codes code { font-size: 16px; letter-spacing: .05em; }
+.codes-card { border: 2px solid var(--sun, #f2b84b); }
+.passkey-add { max-width: 420px; }
+.verify-way .btn svg, .panel-card h2 svg { vertical-align: -3px; }
+@media print {
+  .admin-header, .admin-nav, .admin-main > .wrap > :not(.codes-card) { display: none !important; }
+  .codes-card button { display: none; }
+}
+.totp-confirm { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.totp-confirm .field { margin: 0; max-width: 160px; }
 
 /* ---------- Home: Success stories + Our team ----------
    Two separate sections: what the work looks like, then who does it. They mirror each
