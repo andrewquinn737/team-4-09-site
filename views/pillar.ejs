@@ -46,15 +46,15 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <%- include("partials/header") %>
 
 <div class="pillar-page pillar-<%= pillar.slug %>">
-<section class="pillar-hero" aria-labelledby="pillar-hero-title">
+<section class="interior-hero" aria-labelledby="pillar-hero-title">
   <div class="wrap">
-    <div class="pillar-hero-copy">
+    <div class="interior-hero-copy">
       <% if (design.headline) { %><p class="eyebrow"><%= pillar.name %></p><% } %>
       <h1 id="pillar-hero-title"><%= design.headline || pillar.name %></h1>
-      <p class="m0"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+      <p class="lead"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
     </div>
   </div>
-  <div class="pillar-hero-photo">
+  <div class="interior-hero-photo">
     <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
   </div>
 </section>
