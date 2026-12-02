@@ -1101,7 +1101,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 /* ---------- Shared pillar pages ---------- */
 /* Theme tokens keep the layout shared. Basic Needs uses a darker ink for text and icons. */
-.prow, .pillar-page, .pillar-nav-link, .work-update-category {
+.prow, .pillar-page, .pillar-nav-link {
   --pillar-accent: var(--green);
   --pillar-accent-ink: var(--pillar-accent);
 }
@@ -1524,27 +1524,48 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .work-update {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   padding: 0;
-  background: var(--sand);
+  background: var(--pillar-tint, var(--sand));
 }
-.work-update-photo { aspect-ratio: 3 / 2; overflow: hidden; }
-.work-update-photo img { width: 100%; height: 100%; object-fit: cover; }
+.work-update.pillar-education { --pillar-tint: #E5F0FA; }
+.work-update.pillar-job-creation {
+  --pillar-tint: var(--green-tint);
+  --pillar-accent: var(--green);
+}
+.work-update-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; }
+.work-update-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .work-update-copy {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   padding: 16px 18px;
+  overflow-wrap: anywhere;
 }
 .work-update-copy h3, .work-update-copy p { margin: 0; }
-.work-update-category {
-  margin-top: auto;
-  color: var(--pillar-accent-ink);
-  background: var(--pillar-tint, var(--green-tint));
+.work-update-featured h3 { font-size: clamp(1.35rem, 2.5vw, 1.85rem); }
+.work-update-latest { color: var(--navy); background: var(--sun); }
+.work-update-category, .work-update-link {
+  color: var(--pillar-accent-ink, var(--pillar-accent, var(--lagoon)));
+  font-size: .875rem;
+  font-weight: 800;
 }
-.work-update-category.pillar-education { --pillar-accent-ink: var(--lagoon); }
+.work-update-link { margin-top: auto; }
+
+@media (min-width: 760px) {
+  /* The lead story spans the supporting rows so both columns share their outer edges. */
+  .work-updates:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .work-updates:has(> :nth-child(3)) > .work-update-featured { grid-row: span 2; }
+  .work-update-featured .work-update-photo { flex: 1 0 auto; aspect-ratio: 16 / 9; }
+  .work-update:not(.work-update-featured) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .work-update:not(.work-update-featured) .work-update-photo { aspect-ratio: auto; }
+  .work-update:not(.work-update-featured) .work-update-copy { padding: 12px 14px; }
+}
 
 .work-project-section {
   position: relative;
@@ -1570,9 +1591,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 @media (min-width: 640px) {
   .work-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 760px) {
-  .work-updates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ---------- A color for each main tab (meanings) ----------
