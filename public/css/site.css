@@ -1647,6 +1647,7 @@ a.stat { text-decoration: none; color: inherit; }
 .impact-card-head h3 { margin: 0; font-size: 1.2rem; }
 .impact-card-head .map-filters { margin: 0; }
 .impact-map { height: 380px; border-radius: 14px; }
+.map.impact-map { background: var(--paper); }
 @media (min-width: 900px) { .impact-map { height: 520px; } }
 .impact-locations { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 .impact-locations summary { cursor: pointer; font-weight: 800; color: var(--navy); }
