@@ -664,22 +664,25 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* Statistic numbers */
 .home-impact .istat strong {
-  display: grid;
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
   text-align: end;
+}
+
+.stat-number {
+  display: grid;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.home-impact .istat strong::before,
-.home-impact .istat [data-count] {
+.stat-number::before,
+.stat-number > [data-count] {
   grid-area: 1 / 1;
 }
 
 /* Size the number slot using the formatted final value, including separators. */
-.home-impact .istat strong::before {
+.stat-number::before {
   content: attr(data-final);
   visibility: hidden;
 }
@@ -1024,8 +1027,9 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .prow { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); box-shadow: var(--shadow); }
 @media (min-width: 860px) { .prow { grid-template-columns: 260px 1fr 280px; } }
 .prow + .prow { margin-top: 16px; }
-.prow > img { width: 100%; height: 170px; object-fit: cover; }
-@media (min-width: 860px) { .prow > img { height: 100%; min-height: 170px; } }
+.prow-photo { position: relative; height: 170px; overflow: hidden; }
+.prow-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 860px) { .prow-photo { height: auto; min-height: 170px; } }
 .prow-body { padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
 .prow-body h2 { font-size: 1.4rem; margin: 0; }
 .prow-body .subtitle { font-weight: 700; color: var(--muted); margin: 2px 0 8px; font-size: .9rem; }
@@ -1252,7 +1256,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .gallery figcaption { padding: 10px 12px; font-size: .9rem; font-weight: 700; color: var(--navy); }
 /* Our Work rows and pillar banners now use photos. */
-.prow > img { object-fit: cover; }
 .banner img { opacity: 1; }
 .gallery-one { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); max-width: 420px; justify-self: center; }
 .gallery-one img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
@@ -1313,53 +1316,70 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .conflict-card { border: 2px solid #F2B544; }
 .photo-wait { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--sand); color: var(--muted); font-weight: 700; }
 
-/* Homepage motion. Content is visible by default, including before the observer runs. */
+/* Public motion uses the homepage timing. Scroll content is visible until observed. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes home-overlay-in {
+  @keyframes motion-overlay-in {
     from { opacity: .85; }
   }
 
-  @keyframes home-diamonds-in {
+  @keyframes motion-diamonds-in {
     from { opacity: 0; }
   }
 
-  @keyframes home-fade-up {
-    from { opacity: var(--home-start-opacity, .15); translate: 0 var(--home-rise, 12px); }
+  @keyframes motion-fade-up {
+    from { opacity: var(--motion-start-opacity, .15); translate: 0 var(--motion-rise, 12px); }
   }
 
-  .home-hero::before { animation: home-overlay-in 1.2s ease-out; }
-  .home-hero .wrap::before { animation: home-diamonds-in 1s ease-out; }
-  .home-hero h1,
-  .home-hero p,
-  .home-hero .btn-row {
-    animation: home-fade-up .6s ease-out backwards;
-  }
-  .home-hero p { animation-delay: .12s; }
-  .home-hero .btn-row { --home-start-opacity: .55; animation-delay: .24s; }
+  .home-hero::before,
+  .pillar-hero-photo::after { animation: motion-overlay-in 1.2s ease-out; }
 
-  .home-scroll-enter {
-    animation: home-fade-up .55s ease-out backwards;
-    --home-rise: 8px;
-  }
-  .home-pillars .pcard:nth-child(2).home-scroll-enter,
-  .home-news + .home-accountability.home-scroll-enter,
-  .home-involved-cta.home-scroll-enter { animation-delay: .08s; }
-  .home-pillars .pcard:nth-child(3).home-scroll-enter { animation-delay: .16s; }
+  .home-hero .wrap::before,
+  .pillar-hero::before { animation: motion-diamonds-in 1s ease-out; }
 
-  .home-hero .btn-row:focus-within,
-  .home-scroll-enter:focus-within { animation: none; }
+  :is(.home-hero-copy, .pillar-hero-copy) > :is(.eyebrow, h1, p, .btn-row) {
+    animation: motion-fade-up .6s ease-out backwards;
+  }
+  :is(.home-hero-copy, .pillar-hero-copy) > h1 { animation-delay: .06s; }
+  :is(.home-hero-copy, .pillar-hero-copy) > p:not(.eyebrow) { animation-delay: .12s; }
+  .site-hero-badge { --motion-start-opacity: .55; }
+  :is(.home-hero-copy, .pillar-hero-copy) > .btn-row {
+    --motion-start-opacity: .55;
+    animation-delay: .24s;
+  }
+
+  .motion-enter {
+    --motion-rise: 8px;
+    animation: motion-fade-up .55s ease-out backwards;
+  }
+  .motion-enter.motion-delay-1 { animation-delay: .08s; }
+  .motion-enter.motion-delay-2 { animation-delay: .16s; }
+
+  :is(.home-hero-copy, .pillar-hero-copy) > .btn-row:focus-within,
+  .motion-enter:focus-within {
+    /* Keep keyboard focus visible without restarting the animation on blur. */
+    opacity: 1 !important;
+    translate: none !important;
+  }
 
   @media (hover: hover) {
     .home-pillar-explore > span { display: inline-block; }
-    .home-pillars .home-pillar-photo { transition: transform .28s ease-out; }
-    .home-pillars .pcard:hover .home-pillar-photo { transform: scale(1.035); }
+    #main :is(.home-pillar-photo, .gallery img, .gallery-one img, .prow-photo img) {
+      transition: transform .28s ease-out;
+    }
+    #main :is(.pcard:hover .home-pillar-photo, .gallery figure:hover img, .gallery-one:hover img, .prow:hover .prow-photo img) {
+      transform: scale(1.035);
+    }
 
-    :is(.home-hero, .home-impact, .home-involved) .btn > :is(svg, span),
-    .home-updates .card-link > svg,
+    #main :is(.btn, .card-link, .pillar-nav-link) > .motion-arrow,
     .home-pillar-explore > span { transition: transform .18s ease-out; }
-    :is(.home-hero, .home-impact, .home-involved) .btn:hover > :is(svg, span),
-    .home-updates .card-link:hover > svg,
-    .home-pillars .pcard:hover .home-pillar-explore > span { transform: translateX(4px); }
+    #main :is(.btn, .card-link, .pillar-nav-link):is(:hover, :focus-visible) > .motion-arrow,
+    .home-pillars .pcard:is(:hover, :focus-visible) .home-pillar-explore > span {
+      transform: translateX(4px);
+    }
+
+    #main :is(a.card, a.pcard, a.tile) {
+      transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;
+    }
   }
 
   @media (min-width: 900px) {
@@ -1371,8 +1391,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-pillars .pcard { transition: none; }
-  .home-pillars .pcard:hover { transform: none; }
+  #main :is(a.card, a.pcard, a.tile) { transition: none; }
+  #main :is(a.card, a.pcard):hover { transform: none; }
 }
 
 /* ---------- Shared page style (About, Our Work, Impact, Businesses, ...) ----------
@@ -1542,7 +1562,7 @@ a.stat { text-decoration: none; color: inherit; }
 .impact-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
 .impact-stat { display: grid; justify-items: center; gap: 2px; padding: 16px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); text-align: center; }
 .impact-stat strong { font-size: 1.9rem; line-height: 1.1; color: var(--navy); }
-.impact-stat span { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.impact-stat > span { font-size: .85rem; font-weight: 700; color: var(--muted); }
 .impact-stat:nth-child(1) .icon, .impact-stat:nth-child(1) strong { color: var(--lagoon); }
 .impact-stat:nth-child(2) .icon, .impact-stat:nth-child(2) strong { color: var(--green); }
 .impact-stat:nth-child(3) .icon, .impact-stat:nth-child(3) strong { color: #805B00; }
