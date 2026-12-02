@@ -82,7 +82,15 @@ router.get("/our-work", page(async (req, res) => {
                 from updates u left join pillars p on p.id = u.pillar_id
                 order by u.published_on desc, u.id desc limit 3`),
   ]);
-  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
+  const storySlugs = new Set();
+  const stories = updates.rows.map((update) => {
+    const slug = slugify(update.title);
+    // The story route resolves a shared slug to the newest matching update.
+    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
+    storySlugs.add(slug);
+    return { ...update, storyUrl };
+  });
+  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates: stories });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
