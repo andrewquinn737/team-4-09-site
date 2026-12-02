@@ -19,7 +19,8 @@ const designs = {
       description: "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training.",
     }],
     goal: "Every child deserves a chance to learn.",
-    cta: "Help build a brighter future.",
+    ctaTitle: "Help build a brighter future.",
+    navSubtitle: "School fees, supplies and mentoring",
   },
   "basic-needs": {
     headline: "Meeting essential needs. Restoring dignity.",
@@ -47,7 +48,8 @@ const designs = {
       },
     ],
     goal: "A foundation for a better life.",
-    cta: "Help meet essential needs.",
+    ctaTitle: "Help meet essential needs.",
+    navSubtitle: "Water and shelter",
   },
   "job-creation": {
     headline: "Creating opportunities. Building independence.",
@@ -66,7 +68,8 @@ const designs = {
       description: "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term.",
     }],
     goal: "A lasting livelihood close to home.",
-    cta: "Help create lasting opportunities.",
+    ctaTitle: "Help create lasting opportunities.",
+    navSubtitle: "Local jobs and business skills",
     ctaLabel: "Partner with us",
     ctaHref: "/contact?type=business",
   },
@@ -84,6 +87,7 @@ const [firstBreak, secondBreak] = design.goalBreaks || [];
 const stepGoals = [goals.slice(0, firstBreak), goals.slice(firstBreak, secondBreak), goals.slice(secondBreak)];
 const number = new Intl.NumberFormat("en-US");
 const otherPillars = navPillars.filter((p) => p.slug !== pillar.slug && Object.hasOwn(designs, p.slug));
+const ctaText = pillar.goal_statement || design.goal;
 function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; }
 %>
 <%- include("partials/head") %>
@@ -211,29 +215,19 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   </div>
 </section>
 
-<% if (pillar.goal_statement) { %>
-<section class="section pillar-ahead" aria-labelledby="pillar-ahead-heading">
-  <div class="wrap">
-    <div class="section-heading">
-      <p class="eyebrow">Looking Ahead</p>
-      <h2 id="pillar-ahead-heading"><%= design.goal || "Our Goals" %></h2>
-      <p><%= pillar.goal_statement %></p>
-    </div>
-  </div>
-</section>
-<% } %>
-
-<% if (design.cta) { %>
-<% if (otherPillars.length) { %>
+<% if (design.ctaTitle && otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
   <div class="wrap">
-    <h2 id="pillar-nav-heading">Explore our other pillars</h2>
+    <h2 id="pillar-nav-heading">Explore Our Other Pillars</h2>
     <ul role="list">
       <% otherPillars.forEach(function (p) { %>
         <li>
           <a class="pillar-nav-link pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>">
-            <%- icon(p.icon, 20) %>
-            <%= p.name %>
+            <span class="pillar-nav-icon"><%- icon(p.icon, 22) %></span>
+            <span class="pillar-nav-copy">
+              <strong><%= p.name %></strong>
+              <span><%= p.subtitle || designs[p.slug].navSubtitle %></span>
+            </span>
             <%- icon("arrow", 16) %>
           </a>
         </li>
@@ -242,12 +236,14 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   </div>
 </nav>
 <% } %>
+<% if (ctaText) { %>
 <%- include("partials/page-cta", {
-  ctaTitle: design.cta,
+  ctaTitle: design.ctaTitle || "Our Goals",
+  ctaText,
   ctaHref: design.ctaHref,
   ctaLabel: design.ctaLabel || "Get involved"
 }) %>
 <%- include("partials/footer-waves", { greenWaves: true }) %>
 <% } %>
 </div>
-<%- include("partials/footer", { hideFooterWaves: Boolean(design.cta) }) %>
+<%- include("partials/footer", { hideFooterWaves: Boolean(ctaText) }) %>
