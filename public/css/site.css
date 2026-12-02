@@ -1047,7 +1047,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .prow:hover { color: inherit; }
 .prow:focus-visible { outline-color: var(--pillar-accent-ink); }
 .prow .pc-icon, .prow .card-link { color: var(--pillar-accent-ink); }
-.prow .pc-icon { flex-shrink: 0; background: var(--pillar-tint, var(--green-tint)); }
+.prow .pc-icon { flex: none; width: 44px; height: 44px; background: var(--pillar-tint, var(--green-tint)); }
 .prow .card-link { text-decoration: underline; }
 @media (hover: hover) {
   .prow:hover {
@@ -1063,7 +1063,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   overflow: hidden;
   padding: 18px 46px 18px 18px;
   display: flex;
-  gap: 14px;
   align-items: center;
 }
 .prow-body::before,
@@ -1075,11 +1074,12 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   top: 50%;
   right: -18px;
   border: 1px solid var(--pillar-accent);
-  opacity: .18;
+  opacity: .24;
   transform: translate(50%, -50%) rotate(45deg);
 }
 .prow-body::before { width: 68px; height: 68px; outline: 1px solid var(--pillar-accent); outline-offset: 8px; }
 .prow-body::after { width: 48px; height: 48px; }
+.prow-heading { display: flex; align-items: center; gap: 14px; }
 .prow-body h2 { font-size: 1.55rem; margin: 0; }
 .prow-body .subtitle { font-weight: 700; color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
 .prow-body p { margin: 6px 0 0; }
