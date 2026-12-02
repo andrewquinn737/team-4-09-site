@@ -213,9 +213,6 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
                     </li>
                   <% }) %>
                 </ul>
-                <% if (isJobCreation) { %>
-                  <p class="muted pillar-result-caption">Field results are reviewed and approved by SRCA staff.</p>
-                <% } %>
               <% } %>
             <% } else { %>
               <p><%= description %></p>
@@ -228,17 +225,11 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <% }) %>
     </div>
     <% if (!projects.length && !features.length) { %><p class="muted">No projects listed yet.</p><% } %>
-    <% if (!isJobCreation && results.length) { %><p class="source-note"><%- icon("info", 18) %>Field results are reviewed and approved by SRCA staff.</p><% } %>
-
-    <% if (!isJobCreation && updates.length) { %>
-      <div class="pillar-updates">
-        <h3>Recent Updates</h3>
-        <ul class="news-list">
-          <% updates.forEach((update) => { %>
-            <li><span><strong><%= update.title %></strong><span><%= update.summary %></span></span></li>
-          <% }) %>
-        </ul>
-      </div>
+    <% if (results.length) { %>
+      <p class="muted pillar-result-caption">
+        <%- icon("shield-check", 16) %>
+        <span>Field results are reviewed and approved by SRCA staff.</span>
+      </p>
     <% } %>
   </div>
 </section>
