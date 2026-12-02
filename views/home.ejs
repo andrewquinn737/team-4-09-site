@@ -80,19 +80,19 @@
     <div class="istats">
       <div class="istat">
         <%- icon("gear", 36) %>
-        <strong data-count="<%= Number(stats.projects || 0) %>"><span><%= n(stats.projects) %></span></strong>
+        <strong data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
         <span>Projects</span>
       </div>
 
       <div class="istat">
         <%- icon("people", 36) %>
-        <strong data-count="<%= Number(stats.people_served || 0) %>"><span><%= n(stats.people_served) %></span></strong>
+        <strong data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
         <span>People served</span>
       </div>
 
       <div class="istat">
         <%- icon("bag", 36) %>
-        <strong data-count="<%= Number(stats.jobs || 0) %>"><span><%= n(stats.jobs) %></span></strong>
+        <strong data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
         <span>Local jobs</span>
       </div>
     </div>
