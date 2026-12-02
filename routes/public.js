@@ -52,14 +52,26 @@ async function headline() {
   return rows[0];
 }
 
+// Photos for Home's "Success stories" collage and "Our team" section. Only photos whose
+// consent is recorded and still published are used, so a withdrawn photo disappears from
+// Home too. The preferred photos come first; if one is withdrawn, another takes its place.
+const STORY_PHOTOS = ["g-water-tank-team.jpg", "g-home-after.jpg", "g-business-class.jpg"];
+const TEAM_PHOTOS = ["about-office-team.jpg", "about-field-officers.jpg"];
+const publishedPhotos = (preferred, placement, count) => pool.query(
+  `select file, alt_text from photos
+   where status = 'published' and placement = $2
+   order by array_position($1::text[], file) nulls last, sort_order
+   limit $3`, [preferred, placement, count]);
+
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, update] = await Promise.all([
+  const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 1"),
+    publishedPhotos(STORY_PHOTOS, "gallery", 3),
+    publishedPhotos(TEAM_PHOTOS, "about", 2),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, update: update.rows[0] });
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows });
 }));
 
 router.get("/about", page(async (req, res) => {
