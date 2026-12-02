@@ -1251,7 +1251,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .pillar-approach { background: var(--pillar-approach-bg); }
 .pillar-page .pillar-projects {
-  padding-block: clamp(28px, 4vw, 48px);
+  padding-block: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 32px);
   background: #fff;
 }
 
@@ -1379,11 +1379,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-result-list a { color: var(--pillar-accent-ink); font-weight: 800; }
 .pillar-result-list p { margin-block: 4px; }
 .pillar-result-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.pillar-projects .source-note { margin-top: 20px; }
-.pillar-job-creation .pillar-result-caption { margin: 8px 0 0; font-size: .875rem; }
-.pillar-updates { margin-top: clamp(22px, 3vw, 36px); }
-.pillar-updates .news-list { gap: 10px; }
-.pillar-updates .news-list li { grid-template-columns: minmax(0, 1fr); }
+.pillar-result-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: .875rem;
+  text-align: center;
+}
+.pillar-result-caption .icon { flex-shrink: 0; }
 
 @media (min-width: 700px) {
   .pillar-split-photo {
@@ -1401,7 +1406,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .pillar-business-feature {
-  padding-bottom: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(20px, 3vw, 32px);
   background: var(--paper);
 }
 .pillar-business-banner {
