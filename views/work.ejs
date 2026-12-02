@@ -17,7 +17,13 @@
       <p class="muted">Investing in education, essential needs, and sustainable employment to empower local communities.</p>
     </div>
     <div class="work-pillar-list">
-      <% pillars.forEach(function (p) { %>
+      <%
+        const overviewDescriptions = {
+          education: "We aim to expand sponsorships for children and youth from nursery to Form 7, helping them stay in school with tuition, uniforms, books and mentoring.",
+          "basic-needs": "We repair homes and provide water tanks, sinks and sanitation facilities so every family can have safe drinking water and a clean, safe home.",
+          "job-creation": "We hire locally on every project and offer small business classes so families can build the skills to sustain their own progress."
+        };
+        pillars.forEach(function (p) { %>
         <a class="prow pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>" aria-labelledby="pillar-<%= p.slug %>-title">
           <div class="prow-photo">
             <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
@@ -27,13 +33,9 @@
             <div>
               <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
               <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
-              <p><%= p.summary %></p>
+              <p><%= overviewDescriptions[p.slug] || [p.summary, p.goal_statement].filter(Boolean).join(" ") %></p>
+              <span class="card-link">Explore <%= p.name.toLowerCase() %> <%- icon("arrow", 18) %></span>
             </div>
-          </div>
-          <div class="prow-goal theme-<%= p.theme %>">
-            <strong>Our goal:</strong>
-            <p><%= p.goal_statement %></p>
-            <span class="card-link">Learn more <%- icon("arrow", 18) %></span>
           </div>
         </a>
       <% }) %>
