@@ -852,14 +852,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   }
 }
 
-/* ---------- Get Involved and Job Creation partnership ---------- */
+/* ---------- Get Involved and pillar calls to action ---------- */
 .home-involved { --pattern-overhang: var(--footer-wave-height); }
-.job-partner { --pattern-overhang: 0px; }
+.pillar-cta { --pattern-overhang: 0px; }
 
-:is(.home-involved, .job-partner) {
+:is(.home-involved, .pillar-cta) {
   position: relative;
   padding: 28px 0;
-  background: var(--green-tint);
+  background: var(--pillar-tint, var(--green-tint));
   text-align: center;
 }
 
@@ -874,13 +874,13 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     background: transparent;
   }
 
-  :is(.home-involved, .job-partner)::before,
-  :is(.home-involved, .job-partner)::after {
+  :is(.home-involved, .pillar-cta)::before,
+  :is(.home-involved, .pillar-cta)::after {
     content: "";
     position: absolute;
     inset-block: 0 calc(-1 * var(--pattern-overhang));
     width: min(220px, calc((100% - 820px) / 2));
-    background: linear-gradient(to right, var(--green), transparent);
+    background: linear-gradient(to right, var(--pillar-accent-ink, var(--green)), transparent);
     mask: url("/img/home-hero-diamonds.svg?v=2") -14px center / clamp(130px, 16vw, 220px) auto repeat-y;
     /* Keep the repeat centered on the section as the mask extends under the waves. */
     mask-position: -14px calc(50% - var(--pattern-overhang) / 2);
@@ -888,10 +888,10 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     pointer-events: none;
   }
 
-  :is(.home-involved, .job-partner)::before { left: 0; }
-  :is(.home-involved, .job-partner)::after { right: 0; transform: scaleX(-1); }
+  :is(.home-involved, .pillar-cta)::before { left: 0; }
+  :is(.home-involved, .pillar-cta)::after { right: 0; transform: scaleX(-1); }
 
-  :is(.home-involved, .job-partner) > .wrap { position: relative; }
+  :is(.home-involved, .pillar-cta) > .wrap { position: relative; }
 }
 
 .home-involved-intro {
@@ -1002,67 +1002,115 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .page-section { padding: 22px 0; }
 .update-card, .update-card:hover { text-decoration: none; color: inherit; }
 
-/* ---------- Job Creation pillar ---------- */
-.job-hero {
-  --job-pattern-width: clamp(28px, 6vw, 72px);
-  position: relative;
-  isolation: isolate;
-  background: var(--green);
-  color: #fff;
+/* ---------- Shared pillar pages ---------- */
+/* Theme tokens keep the layout shared. Basic Needs uses a darker ink for text and icons. */
+.pillar-page {
+  --pillar-accent: var(--green);
+  --pillar-accent-ink: var(--pillar-accent);
+  --pillar-tint: var(--green-tint);
+  --pillar-section-bg: var(--sand);
+  --pillar-hero-bg: var(--pillar-accent);
+  --pillar-hero-ink: #fff;
+  --pillar-hero-pattern: var(--pillar-hero-ink);
+  --pillar-button-ink: #fff;
+  --pillar-diamonds: url("/img/home-hero-diamonds.svg?v=2");
 }
 
-.job-hero::before {
+.pillar-education {
+  --pillar-accent: var(--lagoon);
+  --pillar-tint: #E0F1FC;
+  --pillar-section-bg: var(--pillar-tint);
+}
+
+.pillar-basic-needs {
+  --pillar-accent: var(--sun);
+  --pillar-accent-ink: #805B00;
+  --pillar-tint: #FCF3D5;
+  --pillar-section-bg: var(--pillar-tint);
+  --pillar-hero-bg: var(--sand);
+  --pillar-hero-ink: var(--navy);
+  --pillar-hero-pattern: var(--pillar-accent-ink);
+  --pillar-button-ink: var(--navy);
+}
+
+.pillar-cta-button { background: var(--pillar-accent); color: var(--pillar-button-ink); }
+.pillar-cta-button:focus-visible { outline-color: var(--pillar-accent-ink); }
+
+@media (min-width: 1000px) {
+  .pillar-cta::before, .pillar-cta::after {
+    mask: var(--pillar-diamonds) left center / contain no-repeat;
+  }
+}
+
+.pillar-hero {
+  --pillar-pattern-width: clamp(28px, 6vw, 72px);
+  --pillar-mobile-photo-height: clamp(140px, 36vw, 208px);
+  position: relative;
+  isolation: isolate;
+  background: var(--pillar-hero-bg);
+  color: var(--pillar-hero-ink);
+}
+
+.pillar-hero::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--job-pattern-width);
-  background: #fff;
-  mask: url("/img/home-hero-diamonds.svg?v=2") left center / 100% auto repeat-y;
+  bottom: var(--pillar-mobile-photo-height);
+  width: var(--pillar-pattern-width);
+  background: var(--pillar-hero-pattern);
+  mask: var(--pillar-diamonds) left center / 100% auto;
+  mask-repeat: no-repeat space;
   opacity: .22;
   pointer-events: none;
 }
 
-.job-hero .wrap {
+.pillar-hero .wrap {
   padding-block: 32px;
-  padding-inline-start: max(16px, calc(var(--job-pattern-width) + 14px - (100% - min(100%, 1120px)) / 2));
+  padding-inline-start: max(16px, calc(var(--pillar-pattern-width) + 14px - (100% - min(100%, 1120px)) / 2));
 }
 
-.job-hero .eyebrow {
+.pillar-hero .eyebrow {
   display: block;
   margin: 12px 0 6px;
-  color: #fff;
+  color: var(--pillar-hero-ink);
 }
 
-.job-hero h1 {
+.pillar-basic-needs .pillar-hero .eyebrow { color: var(--pillar-accent-ink); }
+
+.pillar-hero a, .pillar-hero a:hover { color: var(--pillar-hero-ink); }
+.pillar-hero a:focus-visible { outline-color: var(--pillar-hero-ink); }
+
+.pillar-hero h1 {
   font-size: clamp(1.9rem, 4vw, 3.1rem);
   max-width: 22ch;
-  color: #fff;
+  color: var(--pillar-hero-ink);
 }
 
-.job-hero-photo {
+.pillar-hero-photo {
   position: relative;
   z-index: -1;
-  height: clamp(140px, 36vw, 208px);
+  height: var(--pillar-mobile-photo-height);
 }
 
-.job-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
-.job-hero-photo::after {
+.pillar-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.pillar-hero-photo::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, var(--green), transparent 62%);
+  background: linear-gradient(to bottom, var(--pillar-hero-bg), transparent 62%);
 }
 
 @media (min-width: 760px) {
-  .job-hero-copy { width: 53%; }
-  .job-hero-photo { position: absolute; inset: 0 0 0 52%; height: auto; }
-  .job-hero-photo::after { background: linear-gradient(to right, var(--green), transparent 36%); }
+  .pillar-hero::before { bottom: 0; }
+  .pillar-hero-copy { width: 53%; }
+  .pillar-hero-photo { position: absolute; inset: 0 0 0 52%; height: auto; }
+  .pillar-hero-photo::after { background: linear-gradient(to right, var(--pillar-hero-bg), transparent 36%); }
 }
 
-.job-creation .section { padding-block: 32px; }
-.job-approach, .job-projects { background: var(--sand); }
+.pillar-page .section { padding-block: 32px; }
+.pillar-approach, .pillar-projects { background: var(--pillar-section-bg); }
 
-.job-steps {
+.pillar-steps {
   display: grid;
   gap: 18px;
   padding: 0;
@@ -1070,50 +1118,52 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   list-style: none;
 }
 
-.job-steps li { border-top: 1px solid var(--green); padding-top: 10px; }
-.job-steps li > span { display: block; color: var(--green); font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 8px; }
-.job-steps p, .job-goals ul, .job-results p:last-child { margin-bottom: 0; }
-.job-goals ul { padding-inline-start: 22px; }
-.job-goals li::marker { color: var(--green); }
+.pillar-steps li { border-top: 1px solid var(--pillar-accent); padding-top: 10px; }
+.pillar-steps li > span { display: block; color: var(--pillar-accent-ink); font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 8px; }
+.pillar-steps p, .pillar-goals ul, .pillar-results p:last-child { margin-bottom: 0; }
+.pillar-goals ul { padding-inline-start: 22px; }
+.pillar-goals li::marker { color: var(--pillar-accent-ink); }
 
 @media (min-width: 640px) {
-  .job-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .pillar-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 }
 
-.job-outcomes { background: var(--paper); }
-.job-outcomes .two-col { gap: 20px; }
-.job-goals, .job-results { min-width: 0; }
-.job-results { background: var(--green-tint); padding: 16px 20px; }
-.job-results .source-note { background: transparent; padding: 0; }
+.pillar-outcomes { background: var(--paper); }
+.pillar-outcomes .two-col { gap: 20px; }
+.pillar-goals, .pillar-results { min-width: 0; }
+.pillar-results { background: var(--pillar-tint); padding: 16px 20px; }
+.pillar-results .source-note .icon { color: var(--pillar-accent-ink); }
+.pillar-results .source-note { background: transparent; padding: 0; }
 
 @media (min-width: 860px) {
-  .job-goals { padding: 16px 12px 16px 0; }
+  .pillar-goals { padding: 16px 12px 16px 0; }
 }
 
-.job-projects-heading { display: flex; align-items: center; gap: 10px; }
-.job-projects-heading::before {
+.pillar-projects-heading { display: flex; align-items: center; gap: 10px; }
+.pillar-projects-heading::before {
   content: "";
   width: 24px;
-  height: 30px;
-  background: var(--green);
-  mask: url("/img/home-hero-diamonds.svg?v=2") center / 100% auto no-repeat;
+  aspect-ratio: 110 / 164;
+  flex-shrink: 0;
+  background: var(--pillar-accent-ink);
+  mask: var(--pillar-diamonds) center / contain no-repeat;
   opacity: .65;
 }
 
-.job-projects .grid { grid-auto-rows: 1fr; }
-.job-projects .card { padding: 14px 16px; border-radius: 6px; box-shadow: none; }
-.job-projects .tag:not(.tag-planned, .tag-completed) { color: var(--green); background: var(--green-tint); }
-.job-business-link { display: inline-block; margin-top: 16px; color: var(--green); font-weight: 800; }
+.pillar-projects .grid { grid-auto-rows: 1fr; }
+.pillar-projects .card { padding: 14px 16px; border-radius: 6px; box-shadow: none; }
+.pillar-projects .tag:not(.tag-planned, .tag-completed) { color: var(--pillar-accent-ink); background: var(--pillar-tint); }
+.pillar-business-link { display: inline-block; margin-top: 16px; color: var(--pillar-accent-ink); font-weight: 800; }
 
-.job-field .gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-.job-field .gallery figure { border-radius: 6px; box-shadow: none; }
-.job-field .gallery img { aspect-ratio: 16 / 9; }
+.pillar-field .gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.pillar-field .gallery figure { border-radius: 6px; box-shadow: none; }
+.pillar-field .gallery img { aspect-ratio: 16 / 9; }
 
 /* Keep updates close to the gallery when both are available. */
-.job-field + .job-updates { padding-top: 0; }
-.job-updates .news-list { gap: 10px; }
-.job-updates .news-list img { border-radius: 4px; }
-.job-partner h2 { margin-bottom: 12px; }
+.pillar-field + .pillar-updates { padding-top: 0; }
+.pillar-updates .news-list { gap: 10px; }
+.pillar-updates .news-list img { border-radius: 4px; }
+.pillar-cta h2 { margin-bottom: 12px; }
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
 .gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
