@@ -99,7 +99,17 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   if (!rows[0]) return next();
   const pillar = rows[0];
   const [projects, results, updates, photos] = await Promise.all([
-    pool.query("select id, name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
+    pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
+                from projects pr
+                left join lateral (
+                  select ph.client_uuid
+                  from field_entries fe join field_photos ph on ph.entry_uuid = fe.client_uuid
+                  where fe.project_id = pr.id and fe.review_status = 'approved'
+                    and ph.complete and nullif(btrim(ph.storage_key), '') is not null
+                  order by fe.entry_date desc, fe.id desc, ph.id
+                  limit 1
+                ) photo on true
+                where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
     pool.query("select title, summary, art, photo, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
     // Only published photos; a withdrawn photo disappears from the site immediately.
@@ -181,12 +191,21 @@ async function mapData() {
 // the first finished photo (if any), served by /impact/photo/:uuid.
 async function recentResults(limit = 6, pillarId = null) {
   const { rows } = await pool.query(`
+    with ranked_entries as (
+      select fe.*, row_number() over (
+        partition by case when $2::int is not null then fe.project_id end
+        order by fe.entry_date desc, fe.id desc
+      ) as result_rank
+      from field_entries fe
+      left join projects pr on pr.id = fe.project_id
+      where fe.review_status = 'approved' and ($2::int is null or pr.pillar_id = $2)
+    )
     select fe.id, fe.project_id, fe.business_id,
            coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
            fe.note, fe.entry_type, fe.people_served, fe.employees, fe.monthly_revenue::float8 as monthly_revenue,
            fe.entry_date, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme,
            ph.client_uuid as photo, ph.n as photo_count
-    from field_entries fe
+    from ranked_entries fe
     left join projects pr on pr.id = fe.project_id
     left join pillars p on p.id = pr.pillar_id
     left join businesses b on b.id = fe.business_id
@@ -194,9 +213,8 @@ async function recentResults(limit = 6, pillarId = null) {
       select (array_agg(x.client_uuid order by x.id))[1] as client_uuid, count(*)::int as n
       from field_photos x where x.entry_uuid = fe.client_uuid and x.complete
     ) ph on true
-    where fe.review_status = 'approved' and ($2::int is null or p.id = $2)
-    order by fe.entry_date desc, fe.id desc
-    limit $1`, [limit, pillarId]);
+    where fe.result_rank <= $1
+    order by fe.entry_date desc, fe.id desc`, [limit, pillarId]);
   return rows;
 }
 
