@@ -6,6 +6,7 @@ const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
+const payments = require("../lib/payments");
 
 const router = express.Router();
 
@@ -266,6 +267,111 @@ router.get("/give", page(async (req, res) => {
     pageDescription: "Fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
+
+// ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
+async function donateOptions() {
+  const [levels, campaign] = await Promise.all([
+    pool.query("select id, amount, title from giving_levels where active order by sort_order, amount"),
+    activeCampaign(),
+  ]);
+  return { levels: levels.rows, campaign };
+}
+
+function renderDonate(res, opts, values, errors, status = 200) {
+  res.status(status).render("donate", {
+    title: "Give online", ...opts, values, errors,
+    online: payments.configured(), testMode: payments.testMode(),
+    min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
+    pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
+    ogImage: "/img/og/wash-station.jpg",
+  });
+}
+
+router.get("/give/donate", page(async (req, res) => {
+  const opts = await donateOptions();
+  const level = opts.levels.find((l) => String(l.id) === String(req.query.level));
+  const toGoal = opts.campaign && String(req.query.campaign) === String(opts.campaign.id);
+  renderDonate(res, { ...opts, canceled: req.query.canceled === "1" }, {
+    amount: level ? String(level.amount) : req.query.amount === "other" ? "other"
+      : (toGoal || !opts.levels.length ? "" : String(opts.levels[Math.min(1, opts.levels.length - 1)].amount)),
+    custom: "", campaign: toGoal ? String(opts.campaign.id) : "",
+    frequency: req.query.frequency === "monthly" ? "monthly" : "one_time", cover: "yes",
+  }, {});
+}));
+
+// At most 8 payment pages per visitor per 10 minutes (slows down stolen-card testing).
+const checkoutTries = new Map();
+function checkoutLimit(req) {
+  const now = Date.now();
+  const recent = (checkoutTries.get(req.ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (recent.length >= 8) return false;
+  recent.push(now);
+  checkoutTries.set(req.ip, recent);
+  return true;
+}
+
+router.post("/give/donate", csrf, page(async (req, res) => {
+  const opts = await donateOptions();
+  const b = req.body;
+  const values = {
+    amount: String(b.amount || ""), custom: String(b.custom || "").trim(), campaign: String(b.campaign || ""),
+    frequency: b.frequency === "monthly" ? "monthly" : "one_time", cover: b.cover === "yes" ? "yes" : "",
+    name: String(b.name || "").trim(), email: String(b.email || "").trim(), newsletter: b.newsletter === "yes" ? "yes" : "",
+  };
+  const errors = {};
+  const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
+  const dollarsIn = Number(raw);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollarsIn < payments.MIN_DOLLARS || dollarsIn > payments.MAX_DOLLARS) {
+    errors.amount = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
+  }
+  if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) errors.email = "Enter a valid email so we can send your receipt.";
+  if (!payments.configured()) errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
+  if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
+  if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
+
+  // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
+  const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
+  const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
+  const amountCents = Math.round(dollarsIn * 100);
+  try {
+    const url = await payments.startCheckout({
+      amountCents, feeCoverCents: values.cover ? payments.feeCover(amountCents) : 0, frequency: values.frequency,
+      name: values.name, email: values.email, newsletter: !!values.newsletter,
+      levelId: level ? level.id : null, campaignId: campaign ? campaign.id : null,
+      purpose: level ? level.title : campaign ? campaign.title : "where it's needed most",
+      referral: ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null,
+    }, { siteUrl: res.locals.siteUrl });
+    res.redirect(303, url);
+  } catch (err) {
+    console.error("Stripe checkout failed:", err.message);
+    renderDonate(res, opts, values, { form: "We couldn't open the payment page just now. Nothing was charged. Please try again in a minute." }, 502);
+  }
+}));
+
+router.get("/give/thanks", page(async (req, res) => {
+  const text = await siteText();
+  const id = String(req.query.session_id || "");
+  const d = /^cs_[A-Za-z0-9_]+$/.test(id) ? await payments.confirmSession(id, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl }) : null;
+  res.render("donate-thanks", { title: "Thank you", d, dollars: payments.dollars });
+}));
+
+// Stripe's report of each payment. Signed with STRIPE_WEBHOOK_SECRET; needs the raw body.
+router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), async (req, res) => {
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+  if (!payments.verifySignature(raw, req.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) {
+    return res.status(400).send("Bad signature");
+  }
+  try {
+    const event = JSON.parse(raw);
+    const text = await siteText();
+    const result = await payments.handleEvent(event, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl });
+    res.json({ received: true, result });
+  } catch (err) {
+    console.error("Stripe webhook failed:", err.message);
+    res.status(500).send("Error"); // Stripe retries for up to 3 days
+  }
+});
 
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {

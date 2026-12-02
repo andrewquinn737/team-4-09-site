@@ -42,7 +42,7 @@ app.use(helmet({
       "img-src": ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://server.arcgisonline.com", "https://unpkg.com", "https://*.fbcdn.net", "https://*.cdninstagram.com"],
       "connect-src": ["'self'"],
       "frame-ancestors": ["'none'"],
-      "form-action": ["'self'"],
+      "form-action": ["'self'", "https://checkout.stripe.com"], // Give online -> Stripe Checkout
     },
   },
   strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
