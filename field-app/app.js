@@ -1,0 +1,456 @@
+// SRCA field app: record project visits, people served, business metrics, stories,
+// photos with consent and GPS, with or without a signal. Plain JavaScript, no framework,
+// so the whole app stays small enough for slow, expensive connections.
+(function () {
+  var app = document.getElementById("app");
+  var state = { user: null, catalog: null, progress: {}, syncing: false, lastReport: null };
+
+  // ---------- helpers ----------
+  function h(tag, attrs, children) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "class") el.className = attrs[k];
+      else if (k === "text") el.textContent = attrs[k];
+      else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) el.setAttribute(k, "");
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c != null) el.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    return el;
+  }
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var x = Array.from(b, function (v) { return v.toString(16).padStart(2, "0"); }).join("");
+    return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
+  }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function ago(iso) {
+    if (!iso) return "never";
+    var m = Math.round((Date.now() - new Date(iso)) / 60000);
+    return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
+  }
+  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  function nameFor(data) {
+    var c = state.catalog || { projects: [], businesses: [] };
+    var list = data.project_id ? c.projects : c.businesses;
+    var id = data.project_id || data.business_id;
+    var found = list.find(function (x) { return x.id === id; });
+    return found ? found.name : (data.project_id ? "Project #" : "Business #") + id;
+  }
+  function toast(msg) {
+    var t = h("div", { class: "toast", role: "status", text: msg });
+    document.body.append(t);
+    setTimeout(function () { t.remove(); }, 3000);
+  }
+
+  // ---------- sync ----------
+  async function sync(manual) {
+    if (state.syncing) return;
+    state.syncing = true; renderStatus();
+    var report = await FieldSync.run({ onProgress: function (entryUuid, frac) { state.progress[entryUuid] = frac; renderStatus(); } });
+    state.syncing = false; state.progress = {}; state.lastReport = report;
+    state.catalog = await FieldDB.get("kv", "catalog");
+    if (report.error === "auth") return showLogin("Your sign-in has expired or was turned off. Please sign in again; your saved entries are kept.");
+    if (manual && report.error === "offline") toast("No connection. Entries are saved on this phone and will upload later.");
+    else if (manual && report.error) toast("Couldn't finish syncing: " + report.error);
+    else if (manual) toast("Up to date.");
+    if (current === "home") showHome();
+  }
+  // Sync when the connection returns, when the app opens, and every 2 minutes while open.
+  window.addEventListener("online", function () { sync(false); });
+  window.addEventListener("offline", renderStatus);
+  setInterval(function () { if (navigator.onLine) sync(false); }, 120000);
+  function askBackgroundSync() {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(function (reg) { if (reg.sync) reg.sync.register("field-sync").catch(function () {}); });
+    }
+  }
+
+  // ---------- screens ----------
+  var current = null;
+  function screen(name, nodes) { current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0); }
+
+  function showLogin(message) {
+    var err = h("p", { class: "error", role: "alert", hidden: !message, text: message || "" });
+    var form = h("form", { class: "stack", onsubmit: async function (e) {
+      e.preventDefault();
+      err.hidden = true;
+      if (!navigator.onLine) { err.textContent = "Signing in needs a connection the first time. After that the app works offline."; err.hidden = false; return; }
+      var btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Signing in…";
+      try {
+        var res = await fetch("/field/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value, label: navigator.userAgent.includes("Android") ? "Android phone" : "Phone" }) });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(body.error || "Couldn't sign in.");
+        await FieldDB.put("kv", body.token, "token");
+        await FieldDB.put("kv", body.user, "user");
+        await FieldDB.put("kv", false, "auth_error");
+        state.user = body.user;
+        await sync(false);
+        showHome();
+      } catch (ex) {
+        err.textContent = ex.message; err.hidden = false;
+      } finally { btn.disabled = false; btn.textContent = "Sign in"; }
+    } }, [
+      h("label", { for: "email", text: "Email" }), h("input", { id: "email", name: "email", type: "email", autocomplete: "username", required: true }),
+      h("label", { for: "password", text: "Password" }), h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true }),
+      err,
+      h("button", { class: "btn", type: "submit", text: "Sign in" }),
+    ]);
+    screen("login", [
+      h("header", { class: "bar" }, [h("strong", { text: "SR&C Field" })]),
+      h("main", { class: "page" }, [h("h1", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
+    ]);
+  }
+
+  var statusEl = null;
+  async function renderStatus() {
+    if (!statusEl) return;
+    var entries = await FieldDB.all("entries");
+    var photos = await FieldDB.all("photos");
+    var waiting = entries.filter(function (e) { return e.sync_state === "pending"; }).length;
+    var photoWaiting = photos.filter(function (p) { return !p.complete; }).length;
+    var last = await FieldDB.get("kv", "last_sync");
+    var parts = [navigator.onLine ? "Online" : "Offline"];
+    if (state.syncing) parts.push("syncing…");
+    if (waiting) parts.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload");
+    if (photoWaiting) parts.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting");
+    if (!waiting && !photoWaiting) parts.push("everything uploaded");
+    parts.push("last synced " + ago(last));
+    statusEl.textContent = parts.join(" · ");
+    statusEl.className = "status " + (navigator.onLine ? "online" : "offline");
+  }
+
+  function badge(e, photos) {
+    var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
+    var unsent = mine.filter(function (p) { return !p.complete; }).length;
+    if (e.sync_state === "conflict") return h("span", { class: "badge warn", text: "Needs your choice" });
+    if (e.sync_state === "pending") return h("span", { class: "badge", text: "Saved on phone" });
+    if (state.progress[e.client_uuid] != null) return h("span", { class: "badge", text: "Uploading " + Math.round(state.progress[e.client_uuid] * 100) + "%" });
+    if (unsent) return h("span", { class: "badge", text: unsent + " photo" + (unsent === 1 ? "" : "s") + " waiting" });
+    if (e.review_status === "approved") return h("span", { class: "badge ok", text: "Approved" });
+    if (e.review_status === "rejected") return h("span", { class: "badge bad", text: "Rejected" });
+    return h("span", { class: "badge ok", text: "Synced · waiting for review" });
+  }
+
+  async function showHome() {
+    var entries = (await FieldDB.all("entries")).sort(function (a, b) { return (b.updated_at || "").localeCompare(a.updated_at || ""); });
+    var photos = await FieldDB.all("photos");
+    statusEl = h("p", { class: "status", role: "status" });
+    var list = h("ul", { class: "entries" }, entries.map(function (e) {
+      var count = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
+      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { e.sync_state === "conflict" ? showConflict(e) : showForm(e); } }, [
+        h("span", { class: "entry-main" }, [
+          h("strong", { text: nameFor(e.data) }),
+          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") }),
+          e.review_status === "rejected" && e.review_note ? h("small", { class: "bad-text", text: "Reviewer: " + e.review_note }) : null,
+          e.last_error ? h("small", { class: "bad-text", text: e.last_error }) : null,
+        ]),
+        badge(e, photos),
+      ])]);
+    }));
+    screen("home", [
+      h("header", { class: "bar" }, [
+        h("strong", { text: "SR&C Field" }),
+        h("button", { class: "link", type: "button", text: "Sign out", onclick: signOut }),
+      ]),
+      h("main", { class: "page" }, [
+        statusEl,
+        h("button", { class: "btn big", type: "button", text: "+ New entry", onclick: function () { showForm(null); } }),
+        h("button", { class: "btn ghost", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
+        h("h2", { text: "My entries" }),
+        entries.length ? list : h("p", { class: "muted", text: "Nothing recorded yet. Tap New entry to start. It works without a signal." }),
+      ]),
+    ]);
+    renderStatus();
+  }
+
+  async function signOut() {
+    var entries = await FieldDB.all("entries");
+    var photos = await FieldDB.all("photos");
+    var unsent = entries.filter(function (e) { return e.sync_state !== "synced"; }).length + photos.filter(function (p) { return !p.complete; }).length;
+    if (unsent && !confirm(unsent + " item(s) haven't uploaded yet and will be lost if you sign out. Sign out anyway?")) return;
+    var token = await FieldDB.get("kv", "token");
+    if (navigator.onLine && token) FieldSync.api("/logout", { method: "POST", json: {} }, token).catch(function () {});
+    await FieldDB.clear();
+    state.user = null;
+    showLogin();
+  }
+
+  // ---------- new / edit entry ----------
+  async function showForm(existing) {
+    var catalog = state.catalog || { projects: [], businesses: [] };
+    var data = existing ? Object.assign({}, existing.data) : { entry_date: today(), entry_type: "visit" };
+    var entryUuid = existing ? existing.client_uuid : uuid();
+    var photos = existing ? await FieldDB.byEntry(entryUuid) : [];
+    var newPhotos = [];
+    var err = h("p", { class: "error", role: "alert", hidden: true });
+
+    // What: project or business, and entry type.
+    var what = h("select", { id: "what", required: true }, [h("option", { value: "", text: "Choose…" })].concat(
+      catalog.projects.length ? [h("optgroup", { label: "Projects" }, catalog.projects.map(function (p) {
+        return h("option", { value: "p" + p.id, text: p.name + " (" + p.province + ")", selected: data.project_id === p.id });
+      }))] : [],
+      catalog.businesses.length ? [h("optgroup", { label: "SRCA businesses" }, catalog.businesses.map(function (b) {
+        return h("option", { value: "b" + b.id, text: b.name, selected: data.business_id === b.id });
+      }))] : []));
+    var typeBox = h("div", { class: "choices", role: "radiogroup", "aria-label": "Entry type" });
+    var metrics = h("div", { class: "stack" });
+
+    function isBusiness() { return what.value.charAt(0) === "b"; }
+    function drawTypes() {
+      var allowed = isBusiness() ? ["visit", "business_metrics", "story"] : ["visit", "people_served", "story"];
+      if (allowed.indexOf(data.entry_type) < 0) data.entry_type = allowed[0];
+      typeBox.replaceChildren.apply(typeBox, allowed.map(function (t) {
+        return h("label", { class: "choice" }, [
+          h("input", { type: "radio", name: "entry_type", value: t, checked: data.entry_type === t, onchange: function () { data.entry_type = t; drawMetrics(); } }),
+          TYPES[t],
+        ]);
+      }));
+      drawMetrics();
+    }
+    function numField(key, label, hint) {
+      return h("div", { class: "field" }, [
+        h("label", { for: key, text: label }),
+        h("input", { id: key, name: key, type: "number", inputmode: "decimal", min: "0", step: "any", value: data[key] != null ? data[key] : "" }),
+        hint ? h("small", { class: "muted", text: hint }) : null,
+      ]);
+    }
+    function drawMetrics() {
+      var t = data.entry_type;
+      var nodes = [];
+      if (t === "visit" || t === "people_served") nodes.push(numField("people_served", "People served", t === "visit" ? "Optional for a visit." : null));
+      if (t === "business_metrics") {
+        nodes.push(numField("employees", "Employees"), numField("hours_worked", "Hours worked (this period)"), numField("monthly_revenue", "Monthly revenue (SBD)"));
+      }
+      metrics.replaceChildren.apply(metrics, nodes);
+    }
+    what.addEventListener("change", drawTypes);
+
+    // Where: GPS, captured automatically (phone GPS works without a data connection).
+    var gpsText = h("p", { class: "muted", role: "status" });
+    function showGps() {
+      gpsText.textContent = data.latitude != null
+        ? "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "")
+        : "Getting your location…";
+    }
+    function getGps() {
+      if (!navigator.geolocation) { gpsText.textContent = "This phone can't share its location."; return; }
+      gpsText.textContent = "Getting your location… (outdoors works best)";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        data.latitude = Number(pos.coords.latitude.toFixed(6)); data.longitude = Number(pos.coords.longitude.toFixed(6));
+        data.gps_accuracy_m = Math.round(pos.coords.accuracy * 10) / 10;
+        showGps();
+      }, function (e) {
+        gpsText.textContent = e.code === 1 ? "Location is blocked. Allow location for this app in the phone's settings, then try again." : "Couldn't get a location yet. Move outdoors and tap Try again.";
+      }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
+    }
+
+    // Photos with consent for each person shown.
+    var photoList = h("div", { class: "stack" });
+    function drawPhotos() {
+      var cards = photos.map(function (p) { return photoCard(p, true); }).concat(newPhotos.map(function (p) { return photoCard(p, false); }));
+      photoList.replaceChildren.apply(photoList, cards);
+    }
+    function photoCard(p, saved) {
+      var img = h("img", { alt: "Photo " + (p.consents && p.consents.length ? "of " + p.consents.map(function (c) { return c.person_name; }).join(", ") : ""), width: "96", height: "72" });
+      img.src = URL.createObjectURL(p.blob);
+      if (saved) {
+        return h("div", { class: "photo" }, [img, h("span", { class: "muted", text: (p.complete ? "Uploaded" : "Waiting to upload") + " · " + (p.consents.length ? p.consents.length + " person(s), consent recorded" : "No people shown") })]);
+      }
+      var people = h("div", { class: "stack" });
+      function drawPeople() {
+        people.replaceChildren.apply(people, p.consents.map(function (c, i) {
+          var guardian = h("div", { class: "stack", hidden: !c.is_minor }, [
+            h("label", { text: "Guardian's name" }),
+            h("input", { value: c.guardian_name || "", oninput: function (e) { c.guardian_name = e.target.value; } }),
+            h("label", { class: "check" }, [h("input", { type: "checkbox", checked: !!c.guardian_consent, onchange: function (e) { c.guardian_consent = e.target.checked; } }), "The guardian gave consent"]),
+          ]);
+          return h("fieldset", { class: "person" }, [
+            h("legend", { text: "Person " + (i + 1) }),
+            h("label", { text: "Name" }),
+            h("input", { value: c.person_name || "", oninput: function (e) { c.person_name = e.target.value; } }),
+            h("label", { class: "check" }, [h("input", { type: "checkbox", checked: !!c.consent_given, onchange: function (e) { c.consent_given = e.target.checked; } }), "Gave consent to be photographed and shown publicly"]),
+            h("label", { class: "check" }, [h("input", { type: "checkbox", checked: !!c.is_minor, onchange: function (e) { c.is_minor = e.target.checked; guardian.hidden = !c.is_minor; } }), "This person is a child (under 18)"]),
+            guardian,
+            h("button", { class: "link", type: "button", text: "Remove person", onclick: function () { p.consents.splice(i, 1); drawPeople(); } }),
+          ]);
+        }));
+      }
+      drawPeople();
+      var addBtn = h("button", { class: "btn ghost small", type: "button", text: "+ Add a person in this photo", hidden: !!p.no_people, onclick: function () { p.consents.push({}); drawPeople(); } });
+      people.hidden = !!p.no_people;
+      return h("div", { class: "photo new" }, [
+        img,
+        h("div", { class: "stack grow" }, [
+          h("label", { class: "check" }, [h("input", { type: "checkbox", checked: !!p.no_people, onchange: function (e) { p.no_people = e.target.checked; addBtn.hidden = p.no_people; people.hidden = p.no_people; } }), "No people can be identified"]),
+          people,
+          addBtn,
+          h("button", { class: "link", type: "button", text: "Remove photo", onclick: function () { newPhotos.splice(newPhotos.indexOf(p), 1); drawPhotos(); } }),
+        ]),
+      ]);
+    }
+    // Photos are shrunk on the phone (max 1600 px, ~200 KB) before saving. Redrawing on a
+    // canvas also strips the camera's hidden data, including the GPS location in the file.
+    async function compress(file) {
+      var bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      var scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.72); });
+    }
+    var fileInput = h("input", { type: "file", accept: "image/*", capture: "environment", class: "sr-only", id: "photo-input", onchange: async function (e) {
+      var files = Array.from(e.target.files || []);
+      for (var i = 0; i < files.length; i++) {
+        try { newPhotos.push({ uuid: uuid(), entry_uuid: entryUuid, blob: await compress(files[i]), consents: [], no_people: false, complete: false }); }
+        catch (ex) { toast("Couldn't read that photo."); }
+      }
+      e.target.value = "";
+      drawPhotos();
+    } });
+
+    var note = h("textarea", { id: "note", rows: "4", maxlength: "2000" }, [data.note || ""]);
+    var date = h("input", { id: "entry_date", type: "date", value: data.entry_date, max: today() });
+
+    async function save(e) {
+      e.preventDefault();
+      err.hidden = true;
+      var problems = [];
+      if (!what.value) problems.push("Choose a project or business.");
+      data.project_id = isBusiness() || !what.value ? null : Number(what.value.slice(1));
+      data.business_id = isBusiness() ? Number(what.value.slice(1)) : null;
+      data.entry_date = date.value;
+      if (!data.entry_date) problems.push("Choose the date.");
+      if (data.latitude == null) problems.push("Wait for the GPS location (or tap Try again).");
+      ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) {
+        var input = metrics.querySelector("#" + k);
+        data[k] = input && input.value !== "" ? Number(input.value) : null;
+        if (data[k] != null && (!(data[k] >= 0))) problems.push(k.replace("_", " ") + " must be zero or more.");
+      });
+      if (data.entry_type === "people_served" && data.people_served == null) problems.push("Enter how many people were served.");
+      if (data.entry_type === "business_metrics" && data.employees == null && data.hours_worked == null && data.monthly_revenue == null) problems.push("Enter at least one business number.");
+      data.note = note.value.trim() || null;
+      if (data.entry_type === "story" && !data.note) problems.push("Write the story in the note.");
+      newPhotos.forEach(function (p, i) {
+        if (p.no_people) { p.consents = []; return; }
+        if (!p.consents.length) problems.push("Photo " + (i + 1) + ": add each person shown, or tick “No people can be identified”.");
+        p.consents.forEach(function (c) {
+          if (!c.person_name || !c.person_name.trim()) problems.push("Photo " + (i + 1) + ": every person needs a name.");
+          else if (!c.consent_given) problems.push("Photo " + (i + 1) + ": " + c.person_name + " must give consent, or remove the photo.");
+          else if (c.is_minor && (!c.guardian_name || !c.guardian_consent)) problems.push("Photo " + (i + 1) + ": " + c.person_name + " is a child, so the guardian's name and consent are needed.");
+        });
+      });
+      if (problems.length) { err.replaceChildren.apply(err, problems.map(function (p) { return h("span", { text: p }); })); err.hidden = false; err.scrollIntoView({ block: "center" }); return; }
+
+      var record = existing ? Object.assign({}, existing) : { client_uuid: entryUuid, base_version: 0, created_at: new Date().toISOString() };
+      record.data = Object.assign({}, data);
+      record.sync_state = record.sync_state === "conflict" ? "conflict" : "pending";
+      record.updated_at = new Date().toISOString();
+      await FieldDB.put("entries", record);
+      for (var i = 0; i < newPhotos.length; i++) {
+        var p = newPhotos[i];
+        await FieldDB.put("photos", { uuid: p.uuid, entry_uuid: entryUuid, blob: p.blob, consents: p.consents.map(function (c) {
+          return { person_name: c.person_name.trim(), consent_given: true, is_minor: !!c.is_minor, guardian_name: c.is_minor ? c.guardian_name.trim() : null, guardian_consent: !!(c.is_minor && c.guardian_consent) };
+        }), complete: false, created_at: new Date().toISOString() });
+      }
+      toast(navigator.onLine ? "Saved. Uploading…" : "Saved on this phone. It will upload when you have a signal.");
+      askBackgroundSync();
+      showHome();
+      if (navigator.onLine) sync(false);
+    }
+
+    screen("form", [
+      h("header", { class: "bar" }, [
+        h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }),
+        h("strong", { text: existing ? "Edit entry" : "New entry" }),
+      ]),
+      h("main", { class: "page" }, [
+        existing && existing.review_status === "approved" ? h("p", { class: "note", text: "This entry is approved. Saving changes sends it back for review." }) : null,
+        h("form", { class: "stack", onsubmit: save, novalidate: true }, [
+          h("h2", { text: "What" }),
+          h("label", { for: "what", text: "Project or business" }), what,
+          typeBox,
+          h("h2", { text: "When and where" }),
+          h("label", { for: "entry_date", text: "Date" }), date,
+          gpsText,
+          h("button", { class: "btn ghost small", type: "button", text: "Try again / update location", onclick: getGps }),
+          h("h2", { text: "Numbers" }), metrics,
+          h("h2", { text: "Photos" }),
+          h("p", { class: "muted", text: "Record consent for every person shown. Children need their guardian's consent." }),
+          photoList,
+          fileInput,
+          h("label", { for: "photo-input", class: "btn ghost", text: "+ Take or add a photo" }),
+          h("h2", { text: "Note" }),
+          h("label", { for: "note", class: "sr-only", text: "Note" }), note,
+          err,
+          h("button", { class: "btn big", type: "submit", text: "Save" }),
+        ]),
+      ]),
+    ]);
+    drawTypes();
+    drawPhotos();
+    if (data.latitude == null) getGps(); else showGps();
+  }
+
+  // ---------- conflict: two versions, staff choose ----------
+  function showConflict(e) {
+    var c = e.conflict || { server: {}, mine: e.data };
+    var fields = [["project_id", "Project"], ["business_id", "Business"], ["entry_type", "Type"], ["entry_date", "Date"],
+      ["people_served", "People served"], ["employees", "Employees"], ["hours_worked", "Hours worked"], ["monthly_revenue", "Monthly revenue"], ["note", "Note"]];
+    function fmt(k, v) {
+      if (v == null || v === "") return "—";
+      if (k === "project_id") return nameFor({ project_id: v });
+      if (k === "business_id") return nameFor({ business_id: v });
+      if (k === "entry_type") return TYPES[v] || v;
+      return String(v);
+    }
+    var differing = fields.filter(function (f) { return String(c.server[f[0]] ?? "") !== String(c.mine[f[0]] ?? ""); });
+    var picks = {};
+    var rows = differing.map(function (f) {
+      picks[f[0]] = "mine";
+      return h("fieldset", { class: "diff" }, [
+        h("legend", { text: f[1] }),
+        h("label", { class: "check" }, [h("input", { type: "radio", name: f[0], checked: true, onchange: function () { picks[f[0]] = "mine"; } }), "Mine: " + fmt(f[0], c.mine[f[0]])]),
+        h("label", { class: "check" }, [h("input", { type: "radio", name: f[0], onchange: function () { picks[f[0]] = "server"; } }), "Saved on the server: " + fmt(f[0], c.server[f[0]])]),
+      ]);
+    });
+    async function resolve(choice) {
+      var token = await FieldDB.get("kv", "token");
+      if (!navigator.onLine) return toast("You need a connection to settle this. Your version is kept until then.");
+      var merged = Object.assign({}, c.server);
+      Object.keys(picks).forEach(function (k) { if (picks[k] === "mine") merged[k] = c.mine[k]; });
+      try {
+        var out = await FieldSync.api("/conflicts/" + e.conflict_id + "/resolve", { method: "POST", json: { choice: choice, data: merged } }, token);
+        e.data = choice === "server" ? Object.assign({}, c.server) : choice === "incoming" ? Object.assign({}, c.mine) : merged;
+        e.sync_state = "synced"; e.base_version = out.version; e.conflict = null; e.conflict_id = null; e.review_status = "pending";
+        await FieldDB.put("entries", e);
+        toast("Saved your choice.");
+        showHome();
+      } catch (ex) { toast(ex.message); }
+    }
+    screen("conflict", [
+      h("header", { class: "bar" }, [h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }), h("strong", { text: "Two versions" })]),
+      h("main", { class: "page" }, [
+        h("p", { text: "Someone changed this entry on the server while your edit was waiting to upload. Nothing has been lost: choose which version to keep for each difference." }),
+        h("div", { class: "stack" }, rows.length ? rows : [h("p", { class: "muted", text: "The two versions are the same." })]),
+        h("button", { class: "btn big", type: "button", text: "Save my choices", onclick: function () { resolve("merged"); } }),
+        h("button", { class: "btn ghost", type: "button", text: "Keep mine for everything", onclick: function () { resolve("incoming"); } }),
+        h("button", { class: "btn ghost", type: "button", text: "Keep the server version", onclick: function () { resolve("server"); } }),
+      ]),
+    ]);
+  }
+
+  // ---------- start ----------
+  (async function start() {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/field/sw.js", { scope: "/field/" }).catch(function () {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); // ask the phone not to clear saved entries
+    var token = await FieldDB.get("kv", "token");
+    state.user = await FieldDB.get("kv", "user");
+    state.catalog = await FieldDB.get("kv", "catalog");
+    if (!token || await FieldDB.get("kv", "auth_error")) return showLogin();
+    showHome();
+    sync(false);
+  })();
+})();

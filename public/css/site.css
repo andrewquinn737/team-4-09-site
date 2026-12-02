@@ -865,3 +865,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .db-check { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .db-pages { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
 .db-delete { position: relative; }
+
+/* ---------- Admin > Field entries ---------- */
+.field-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip-link { display: inline-flex; gap: 6px; align-items: center; padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); font-weight: 700; font-size: .9rem; text-decoration: none; color: var(--ink); }
+.chip-link span { opacity: .65; font-weight: 600; }
+.chip-link.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tag-pending { background: #FDF0DC; color: #8A5300; }
+.tag-approved { background: var(--green-tint); color: var(--green); }
+.tag-rejected { background: var(--coral-tint); color: var(--coral-ink); }
+.conflict-card { border: 2px solid #F2B544; }
+.photo-wait { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--sand); color: var(--muted); font-weight: 700; }
