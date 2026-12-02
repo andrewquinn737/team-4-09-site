@@ -281,7 +281,6 @@ body { background: var(--paper); }
 .lockup-abbr { font-weight: 800; font-size: 1.45rem; letter-spacing: .02em; }
 .lockup-name { display: none; border-left: 2px solid var(--line); padding-left: 10px; font-weight: 700; font-size: .82rem; line-height: 1.2; max-width: 12rem; }
 @media (min-width: 420px) { .lockup-name { display: block; } }
-.lockup-name small { display: block; font-weight: 600; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
 
 .site-header .lockup img { width: auto; height: 52px; }
 .site-header .lockup-abbr { font-size: 1.55rem; white-space: nowrap; }
