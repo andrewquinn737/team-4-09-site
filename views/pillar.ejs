@@ -39,6 +39,7 @@ const designs = {
   },
 };
 const design = Object.hasOwn(designs, pillar.slug) ? designs[pillar.slug] : {};
+const otherPillars = navPillars.filter((p) => p.slug !== pillar.slug);
 function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; }
 %>
 <%- include("partials/head") %>
@@ -48,7 +49,6 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <section class="pillar-hero" aria-labelledby="pillar-hero-title">
   <div class="wrap">
     <div class="pillar-hero-copy">
-      <a href="/our-work">← Our Work</a>
       <% if (design.headline) { %><p class="eyebrow"><%= pillar.name %></p><% } %>
       <h1 id="pillar-hero-title"><%= design.headline || pillar.name %></h1>
       <p class="m0"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
@@ -132,6 +132,24 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </ul>
   </div>
 </section>
+<% } %>
+<% if (otherPillars.length) { %>
+<nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
+  <div class="wrap">
+    <h2 id="pillar-nav-heading">Explore our other pillars</h2>
+    <ul>
+      <% otherPillars.forEach(function (p) { %>
+        <li>
+          <a class="pillar-nav-link pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>">
+            <%- icon(p.icon, 20) %>
+            <%= p.name %>
+            <%- icon("arrow", 16) %>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</nav>
 <% } %>
 <% if (design.cta) { %>
 <section class="pillar-cta" aria-labelledby="pillar-cta-heading">
