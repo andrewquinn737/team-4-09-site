@@ -78,7 +78,9 @@ router.get("/our-work", page(async (req, res) => {
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
-    pool.query("select title, summary, art, photo, published_on from updates order by published_on desc limit 3"),
+    pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
+                from updates u left join pillars p on p.id = u.pillar_id
+                order by u.published_on desc, u.id desc limit 3`),
   ]);
   res.render("work", { title: "Our Work", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
 }));
