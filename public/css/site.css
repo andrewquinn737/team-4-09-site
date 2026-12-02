@@ -1047,7 +1047,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .prow:hover { color: inherit; }
 .prow:focus-visible { outline-color: var(--pillar-accent-ink); }
 .prow .pc-icon, .prow .card-link { color: var(--pillar-accent-ink); }
-.prow .pc-icon { flex-shrink: 0; background: var(--pillar-tint, var(--green-tint)); }
+.prow .pc-icon { flex: none; width: 44px; height: 44px; background: var(--pillar-tint, var(--green-tint)); }
 .prow .card-link { text-decoration: underline; }
 @media (hover: hover) {
   .prow:hover {
@@ -1063,7 +1063,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   overflow: hidden;
   padding: 18px 46px 18px 18px;
   display: flex;
-  gap: 14px;
   align-items: center;
 }
 .prow-body::before,
@@ -1075,11 +1074,12 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   top: 50%;
   right: -18px;
   border: 1px solid var(--pillar-accent);
-  opacity: .18;
+  opacity: .24;
   transform: translate(50%, -50%) rotate(45deg);
 }
 .prow-body::before { width: 68px; height: 68px; outline: 1px solid var(--pillar-accent); outline-offset: 8px; }
 .prow-body::after { width: 48px; height: 48px; }
+.prow-heading { display: flex; align-items: center; gap: 14px; }
 .prow-body h2 { font-size: 1.55rem; margin: 0; }
 .prow-body .subtitle { font-weight: 700; color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
 .prow-body p { margin: 6px 0 0; }
@@ -1449,9 +1449,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
       transform: scale(1.035);
     }
 
-    #main :is(.btn, .card-link, .pillar-nav-link) > .motion-arrow,
+    #main :is(.btn, .card-link, .pillar-nav-link, .work-project-link) > .motion-arrow,
     .home-pillar-explore > span { transition: transform .18s ease-out; }
-    #main :is(.btn, .card-link, .pillar-nav-link):is(:hover, :focus-visible) > .motion-arrow,
+    #main :is(.btn, .card-link, .pillar-nav-link, .work-project-link):is(:hover, :focus-visible) > .motion-arrow,
     #main .prow:is(:hover, :focus-visible) .card-link > .motion-arrow,
     .home-pillars .pcard:is(:hover, :focus-visible) .home-pillar-explore > span {
       transform: translateX(4px);
@@ -1517,9 +1517,60 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading h2 { margin-bottom: 4px; }
 .site-section .section-heading p { margin: 0; }
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
-.site-section .work-approach-heading { margin-bottom: 18px; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 .site-section-tight { padding-top: 0; }
+
+/* ---------- Our Work sections ---------- */
+.site-section.work-approach { padding-block: 24px 32px; }
+.work-approach .work-approach-heading { margin-bottom: 18px; }
+.site-section.work-activity { padding-block: 28px; }
+.work-activity .section-heading { margin-bottom: clamp(30px, 5vw, 54px); }
+.work-activity-grid { display: grid; gap: clamp(28px, 4vw, 44px); }
+.work-activity-grid h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 14px; }
+
+.work-updates, .work-projects { list-style: none; margin: 0; padding: 0; }
+.work-update, .work-projects { background: var(--sand); }
+.work-updates { display: grid; gap: 14px; }
+.work-update {
+  display: grid;
+  grid-template-columns: clamp(76px, 16vw, 144px) minmax(0, 1fr);
+  overflow: hidden;
+  padding: 0;
+}
+.work-update img { width: 100%; height: 100%; object-fit: cover; }
+.work-update-featured { display: block; }
+.work-update-featured img { height: auto; aspect-ratio: 16 / 9; }
+.work-update-copy { align-self: center; padding: 14px clamp(12px, 2vw, 20px); }
+.work-update-copy h4 { margin: 0 0 4px; color: var(--navy); font-size: 1.05rem; line-height: 1.25; }
+.work-update-copy p { margin: 0; font-size: .9rem; }
+.work-update-featured .work-update-copy { padding: clamp(18px, 3vw, 28px); }
+.work-update-featured h4 { font-size: clamp(1.3rem, 3vw, 1.65rem); margin-bottom: 8px; }
+.work-update-featured p { font-size: 1rem; }
+
+.work-projects li + li { border-top: 1px solid var(--line); }
+.work-project-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--navy);
+  text-decoration: none;
+  line-height: 1.35;
+}
+.work-projects li:first-child a { border-radius: var(--radius) var(--radius) 0 0; }
+.work-projects li:last-child a { border-radius: 0 0 var(--radius) var(--radius); }
+.work-projects li:only-child a { border-radius: var(--radius); }
+.work-project-link:is(:hover, :focus-visible) { background: var(--teal-tint); }
+.work-project-link:focus-visible { outline-offset: -3px; }
+.work-project-link .card-icon { width: 36px; height: 36px; background: var(--green-tint); color: var(--green); }
+.work-project-link .muted { display: block; margin-top: 3px; font-size: .9rem; }
+.work-project-link > .motion-arrow { color: var(--lagoon); }
+.work-impact-link { margin-top: 16px; }
+
+@media (min-width: 760px) {
+  .work-activity-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
 
 /* ---------- A color for each main tab (meanings) ----------
    Home       flag blue    the Pacific Ocean (the flag's blue stands for water)
@@ -1647,6 +1698,7 @@ a.stat { text-decoration: none; color: inherit; }
 .impact-card-head h3 { margin: 0; font-size: 1.2rem; }
 .impact-card-head .map-filters { margin: 0; }
 .impact-map { height: 380px; border-radius: 14px; }
+.map.impact-map { background: var(--paper); }
 @media (min-width: 900px) { .impact-map { height: 520px; } }
 .impact-locations { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 .impact-locations summary { cursor: pointer; font-weight: 800; color: var(--navy); }
@@ -1748,6 +1800,13 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 
 /* Results table sits inside the map card, right under the map. */
 .results-wrap { margin: 16px -20px 0; border-top: 1px solid var(--line); }
+.results-controls { margin: 16px 0; text-align: center; }
+.results-controls p { margin: 0 0 8px; }
+.results-controls .is-complete .icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .rtable .r-reveal { animation: r-reveal .25s ease-out; }
+}
+@keyframes r-reveal { from { opacity: .65; } to { opacity: 1; } }
 .impact-card .source-note { margin: 0 -20px -20px; border-radius: 0 0 20px 20px; border-top: 1px solid var(--line); }
 .rtable tbody tr.r-row.is-open td { padding-bottom: 12px; }
 /* Open entry: the row and its details read as one tinted block, with equal space above and below the details box. */
@@ -1813,11 +1872,9 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
    Roomier sections so Home reads one idea at a time (testers found it crowded).
    Scoped with ".home-hero ~" so only the home page changes: the same section
    classes are reused on About and in every page's closing band. */
-.home-hero ~ .page-section.home-pillars { padding: clamp(56px, 8vw, 96px) 0; }
 .home-hero ~ .home-pillars .section-heading { margin-bottom: clamp(28px, 4vw, 44px); }
 .home-hero ~ .home-pillars .section-heading .eyebrow { margin-bottom: 8px; }
 .home-hero ~ .home-pillars .section-heading h2 { margin-bottom: 10px; }
-.home-hero ~ .home-pillars .pillar-cards { gap: clamp(20px, 2.5vw, 28px); }
 
 .home-hero ~ .page-section.home-impact { padding: clamp(44px, 6vw, 72px) 0; }
 .home-hero ~ .home-impact .wrap { column-gap: clamp(28px, 4vw, 48px); row-gap: 16px; }
@@ -1920,3 +1977,36 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 }
 .mail-kpis { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 800px) { .mail-kpis { grid-template-columns: repeat(4, 1fr); } }
+/* ---------- Home pillar cards: tall cards with a big photo ----------
+   White card, large 4:3 photo, big bold title, link pinned to the bottom so all
+   three line up. Each pillar keeps its color on the icon, title and link.
+   Scoped to Home (".home-hero ~"); About reuses .home-pillars and stays as is. */
+.home-hero ~ .page-section.home-pillars { padding: clamp(20px, 2.5vw, 36px) 0 clamp(56px, 8vw, 96px); }  /* the wave already separates it from the hero */
+.home-hero ~ .home-pillars > .wrap { max-width: 1320px; }
+.home-hero ~ .home-pillars .pillar-cards { gap: clamp(20px, 2.2vw, 32px); }
+.home-hero ~ .home-pillars .pcard {
+  background: #fff;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgb(16 42 67 / .06), 0 10px 28px rgb(16 42 67 / .10);
+}
+.home-hero ~ .home-pillars .pcard:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 8px rgb(16 42 67 / .08), 0 18px 40px rgb(16 42 67 / .16);
+}
+.home-hero ~ .home-pillars .home-pillar-photo { height: auto; aspect-ratio: 4 / 3; }
+.home-hero ~ .home-pillars .home-pillar-body {
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(20px, 2.2vw, 30px) clamp(20px, 2.2vw, 30px) clamp(24px, 2.5vw, 32px);
+  min-height: clamp(220px, 20vw, 280px);
+  border-top: 4px solid var(--pillar-accent);
+}
+.home-hero ~ .home-pillars .pc-icon {
+  width: 44px; height: 44px;
+  background: color-mix(in srgb, var(--pillar-accent) 12%, #fff);
+}
+.home-hero ~ .home-pillars .home-pillar-copy { flex: 1; }
+.home-hero ~ .home-pillars .pcard h3 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); font-weight: 800; line-height: 1.2; margin: 0 0 10px; }
+.home-hero ~ .home-pillars .pcard p { font-size: 1.02rem; line-height: 1.55; color: var(--ink); }
+.home-hero ~ .home-pillars .home-pillar-explore { padding-top: 20px; font-size: 1rem; }

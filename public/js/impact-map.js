@@ -3,7 +3,7 @@
 // Filtering happens in the browser, so switching filters costs no extra data on slow connections.
 (function () {
   var el = document.getElementById("map");
-  if (!el || !window.L) return;
+  if (!el) return;
   var points = JSON.parse(el.getAttribute("data-points") || "[]");
 
   // Pin colors per category. They differ in lightness, not just hue, so they
@@ -23,23 +23,25 @@
   });
 
   // Mouse wheel / trackpad zoom on, a bit gentler than Leaflet's default step.
-  var map = L.map(el, { attributionControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
+  var map = window.L && L.map(el, { attributionControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
   // Satellite imagery (Esri World Imagery, free with attribution) plus a transparent
   // layer of island and town names on top, so places are still easy to find.
   var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
-  L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 14, maxNativeZoom: 17,
-    attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
-  }).addTo(map);
-  L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
-    maxZoom: 14, maxNativeZoom: 17, attribution: "Labels &copy; Esri",
-  }).addTo(map);
+  if (map) {
+    L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 14, maxNativeZoom: 17,
+      attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+    }).addTo(map);
+    L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 14, maxNativeZoom: 17, attribution: "Labels &copy; Esri",
+    }).addTo(map);
+  }
 
   // Escape text before it goes into popup HTML (summaries are typed by staff).
   function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
 
   var markers = {};
-  points.forEach(function (p) {
+  if (map) points.forEach(function (p) {
     var m = L.circleMarker([p.lat, p.lng], {
       radius: p.kind === "business" ? 11 : 9,   // businesses slightly larger
       color: "#FFFFFF", weight: 2, fillColor: colorFor(p.cat), fillOpacity: 0.95
@@ -52,18 +54,18 @@
       '<span class="map-popup-cta">See latest results in the table ↓</span></a>'
     );
     m.cat = p.cat;
+    m.on("click", function () { revealResult(resultFor(p.id)); });
     m.addTo(map);
     markers[p.id] = m;
   });
 
   // Zoom to fit every pin.
-  if (points.length) {
+  if (map && points.length) {
     map.fitBounds(points.map(function (p) { return [p.lat, p.lng]; }), { padding: [30, 30], maxZoom: 9 });
   }
 
   var note = document.getElementById("map-note");
   var noteSuffix = note ? note.textContent.replace(/^Showing \d+ locations/, "") : "";
-  var current = "all";
 
   // Headline numbers: the server's totals for "All", otherwise added up from the pins shown.
   var statsGroup = document.querySelector(".impact-stats");
@@ -87,39 +89,65 @@
     stat.textContent = text;
   }
 
-  // Results table: the newest N rows for the chosen filter (plus one row a popup asked for).
+  // Results stay in date order as the visible window grows.
   var table = document.getElementById("results-table");
-  var limit = table ? Number(table.getAttribute("data-limit")) || 10 : 10;
-  var extraRow = null;
+  var pageSize = Number(table.getAttribute("data-limit"));
+  var limit = pageSize;
+  var rows = Array.from(table.querySelectorAll(".r-row"));
+  var matchingRows = rows;
+  var empty = table.querySelector(".r-empty");
+  var controls = document.getElementById("results-controls");
+  var count = document.getElementById("results-count");
+  var more = document.getElementById("results-more");
+  var moreLabel = more.querySelector("span");
   function detailOf(row) { return document.getElementById(row.querySelector(".r-toggle").getAttribute("aria-controls")); }
   function setOpen(row, open) {
     row.querySelector(".r-toggle").setAttribute("aria-expanded", String(open));
     row.classList.toggle("is-open", open);
     detailOf(row).hidden = !open || row.hidden;
   }
-  function updateTable(cat) {
-    if (!table) return;
-    var shown = 0;
-    table.querySelectorAll("tbody tr.r-row").forEach(function (tr) {
-      var match = cat === "all" || tr.getAttribute("data-cat") === cat;
-      var show = match && (shown < limit || tr === extraRow);
-      if (match && shown < limit) shown++;
-      tr.hidden = !show;
-      detailOf(tr).hidden = !show || tr.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true";
+  function updateTable(animate) {
+    var shown = Math.min(limit, matchingRows.length);
+    var visible = new Set(matchingRows.slice(0, shown));
+    rows.forEach(function (row) {
+      var show = visible.has(row);
+      row.classList.toggle("r-reveal", Boolean(animate && show && row.hidden));
+      row.hidden = !show;
+      detailOf(row).hidden = !show || row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true";
     });
-    var empty = table.querySelector(".r-empty");
-    if (empty) empty.hidden = shown > 0 || !!extraRow;
+    empty.hidden = shown > 0;
+    controls.hidden = matchingRows.length <= pageSize;
+    count.textContent = controls.hidden ? "" : "Showing " + fmt(shown) + " of " + fmt(matchingRows.length) + " entries.";
+    var complete = shown === matchingRows.length;
+    moreLabel.textContent = complete ? "Show less" : "Show more projects";
+    more.classList.toggle("is-complete", complete);
+  }
+
+  more.addEventListener("click", function () {
+    var firstNew = matchingRows[limit];
+    limit = firstNew ? limit + pageSize : pageSize;
+    updateTable(true);
+    if (firstNew) firstNew.querySelector(".r-toggle").focus({ preventScroll: true });
+  });
+
+  function resultFor(key) {
+    return matchingRows.find(function (row) { return row.getAttribute("data-key") === key; });
+  }
+
+  function revealResult(row) {
+    if (!row || !row.hidden) return;
+    limit = matchingRows.indexOf(row) + 1;
+    updateTable(true);
   }
 
   // Select an entry (anywhere on its row) to show or hide its details right below it.
-  if (table) table.addEventListener("click", function (e) {
+  table.addEventListener("click", function (e) {
     var row = e.target.closest("tr.r-row");
     if (!row) return;
     setOpen(row, row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true");
   });
 
   function applyFilter(cat) {
-    current = cat;
     var shown = 0;
     Object.keys(markers).forEach(function (id) {
       var m = markers[id];
@@ -135,23 +163,24 @@
     var lc = document.getElementById("map-list-count");
     if (lc) lc.textContent = listShown;
     document.querySelectorAll("select[data-filter]").forEach(function (sel) { sel.value = cat; });
-    if (note) note.textContent = "Showing " + shown + " locations" + noteSuffix;
-    extraRow = null;
+    if (note && map) note.textContent = "Showing " + shown + " locations" + noteSuffix;
+    limit = pageSize;
+    matchingRows = rows.filter(function (row) { return cat === "all" || row.getAttribute("data-cat") === cat; });
     updateStats(cat);
-    updateTable(cat);
+    updateTable();
   }
 
-  updateTable("all");
+  updateTable();
 
   // Clicking a popup jumps to that place's newest row in the table and highlights it.
   el.addEventListener("click", function (e) {
     var link = e.target.closest(".map-popup-link");
-    if (!link || !table) return;
-    var row = table.querySelector('tbody tr[data-key="' + link.getAttribute("data-key") + '"]');
+    if (!link) return;
+    var row = resultFor(link.getAttribute("data-key"));
     if (!row) return; // fall back to the plain #results jump
     e.preventDefault();
-    if (current !== "all" && row.getAttribute("data-cat") !== current) applyFilter("all");
-    extraRow = row; updateTable(current); setOpen(row, true);
+    revealResult(row);
+    setOpen(row, true);
     row.scrollIntoView({ behavior: "smooth", block: "center" });
     row.classList.remove("r-flash"); void row.offsetWidth; row.classList.add("r-flash");
     row.querySelector(".r-toggle").focus({ preventScroll: true });

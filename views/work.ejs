@@ -9,7 +9,7 @@
   heroTheme: "green"
 }) %>
 
-<section class="site-section site-section-sand">
+<section class="site-section site-section-sand work-approach">
   <div class="wrap">
     <div class="section-heading work-approach-heading">
       <span class="eyebrow">OUR APPROACH</span>
@@ -29,9 +29,11 @@
             <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
           </div>
           <div class="prow-body">
-            <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
             <div>
-              <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+              <div class="prow-heading">
+                <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
+                <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+              </div>
               <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
               <p><%= overviewDescriptions[p.slug] || [p.summary, p.goal_statement].filter(Boolean).join(" ") %></p>
               <span class="card-link">Explore <%= p.name.toLowerCase() %> <%- icon("arrow", 18) %></span>
@@ -43,35 +45,48 @@
   </div>
 </section>
 
-<section class="site-section">
+<section class="site-section work-activity" aria-labelledby="work-activity-title">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Around the islands</span>
-      <h2>Projects and updates.</h2>
-      <p class="muted">What our teams are working on right now.</p>
+      <span class="eyebrow">AROUND THE ISLANDS</span>
+      <h2 id="work-activity-title">Change in action.</h2>
+      <p class="muted">See what our teams are accomplishing across the Solomon Islands.</p>
     </div>
-  </div>
-  <div class="wrap two-col">
-    <div class="panel-card">
-      <div class="section-head"><%- icon("list", 22) %><h2>Related Projects</h2></div>
-      <p class="muted">Explore some of our current and ongoing initiatives across communities.</p>
-      <ul class="link-list">
-        <% projects.forEach(function (pr) { %>
-          <li><span class="pin"><%- icon("pin", 18) %></span><a href="/our-work/<%= pr.pillar_slug %>"><%= pr.name %></a><span class="muted">· <%= pr.province %></span></li>
-        <% }) %>
-      </ul>
-    </div>
-    <div class="panel-card">
-      <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
-      <p class="muted">The latest from our projects, our communities and our partners.</p>
-      <ul class="news-list">
-        <% updates.forEach(function (u) { %>
-          <li>
-            <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" width="84" height="64" loading="lazy">
-            <span><strong><%= u.title %></strong><span><%= u.summary %></span></span>
-          </li>
-        <% }) %>
-      </ul>
+    <div class="work-activity-grid">
+      <div>
+        <h3>Latest Updates</h3>
+        <ul class="work-updates">
+          <% updates.forEach(function (u, index) { %>
+            <li class="card work-update<%= index === 0 ? " work-update-featured" : "" %>">
+              <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
+              <div class="work-update-copy">
+                <h4><%= u.title %></h4>
+                <p class="muted"><%= u.summary %></p>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+      <div>
+        <h3>Our Projects</h3>
+        <% if (projects.length) { %>
+          <ul class="card work-projects">
+            <% projects.forEach(function (pr) { %>
+              <li>
+                <a class="work-project-link" href="/our-work/<%= pr.pillar_slug %>">
+                  <span class="card-icon"><%- icon("pin", 18) %></span>
+                  <span>
+                    <strong><%= pr.name %></strong>
+                    <span class="muted"><%= pr.province %></span>
+                  </span>
+                  <%- icon("arrow", 18) %>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <a class="card-link work-impact-link" href="/impact">Explore our impact <%- icon("arrow", 18) %></a>
+      </div>
     </div>
   </div>
 </section>
