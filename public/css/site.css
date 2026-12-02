@@ -251,94 +251,129 @@ body { background: var(--paper); }
 .btn-outline:hover { background: var(--coral); color: #fff; }
 
 /* ---------- Home hero ---------- */
-/* ---------- Home hero ---------- */
 
 .home-hero {
   position: relative;
-  background: var(--sand);
+  isolation: isolate;
   overflow: hidden;
+  background: var(--navy);
+  color: #fff;
 }
 
-/* Community photograph on mobile */
-.home-hero .art {
-  display: block;
+.home-hero-photo {
   width: 100%;
-  height: 260px;
+  height: clamp(220px, 58vw, 380px);
   object-fit: cover;
-  object-position: 25% center;
+  object-position: center 56%;
+  mask-image: linear-gradient(#000 84%, transparent);
 }
 
-/* Hero text and spacing */
 .home-hero .wrap {
   position: relative;
-  padding: 32px 24px 40px;
+  margin-top: -14px;
+  padding: 0 24px 72px;
 }
 
-.home-hero .panel {
-  max-width: 560px;
+.home-hero-copy {
+  max-width: 32rem;
+}
+
+.home-hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  margin-bottom: 12px;
+}
+
+.home-hero .eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 2px;
+  background: var(--sun);
 }
 
 .home-hero h1 {
-  font-size: clamp(2rem, 3vw, 2.8rem);
-  line-height: 1.15;
-  margin-bottom: 20px;
+  color: inherit;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  margin-bottom: 16px;
 }
 
 .home-hero p {
-  font-size: 1rem;
-  line-height: 1.7;
-  margin-bottom: 28px;
+  max-width: 31rem;
+  margin-bottom: 22px;
 }
 
-/* Desktop hero layout */
+.home-hero .btn {
+  border-radius: 999px;
+}
+
+.home-hero-secondary {
+  border: 1.5px solid #fff;
+  background: transparent;
+}
+
+.home-hero-secondary:hover {
+  background: #fff;
+  color: var(--navy);
+}
+
+.home-hero-wave {
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  height: 48px;
+  pointer-events: none;
+}
+
 @media (min-width: 900px) {
-  .home-hero .art {
+  .home-hero {
+    display: grid;
+    align-items: center;
+    min-height: 448px;
+    background: linear-gradient(90deg, rgba(10, 32, 54, .93), #0a2036 48%),
+      url("/img/hero-community.png") center 54% / cover no-repeat var(--navy);
+  }
+
+  /* Frame the faces on the right as the full-width backdrop fades into navy. */
+  .home-hero-photo {
     position: absolute;
-    right: 0;
-    top: 0;
-    width: 60%;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    width: clamp(490px, 61%, 740px);
     height: 100%;
-    mask-image: linear-gradient(to right, transparent, black 15%);
+    object-position: center 54%;
+    mask-image: linear-gradient(90deg, transparent, #000 28%);
   }
 
-  /* Center the text within the left side of the banner */
   .home-hero .wrap {
-    width: 40%;
-    max-width: none;
-    margin: 0;
-    padding: 80px 30px;
-    box-sizing: border-box;
+    margin-top: 0;
+    padding: 40px 24px 80px;
   }
 
-  .home-hero .panel {
-    width: 100%;
-    max-width: 460px;
-    margin: 0 auto;
+  .home-hero-copy {
+    max-width: min(48%, 32rem);
+  }
+
+  .home-hero-wave {
+    height: 65px;
   }
 }
 
-/* Decorative pattern on larger screens */
-@media (min-width: 1101px) {
+@media (min-width: 1100px) {
   .home-hero::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 135px;
-    background: var(--lagoon)
-      url("/img/triangle-pattern.svg?v=2") repeat;
-    background-size: 36px 36px;
-    opacity: 0.16;
+    inset: 0 auto 0 0;
+    width: 115px;
+    background: url("/img/home-hero-diamonds.svg") left center / 115px auto repeat-y;
+    opacity: .26;
     pointer-events: none;
-    mask-image: linear-gradient(to right, black 30%, transparent);
   }
 
-  /* Balance the space between the pattern and photo fade */
   .home-hero .wrap {
-    width: 44%;
-    padding-left: 135px;
-    padding-right: 30px;
+    padding-left: max(132px, 9vw - (100vw - 1120px) / 2);
   }
 }
 
@@ -360,6 +395,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* ---------- Homepage pillar section ---------- */
 
 .home-pillars {
+  background: var(--sand);
   padding: 64px 0;
 }
 
