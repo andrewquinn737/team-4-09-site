@@ -36,7 +36,15 @@
 <section class="site-section"><div class="wrap">
   <h2 class="underline-coral">More stories</h2>
   <ul class="give-latest mt12">
-    <% more.forEach(function (r) { %><li><a href="/stories/<%= r.slug %>"><strong><%= r.title %></strong><span class="muted"><%= r.summary %></span></a></li><% }) %>
+    <% more.forEach(function (r, index) { %>
+      <li>
+        <a class="news-card<%= r.pillar_slug ? " pillar-" + r.pillar_slug : "" %>" href="<%= r.storyUrl %>" aria-labelledby="related-story-<%= index %>">
+          <strong id="related-story-<%= index %>"><%= r.title %></strong>
+          <span class="muted"><%= r.summary %></span>
+          <span class="news-card-label">Read story →</span>
+        </a>
+      </li>
+    <% }) %>
   </ul>
 </div></section>
 <% } %>
