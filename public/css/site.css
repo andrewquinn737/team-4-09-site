@@ -687,31 +687,43 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* Shared card framing lets the grid stretch both cards to the same height. */
 .home-update-card {
   display: grid;
-  align-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
 
 .home-update-copy {
+  display: grid;
+  grid-template-rows: auto 1fr;
   padding: clamp(12px, 2vw, 22px);
 }
 
 .home-update-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
   margin-bottom: 4px;
 }
 
 .home-update-copy h2 {
   margin-bottom: 6px;
   font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.home-update-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .home-update-copy p {
-  margin-bottom: 8px;
+  margin-bottom: 14px;
   line-height: 1.45;
 }
 
 .home-update-card .card-link {
+  margin-top: auto;
   text-decoration: none;
 }
 
@@ -755,8 +767,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .home-accountability-eyebrow {
-  display: flex;
-  align-items: center;
   gap: 6px;
 }
 
@@ -772,6 +782,19 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 @media (min-width: 761px) {
   .home-updates-grid {
     grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    grid-auto-rows: auto;
+  }
+
+  /* Share the title row so descriptions align when a title wraps. */
+  .home-update-card {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .home-update-copy {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
   }
 }
 
