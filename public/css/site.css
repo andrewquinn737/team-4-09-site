@@ -852,8 +852,11 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   }
 }
 
-/* ---------- Homepage Get Involved ---------- */
-.home-involved {
+/* ---------- Get Involved and Job Creation partnership ---------- */
+.home-involved { --pattern-overhang: var(--footer-wave-height); }
+.job-partner { --pattern-overhang: 0px; }
+
+:is(.home-involved, .job-partner) {
   position: relative;
   padding: 28px 0;
   background: var(--green-tint);
@@ -871,24 +874,24 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     background: transparent;
   }
 
-  .home-involved::before,
-  .home-involved::after {
+  :is(.home-involved, .job-partner)::before,
+  :is(.home-involved, .job-partner)::after {
     content: "";
     position: absolute;
-    inset-block: 0 calc(-1 * var(--footer-wave-height));
+    inset-block: 0 calc(-1 * var(--pattern-overhang));
     width: min(220px, calc((100% - 820px) / 2));
     background: linear-gradient(to right, var(--green), transparent);
     mask: url("/img/home-hero-diamonds.svg?v=2") -14px center / clamp(130px, 16vw, 220px) auto repeat-y;
     /* Keep the repeat centered on the section as the mask extends under the waves. */
-    mask-position: -14px calc(50% - var(--footer-wave-height) / 2);
+    mask-position: -14px calc(50% - var(--pattern-overhang) / 2);
     opacity: .16;
     pointer-events: none;
   }
 
-  .home-involved::before { left: 0; }
-  .home-involved::after { right: 0; transform: scaleX(-1); }
+  :is(.home-involved, .job-partner)::before { left: 0; }
+  :is(.home-involved, .job-partner)::after { right: 0; transform: scaleX(-1); }
 
-  .home-involved > .wrap { position: relative; }
+  :is(.home-involved, .job-partner) > .wrap { position: relative; }
 }
 
 .home-involved-intro {
@@ -998,6 +1001,119 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* Section spacing on the redesigned pages */
 .page-section { padding: 22px 0; }
 .update-card, .update-card:hover { text-decoration: none; color: inherit; }
+
+/* ---------- Job Creation pillar ---------- */
+.job-hero {
+  --job-pattern-width: clamp(28px, 6vw, 72px);
+  position: relative;
+  isolation: isolate;
+  background: var(--green);
+  color: #fff;
+}
+
+.job-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--job-pattern-width);
+  background: #fff;
+  mask: url("/img/home-hero-diamonds.svg?v=2") left center / 100% auto repeat-y;
+  opacity: .22;
+  pointer-events: none;
+}
+
+.job-hero .wrap {
+  padding-block: 32px;
+  padding-inline-start: max(16px, calc(var(--job-pattern-width) + 14px - (100% - min(100%, 1120px)) / 2));
+}
+
+.job-hero .eyebrow {
+  display: block;
+  margin: 12px 0 6px;
+  color: #fff;
+}
+
+.job-hero h1 {
+  font-size: clamp(1.9rem, 4vw, 3.1rem);
+  max-width: 22ch;
+  color: #fff;
+}
+
+.job-hero-photo {
+  position: relative;
+  z-index: -1;
+  height: clamp(140px, 36vw, 208px);
+}
+
+.job-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+.job-hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--green), transparent 62%);
+}
+
+@media (min-width: 760px) {
+  .job-hero-copy { width: 53%; }
+  .job-hero-photo { position: absolute; inset: 0 0 0 52%; height: auto; }
+  .job-hero-photo::after { background: linear-gradient(to right, var(--green), transparent 36%); }
+}
+
+.job-creation .section { padding-block: 32px; }
+.job-approach, .job-projects { background: var(--sand); }
+
+.job-steps {
+  display: grid;
+  gap: 18px;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+
+.job-steps li { border-top: 1px solid var(--green); padding-top: 10px; }
+.job-steps li > span { display: block; color: var(--green); font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 8px; }
+.job-steps p, .job-goals ul, .job-results p:last-child { margin-bottom: 0; }
+.job-goals ul { padding-inline-start: 22px; }
+.job-goals li::marker { color: var(--green); }
+
+@media (min-width: 640px) {
+  .job-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+}
+
+.job-outcomes { background: var(--paper); }
+.job-outcomes .two-col { gap: 20px; }
+.job-goals, .job-results { min-width: 0; }
+.job-results { background: var(--green-tint); padding: 16px 20px; }
+.job-results .source-note { background: transparent; padding: 0; }
+
+@media (min-width: 860px) {
+  .job-goals { padding: 16px 12px 16px 0; }
+}
+
+.job-projects-heading { display: flex; align-items: center; gap: 10px; }
+.job-projects-heading::before {
+  content: "";
+  width: 24px;
+  height: 30px;
+  background: var(--green);
+  mask: url("/img/home-hero-diamonds.svg?v=2") center / 100% auto no-repeat;
+  opacity: .65;
+}
+
+.job-projects .grid { grid-auto-rows: 1fr; }
+.job-projects .card { padding: 14px 16px; border-radius: 6px; box-shadow: none; }
+.job-projects .tag:not(.tag-planned, .tag-completed) { color: var(--green); background: var(--green-tint); }
+.job-business-link { display: inline-block; margin-top: 16px; color: var(--green); font-weight: 800; }
+
+.job-field .gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.job-field .gallery figure { border-radius: 6px; box-shadow: none; }
+.job-field .gallery img { aspect-ratio: 16 / 9; }
+
+/* Keep updates close to the gallery when both are available. */
+.job-field + .job-updates { padding-top: 0; }
+.job-updates .news-list { gap: 10px; }
+.job-updates .news-list img { border-radius: 4px; }
+.job-partner h2 { margin-bottom: 12px; }
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
 .gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
