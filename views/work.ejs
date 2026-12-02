@@ -82,25 +82,30 @@
       <h2 id="work-project-title">Working across the islands.</h2>
       <p class="muted">Explore our community initiatives.</p>
     </div>
-    <% if (projects.length) { %>
-      <ul class="work-projects">
-        <% projects.forEach(function (pr) { %>
-          <li>
-            <a class="card work-project-link" href="/our-work/<%= pr.pillar_slug %>">
-              <span class="card-icon"><%- icon("pin", 18) %></span>
-              <span>
-                <strong><%= pr.name %></strong>
-                <span class="muted"><%= pr.province %></span>
-              </span>
-              <%- icon("arrow", 18) %>
-            </a>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-    <div class="work-impact-action">
-      <a class="btn" href="/impact">Explore our impact</a>
-    </div>
+    <ul class="work-projects">
+      <% projects.forEach(function (pr) { %>
+        <li>
+          <a class="card work-project-link" href="/our-work/<%= pr.pillar_slug %>">
+            <span class="card-icon"><%- icon("pin", 18) %></span>
+            <span>
+              <strong><%= pr.name %></strong>
+              <span class="work-project-detail muted"><%= pr.province %></span>
+            </span>
+            <%- icon("arrow", 18) %>
+          </a>
+        </li>
+      <% }) %>
+      <li>
+        <a class="card work-project-link work-impact-link" href="/impact">
+          <span class="card-icon"><%- icon("map", 18) %></span>
+          <span>
+            <strong>Explore our impact</strong>
+            <span class="work-project-detail">Discover where we're making a difference.</span>
+          </span>
+          <%- icon("arrow", 18) %>
+        </a>
+      </li>
+    </ul>
   </div>
 </section>
 <%- include("partials/page-cta") %>
