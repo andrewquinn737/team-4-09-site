@@ -1,11 +1,19 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <span class="eyebrow">Our businesses</span>
-  <h1>Community businesses that pay their own way</h1>
-  <p class="lead">Each SRCA business creates local jobs and works toward covering its own costs, so the good it does lasts.</p>
-</div></section>
-<section class="section"><div class="wrap grid grid-3">
+<%- include("partials/page-hero", {
+  heroEyebrow: "Our Businesses",
+  heroTitle: "Community businesses that pay their own way.",
+  heroLead: "Each SRCA business creates local jobs and works toward covering its own costs, so the good it does lasts.",
+  heroPhoto: "banner-job-creation.jpg",
+  heroTheme: "coral"
+}) %>
+<section class="site-section site-section-sand"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Business profiles</span>
+    <h2>Local jobs, close to home.</h2>
+    <p class="muted">Progress shows how much of each business's costs its own income now covers.</p>
+  </div>
+</div><div class="wrap grid grid-3">
   <% businesses.forEach(function (b) { %>
     <article class="card">
       <span class="card-icon"><%- icon("briefcase", 24) %></span>
@@ -21,4 +29,11 @@
     </article>
   <% }) %>
 </div></section>
-<%- include("partials/footer") %>
+<%- include("partials/page-cta", {
+  ctaEyebrow: "Partner with us",
+  ctaTitle: "Help a business grow.",
+  ctaText: "Businesses and mentors can share funding, equipment or expertise.",
+  ctaLabel: "Partner with us",
+  ctaHref: "/contact?type=business"
+}) %>
+<%- include("partials/footer", { greenWaves: true }) %>

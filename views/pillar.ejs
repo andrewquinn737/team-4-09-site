@@ -1,28 +1,92 @@
-<% function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; } %>
+<%# Editorial copy and CTA destinations vary by pillar. Field content comes from the route. %>
+<%
+const isJobCreation = pillar.slug === "job-creation";
+const designs = {
+  "job-creation": {
+    headline: "Creating opportunities. Building independence.",
+    approach: "Our Approach",
+    steps: [
+      ["Create jobs", "Support local businesses and community projects that employ people close to home."],
+      ["Develop skills", "Build practical skills through hands-on work and small business training."],
+      ["Build independence", "Help people earn a steady income and build businesses that can sustain local jobs."],
+    ],
+    goal: "Our Goals",
+    cta: "Help create lasting opportunities.",
+    ctaLabel: "Partner with us",
+    ctaHref: "/contact?type=business",
+  },
+  education: {
+    headline: "Opening doors. Building brighter futures.",
+    approach: "Creating pathways to opportunity.",
+    steps: [
+      ["Expand access", "Help children and youth stay in school through tuition support."],
+      ["Provide resources", "Supply uniforms, books, and school essentials to families in need."],
+      ["Support learning", "Mentor students and help them pursue further education and vocational training."],
+    ],
+    goal: "Every child deserves a chance to learn.",
+    cta: "Help build a brighter future.",
+  },
+  "basic-needs": {
+    headline: "Meeting essential needs. Restoring dignity.",
+    approach: "Building healthier communities.",
+    steps: [
+      ["Safe homes", "Repair and reinforce homes so families have a safe place to live."],
+      ["Clean water", "Improve access to safe drinking water through water tanks."],
+      ["Better sanitation", "Provide washing sinks and promote hygiene to help prevent disease."],
+    ],
+    goal: "A foundation for a better life.",
+    cta: "Help meet essential needs.",
+  },
+};
+const design = Object.hasOwn(designs, pillar.slug) ? designs[pillar.slug] : {};
+const otherPillars = navPillars.filter((p) => p.slug !== pillar.slug && Object.hasOwn(designs, p.slug));
+function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; }
+%>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 
-<section class="banner">
-  <img src="/img/art-<%= pillar.slug %>.svg" alt="" width="400" height="260">
-  <div class="banner-shade" aria-hidden="true"></div>
+<div class="pillar-page pillar-<%= pillar.slug %>">
+<section class="pillar-hero" aria-labelledby="pillar-hero-title">
   <div class="wrap">
-    <a href="/our-work" class="on-dark">← Our Work</a>
-    <h1 class="mt8"><%= pillar.name %></h1>
-    <p><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+    <div class="pillar-hero-copy">
+      <% if (design.headline) { %><p class="eyebrow"><%= pillar.name %></p><% } %>
+      <h1 id="pillar-hero-title"><%= design.headline || pillar.name %></h1>
+      <p class="m0"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+    </div>
+  </div>
+  <div class="pillar-hero-photo">
+    <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
   </div>
 </section>
 
-<section class="page-section">
+<% if (design.steps) { %>
+<section class="section pillar-approach" aria-labelledby="pillar-approach-heading">
+  <div class="wrap">
+    <h2 id="pillar-approach-heading"><%= design.approach %></h2>
+    <ol class="pillar-steps" role="list">
+      <% design.steps.forEach(function ([heading, description], index) { %>
+        <li>
+          <span aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>
+          <h3><%= heading %></h3>
+          <p><%= description %></p>
+        </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+<% } %>
+
+<section class="section pillar-outcomes">
   <div class="wrap two-col">
-    <div class="prow-goal theme-<%= pillar.theme %> m0">
-      <strong>Our goal:</strong>
+    <div class="pillar-goals">
+      <h2><%= design.goal || "Our Goals" %></h2>
       <p><%= pillar.goal_statement %></p>
       <ul>
         <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
       </ul>
     </div>
-    <div class="panel-card">
-      <div class="section-head"><%- icon("chart", 22) %><h2>Results</h2></div>
+    <div class="pillar-results">
+      <h2>Results</h2>
       <% if (results.length) { %>
         <ul class="link-list">
           <% results.forEach(function (r) { %>
@@ -37,33 +101,64 @@
   </div>
 </section>
 
-<section class="page-section">
+<section class="section pillar-projects">
   <div class="wrap">
-    <h2 class="underline-coral">Projects</h2>
+    <h2 class="pillar-projects-heading">Projects</h2>
     <div class="grid grid-2 mt16">
       <% projects.forEach(function (p) { %>
         <div class="card">
           <span class="tag tag-<%= p.status %>"><%= p.status %></span>
           <h3><%= p.name %></h3>
-          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= new Date(p.started_on).getFullYear() %></span><% } %></div>
+          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= isJobCreation ? day(p.started_on) : new Date(p.started_on).getFullYear() %></span><% } %></div>
           <p class="muted"><%= p.summary %></p>
         </div>
       <% }) %>
       <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
     </div>
+    <% if (isJobCreation) { %><a class="pillar-business-link" href="/our-businesses">Explore our business profiles</a><% } %>
   </div>
 </section>
 
+<%- include("partials/pillar-gallery") %>
+
 <% if (updates.length) { %>
-<section class="page-section">
-  <div class="wrap panel-card">
-    <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
+<section class="section pillar-updates">
+  <div class="wrap">
+    <h2>Recent Updates</h2>
     <ul class="news-list">
       <% updates.forEach(function (u) { %>
-        <li><img src="/img/art-<%= u.art %>.svg" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
+        <li><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
       <% }) %>
     </ul>
   </div>
 </section>
 <% } %>
-<%- include("partials/footer") %>
+<% if (design.cta) { %>
+<% if (otherPillars.length) { %>
+<nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
+  <div class="wrap">
+    <h2 id="pillar-nav-heading">Explore our other pillars</h2>
+    <ul role="list">
+      <% otherPillars.forEach(function (p) { %>
+        <li>
+          <a class="pillar-nav-link pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>">
+            <%- icon(p.icon, 20) %>
+            <%= p.name %>
+            <%- icon("arrow", 16) %>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</nav>
+<% } %>
+<section class="pillar-cta" aria-labelledby="pillar-cta-heading">
+  <div class="wrap">
+    <h2 id="pillar-cta-heading"><%= design.cta %></h2>
+    <a class="btn pillar-cta-button" href="<%= design.ctaHref || '/get-involved' %>"><%= design.ctaLabel || "Get involved" %> <%- icon("arrow", 18) %></a>
+  </div>
+</section>
+<%- include("partials/footer-waves") %>
+<% } %>
+</div>
+<%- include("partials/footer", { hideFooterWaves: Boolean(design.cta) }) %>

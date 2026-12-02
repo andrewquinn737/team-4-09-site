@@ -6,54 +6,176 @@
 <%- include("partials/header") %>
 
 <section class="home-hero">
-  <img class="art" src="/img/art-islands.svg" alt="" width="800" height="450">
+  <%# Compressed JPGs of the original PNG (3.4 MB): phones get the 800px one (111 KB),
+      desktops the full one (307 KB), keeping Home under the brief's 1 MB first load. %>
+  <img class="home-hero-photo" src="/img/hero-community.jpg?v=<%= v %>"
+       srcset="/img/hero-community-800.jpg?v=<%= v %> 800w, /img/hero-community.jpg?v=<%= v %> 1388w"
+       sizes="(min-width: 900px) 60vw, 100vw"
+       alt="" width="1388" height="1246" fetchpriority="high">
   <div class="wrap">
-    <div class="panel">
-      <h1><%= text.tagline %></h1>
-      <p><%= text.mission %></p>
+    <div class="home-hero-copy">
+      <span class="eyebrow">Solomon Rise &amp; Care</span>
+      <h1>Creating lasting change.</h1>
+      <p>We partner with local communities to expand education, meet basic needs, and create sustainable jobs.</p>
       <div class="btn-row">
-        <a class="btn" href="/our-work">Explore our work <%- icon("arrow", 18) %></a>
-        <a class="btn btn-outline" href="/get-involved">Partner with us <%- icon("arrow", 18) %></a>
+        <a class="btn btn-sun" href="/our-work">Our work <span aria-hidden="true">→</span></a>
+        <a class="btn home-hero-secondary" href="/get-involved">Get involved</a>
       </div>
     </div>
   </div>
+  <img class="home-hero-wave" src="/img/home-hero-wave.svg?v=<%= v %>" alt="" aria-hidden="true">
 </section>
 
-<section class="page-section">
+<!-- Three pillars of SR&C -->
+<section class="page-section home-pillars">
   <div class="wrap">
-    <h2 class="sr-only">Our pillars</h2>
-    <%- include("partials/pillar-cards", { pillars: pillars }) %>
-  </div>
-</section>
+    <div class="section-heading">
+      <span class="eyebrow">Our Work</span>
+      <h2>Three pillars. One purpose.</h2>
+      <p class="muted">
+        Building stronger, more self-sustaining communities.
+      </p>
+    </div>
 
-<section class="page-section">
-  <div class="wrap">
-    <div class="impact-strip">
-      <div>
-        <h2 class="underline-coral">Our Impact</h2>
-        <p class="muted">A growing difference in communities across the Solomon Islands.</p>
-        <a class="card-link" href="/impact">See all results <%- icon("arrow", 18) %></a>
-      </div>
-      <div>
-        <div class="istats">
-          <div class="istat"><%- icon("gear", 30) %><strong><%= n(stats.projects) %></strong><span>Projects</span></div>
-          <div class="istat"><%- icon("people", 30) %><strong><%= n(stats.people_served) %></strong><span>People served</span></div>
-          <div class="istat"><%- icon("bag", 30) %><strong><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
-        </div>
-        <% if (stats.as_of) { %><p class="as-of">From approved field reports, as of <%= day(stats.as_of) %>.</p><% } %>
-      </div>
-      <% if (update) { %>
-        <a class="update-card" href="/our-work">
-          <img src="/img/art-<%= update.art %>.svg" alt="" width="110" height="84" loading="lazy">
-          <span>
-            <small>Recent update</small>
-            <strong><%= update.title %></strong>
-            <p><%= update.summary %></p>
-            <span class="card-link">Read the update <%- icon("arrow", 16) %></span>
-          </span>
+    <%# Match the existing homepage photos by slug so editorial ordering stays dynamic. %>
+    <% const pillarPhotos = new Map([
+      ["education", "pillar-education.jpg"],
+      ["basic-needs", "pillar-basic-needs.jpg"],
+      ["job-creation", "pillar-job-creation.jpg"]
+    ]); %>
+    <div class="pillar-cards">
+      <% pillars.forEach(function (p) { %>
+        <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
+          <% if (pillarPhotos.has(p.slug)) { %>
+            <div class="home-pillar-frame">
+              <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
+                   alt="" width="800" height="600" loading="lazy">
+            </div>
+          <% } %>
+          <div class="home-pillar-body">
+            <span class="pc-icon" aria-hidden="true"><%- icon(p.icon, 26) %></span>
+            <div class="home-pillar-copy">
+              <h3><%= p.name %></h3>
+              <p><%= p.summary %></p>
+              <span class="home-pillar-explore">Explore <%= p.name %> <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
         </a>
-      <% } %>
+      <% }) %>
     </div>
   </div>
 </section>
-<%- include("partials/footer") %>
+
+<!-- Impact statistics from approved field reports -->
+<section class="page-section home-impact">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Our Impact</span>
+      <h2>Making a difference, together.</h2>
+      <p class="muted">
+        Creating lasting change across the Solomon Islands.
+      </p>
+    </div>
+
+    <div class="istats">
+      <div class="istat">
+        <%- icon("gear", 36) %>
+        <strong data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
+        <span>Projects</span>
+      </div>
+
+      <div class="istat">
+        <%- icon("people", 36) %>
+        <strong data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
+        <span>People served</span>
+      </div>
+
+      <div class="istat">
+        <%- icon("bag", 36) %>
+        <strong data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
+        <span>Local jobs</span>
+      </div>
+    </div>
+
+    <% if (stats.as_of) { %>
+      <p class="as-of">
+        From approved field reports, as of <%= day(stats.as_of) %>.
+      </p>
+    <% } %>
+
+    <a class="btn" href="/impact">
+      Explore our impact <%- icon("arrow", 18) %>
+    </a>
+  </div>
+</section>
+
+<!-- Keep Accountability visible even when there is no published update. -->
+<section class="page-section home-updates">
+  <div class="wrap home-updates-grid">
+    <% if (update) { %>
+      <article class="home-update-card home-news">
+        <img
+          src="/img/photos/update-water-tank.jpg?v=<%= v %>"
+          alt="Water tank installed in a local community"
+          loading="lazy"
+        >
+
+        <div class="home-update-copy">
+          <header>
+            <span class="eyebrow">Latest News</span>
+            <h2><%= update.title %></h2>
+          </header>
+          <div class="home-update-details">
+            <p><%= update.summary %></p>
+            <a class="card-link" href="/our-work">
+              Read the update <%- icon("arrow", 18) %>
+            </a>
+          </div>
+        </div>
+      </article>
+    <% } %>
+
+    <article class="home-update-card home-accountability">
+      <div class="home-update-copy">
+        <header>
+          <span class="eyebrow home-accountability-eyebrow">
+            <svg width="22" height="22" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            Accountability
+          </span>
+          <h2>Built on trust.</h2>
+        </header>
+        <div class="home-update-details">
+          <p>We believe in responsible stewardship, transparency, and measurable results.</p>
+          <a class="card-link" href="/accountability">
+            Explore our accountability <%- icon("arrow", 18) %>
+          </a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="home-involved" aria-labelledby="home-involved-heading">
+  <div class="wrap">
+    <header class="home-involved-intro">
+      <span class="home-involved-icon"><%- icon("heart-handshake", 32) %></span>
+      <span class="eyebrow">GET INVOLVED</span>
+      <h2 id="home-involved-heading">Be part of something meaningful.</h2>
+      <p>Together, we can build stronger, more self-sustaining communities.</p>
+    </header>
+
+    <a class="btn home-involved-cta" href="/get-involved">
+      Explore ways to get involved <%- icon("arrow", 18) %>
+    </a>
+  </div>
+</section>
+
+<%- include("partials/footer", {
+  greenWaves: true,
+  extraScripts: '<script src="/js/home-motion.js?v=' + v + '" defer></script>'
+}) %>

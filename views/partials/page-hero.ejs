@@ -1,0 +1,44 @@
+<%#
+  Shared page hero in the same style as Home and the pillar pages: a colored band
+  with the diamond pattern on the left and a photo that fades in from the right.
+  Options (all optional except heroTitle):
+    heroEyebrow  small label above the title
+    heroTitle    the page's h1
+    heroLead     one or two sentences under the title
+    heroPhoto    file name in /img/photos (no photo = text-only hero)
+    heroTheme    color for the page's main tab (meanings in site.css):
+                 "blue" (default), "green", "sun", "coral", "navy" or "sand"
+    heroWave     false to hide Home's wave at the bottom (default: shown when there's a photo)
+    heroBack     { href, label } link shown above the eyebrow
+    heroBadge    short text shown in a badge under the lead (e.g. "Data as of ...")
+    heroButtons  [{ href, label, sun }]  sun: true = the yellow Home-style button
+%>
+<%
+  var hTheme = typeof heroTheme !== "undefined" && heroTheme ? heroTheme : "blue";
+  var hPhoto = typeof heroPhoto !== "undefined" && heroPhoto ? heroPhoto : null;
+  var hWave = typeof heroWave !== "undefined" ? heroWave : Boolean(hPhoto);
+%>
+<section class="pillar-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " site-hero-nophoto" %><%= hWave ? " site-hero-waved" : "" %>" aria-labelledby="page-hero-title">
+  <div class="wrap">
+    <div class="pillar-hero-copy">
+      <% if (typeof heroBack !== "undefined" && heroBack) { %><a href="<%= heroBack.href %>">← <%= heroBack.label %></a><% } %>
+      <% if (typeof heroEyebrow !== "undefined" && heroEyebrow) { %><p class="eyebrow"><%= heroEyebrow %></p><% } %>
+      <h1 id="page-hero-title"><%= heroTitle %></h1>
+      <% if (typeof heroLead !== "undefined" && heroLead) { %><p class="lead"><%= heroLead %></p><% } %>
+      <% if (typeof heroBadge !== "undefined" && heroBadge) { %><p class="site-hero-badge"><%- icon("calendar", 18) %><%= heroBadge %></p><% } %>
+      <% if (typeof heroButtons !== "undefined" && heroButtons && heroButtons.length) { %>
+        <div class="btn-row">
+          <% heroButtons.forEach(function (b) { %>
+            <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <span aria-hidden="true">→</span></a>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  <% if (hPhoto) { %>
+    <div class="pillar-hero-photo<%= /^banner-/.test(hPhoto) ? " is-wide" : "" %>">
+      <img src="/img/photos/<%= hPhoto %>?v=<%= v %>" alt="" width="1600" height="600" fetchpriority="high">
+    </div>
+  <% } %>
+  <% if (hWave) { %><img class="home-hero-wave" src="/img/home-hero-wave.svg?v=<%= v %>" alt="" aria-hidden="true"><% } %>
+</section>

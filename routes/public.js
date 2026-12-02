@@ -2,6 +2,8 @@
 // Every page reads its content from the database, so staff can change it without a developer.
 const express = require("express");
 const { pool } = require("../db");
+const { csrf, sessionSecret } = require("../lib/auth");
+const inq = require("../lib/inquiries");
 
 const router = express.Router();
 
@@ -21,7 +23,7 @@ let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
     const [pillars, text] = await Promise.all([
-      pool.query("select slug, name from pillars order by sort_order"),
+      pool.query("select slug, name, icon from pillars order by sort_order"),
       siteText(),
     ]);
     chrome = { at: Date.now(), pillars: pillars.rows, text };
@@ -33,9 +35,9 @@ router.use(page(async (req, res, next) => {
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "donor", title: "Donors", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
-  { type: "university", title: "Universities", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
-  { type: "business", title: "Businesses", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
+  { type: "donor", title: "Donors", cta: "Start as a donor", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
+  { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
+  { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
 ];
 
 // Headline numbers for Home, from approved field entries (projects with results,
@@ -60,12 +62,13 @@ router.get("/", page(async (req, res) => {
 }));
 
 router.get("/about", page(async (req, res) => {
-  const [text, people, partners] = await Promise.all([
+  const [text, people, partners, photos] = await Promise.all([
     siteText(),
     pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
     pool.query("select name, kind, website, since_year from partners order by name"),
+    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' order by sort_order"),
   ]);
-  res.render("about", { title: "About", text, people: people.rows, partners: partners.rows });
+  res.render("about", { title: "About", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
 router.get("/our-work", page(async (req, res) => {
@@ -75,7 +78,7 @@ router.get("/our-work", page(async (req, res) => {
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 3"),
+    pool.query("select title, summary, art, photo, published_on from updates order by published_on desc limit 3"),
   ]);
   res.render("work", { title: "Our Work", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
 }));
@@ -84,12 +87,14 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, updates] = await Promise.all([
+  const [projects, results, updates, photos] = await Promise.all([
     pool.query("select name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
     recentResults(5, pillar.id),
-    pool.query("select title, summary, art, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
+    pool.query("select title, summary, art, photo, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
+    // Only published photos; a withdrawn photo disappears from the site immediately.
+    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows });
+  res.render("pillar", { title: pillar.name, pillar, projects: projects.rows, results, updates: updates.rows, photos: photos.rows });
 }));
 
 // Map data for the Impact page (written by Kevin for the original Impact Map page).
@@ -143,27 +148,52 @@ async function mapData() {
 }
 
 // Latest approved results for the "Recent Project Results" table.
+// Projects and SRCA businesses both appear; businesses have no pillar. Each row includes
+// the first finished photo (if any), served by /impact/photo/:uuid.
 async function recentResults(limit = 6, pillarId = null) {
   const { rows } = await pool.query(`
-    select pr.name as project, pr.province, fe.note, fe.people_served, fe.entry_date, p.slug as pillar_slug
+    select fe.id, fe.project_id, fe.business_id,
+           coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
+           fe.note, fe.entry_type, fe.people_served, fe.employees, fe.monthly_revenue::float8 as monthly_revenue,
+           fe.entry_date, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme,
+           ph.client_uuid as photo, ph.n as photo_count
     from field_entries fe
-    join projects pr on pr.id = fe.project_id
-    join pillars p on p.id = pr.pillar_id
+    left join projects pr on pr.id = fe.project_id
+    left join pillars p on p.id = pr.pillar_id
+    left join businesses b on b.id = fe.business_id
+    left join lateral (
+      select (array_agg(x.client_uuid order by x.id))[1] as client_uuid, count(*)::int as n
+      from field_photos x where x.entry_uuid = fe.client_uuid and x.complete
+    ) ph on true
     where fe.review_status = 'approved' and ($2::int is null or p.id = $2)
     order by fe.entry_date desc, fe.id desc
     limit $1`, [limit, pillarId]);
   return rows;
 }
 
+// Photos from APPROVED field entries only. Consent was recorded for every person shown
+// when the photo was taken (children need a guardian's consent), and a photo disappears
+// here as soon as its entry is no longer approved.
+router.get("/impact/photo/:uuid", page(async (req, res, next) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.uuid)) return next();
+  const { rows } = await pool.query(`
+    select p.storage_key, p.mime from field_photos p join field_entries e on e.client_uuid = p.entry_uuid
+    where p.client_uuid = $1::uuid and p.complete and e.review_status = 'approved'`, [req.params.uuid]);
+  if (!rows[0]) return next();
+  const data = await require("../lib/photoStore").get(rows[0].storage_key);
+  if (!data) return next();
+  res.set({ "Content-Type": rows[0].mime, "Cache-Control": "public, max-age=3600" }).send(data);
+}));
+
 router.get("/impact", page(async (req, res) => {
   const [map, results, docs, text, fullPillars] = await Promise.all([
     mapData(),
-    recentResults(6),
+    recentResults(100), // the table shows the 10 newest for the chosen filter
     pool.query("select title, category, year, url from documents order by sort_order"),
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
   ]);
-  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, fullPillars: fullPillars.rows });
+  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, fullPillars: fullPillars.rows, stats: await headline() });
 }));
 
 // The map now lives on the Impact page.
@@ -186,11 +216,61 @@ router.get("/get-involved", (req, res) => {
   res.render("get-involved", { title: "Get Involved", paths: INQUIRY_PATHS });
 });
 
+// ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
+// The IP hash key is the app's session secret, so hashed addresses can't be reversed.
+let ipKey;
+const ipHashKey = async () => ipKey || (ipKey = await sessionSecret());
+
+async function renderContact(req, res, { values = {}, errors = {}, formError = "", status = 200 } = {}) {
+  const [contacts, pillars, text] = await Promise.all([
+    pool.query("select name, title, email from people where group_name = 'contact' order by sort_order"),
+    pool.query("select id, name from pillars order by sort_order"),
+    siteText(),
+  ]);
+  // Where the visitor came from (only paths on this site), saved as the inquiry's source page.
+  let source = values.source_page || "";
+  if (!source) {
+    try { const ref = new URL(req.get("referer") || ""); if (ref.host === req.get("host")) source = ref.pathname + ref.search; } catch (e) { /* no referer */ }
+  }
+  res.status(status).render("contact", {
+    title: "Contact", contacts: contacts.rows, pillars: pillars.rows, text, inq,
+    values: { source_page: source || "/contact", ...values }, errors, formError,
+    // After a failed submit the visitor has already spent time on the form, so don't let the
+    // "too fast" bot check trip when they fix one field and resend.
+    started: Date.now() - (Object.keys(errors).length || formError ? inq.MIN_FILL_MS : 0),
+  });
+}
+
 router.get("/contact", page(async (req, res) => {
-  const { rows } = await pool.query("select name, title, email from people where group_name = 'contact' order by sort_order");
-  // ?type=donor (from Get Involved) pre-selects the inquiry type. The form itself arrives in Phase 2.
-  const type = INQUIRY_PATHS.some((p) => p.type === req.query.type) ? req.query.type : "";
-  res.render("contact", { title: "Contact", contacts: rows, type });
+  // ?type=donor (from Get Involved and the menu) pre-selects the inquiry type.
+  const type = inq.keys(inq.TYPES).includes(req.query.type) ? req.query.type : "";
+  await renderContact(req, res, { values: { inquiry_type: type } });
 }));
+
+router.post("/contact", csrf, page(async (req, res) => {
+  // Bots: answer exactly like a success so they learn nothing, but save nothing.
+  const spam = inq.spamReason(req.body);
+  if (spam) { console.log(`inquiry: dropped a submission as spam (${spam})`); return res.redirect(303, "/contact/thanks"); }
+
+  const ipHash = inq.hashIp(req.ip, await ipHashKey());
+  if (await inq.isRateLimited(ipHash)) {
+    return renderContact(req, res, { values: req.body, status: 429,
+      formError: "We've received several messages from your network in the last hour. Please wait a little and try again, or email us directly." });
+  }
+
+  const pillarIds = (await pool.query("select id from pillars")).rows.map((r) => r.id);
+  const { values, errors } = inq.validate(req.body, pillarIds);
+  if (Object.keys(errors).length) return renderContact(req, res, { values, errors, status: 422 });
+
+  const text = await siteText();
+  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email });
+  req.session.inquiryFirstName = values.name.split(" ")[0];
+  res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
+}));
+
+router.get("/contact/thanks", (req, res) => {
+  const firstName = req.session?.inquiryFirstName || "";
+  res.render("contact-thanks", { title: "Thank you", firstName });
+});
 
 module.exports = router;

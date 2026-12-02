@@ -38,7 +38,7 @@ app.use(helmet({
       "script-src": ["'self'", "https://unpkg.com"],
       "style-src": ["'self'", "https://unpkg.com", "https://fonts.googleapis.com"],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
-      "img-src": ["'self'", "data:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://unpkg.com"],
+      "img-src": ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://server.arcgisonline.com", "https://unpkg.com"],
       "connect-src": ["'self'"],
       "frame-ancestors": ["'none'"],
       "form-action": ["'self'"],
@@ -87,6 +87,8 @@ async function start() {
     }
   });
 
+  // Field app for field staff (separate login, token-based API): routes/field.js
+  app.use("/field", require("./routes/field"));
   app.use("/", require("./routes/public"));
   app.use("/admin", require("./routes/admin"));
 

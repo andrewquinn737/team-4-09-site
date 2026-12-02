@@ -3,33 +3,34 @@
   var orgName = (typeof site !== "undefined" && site.org_name) || "Solomon Rise & Care Association";
   var pillarLinks = (typeof navPillars !== "undefined" ? navPillars : []).map(function (p) { return ["/our-work/" + p.slug, p.name]; });
   var menu = [
-    { href: "/", label: "Home" },
-    { href: "/our-work", label: "Our Work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
-    { href: "/impact", label: "Impact" },
-    { href: "/about", label: "About", sub: [["/about", "About us"], ["/our-businesses", "Our businesses"], ["/accountability", "Accountability"]] },
-    { href: "/get-involved", label: "Get Involved", sub: [["/contact?type=donor", "Donors"], ["/contact?type=university", "Universities"], ["/contact?type=business", "Businesses"], ["/contact", "Contact us"]] },
+    { href: "/", label: "Home", tab: "home" },
+    { href: "/our-work", label: "Our Work", tab: "work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
+    { href: "/impact", label: "Impact", tab: "impact" },
+    { href: "/about", label: "About", tab: "about", sub: [["/about", "About us"], ["/our-businesses", "Our businesses"], ["/accountability", "Accountability"]] },
+    { href: "/get-involved", label: "Get Involved", tab: "involved", sub: [["/contact?type=donor", "Donors"], ["/contact?type=university", "Universities"], ["/contact?type=business", "Businesses"], ["/contact", "Contact us"]] },
   ];
   function current(item) {
     if (item.href === "/") return path === "/";
     if (path.startsWith(item.href)) return true;
-    return (item.sub || []).some(function (s) { return s[0].split("?")[0] !== "/" && path === s[0].split("?")[0]; });
+    return (item.sub || []).some(function (s) { var base = s[0].split("?")[0]; return base !== "/" && (path === base || path.startsWith(base + "/")); });
   }
 %>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="lockup" href="/" aria-label="SRCA home, <%= orgName %>">
-      <img src="/img/logo-icon.svg" alt="" width="42" height="42">
-      <span class="lockup-abbr">SRCA</span>
-      <span class="lockup-name"><%= orgName %><small>Solomon Islands</small></span>
+    <a class="lockup" href="/" aria-label="SR&amp;C home, <%= orgName %>">
+      <img src="/img/logo-icon-header.png?v=<%= v %>" alt="" width="142" height="137">
+      <span class="lockup-abbr">SR&amp;C</span>
+      <% var cut = orgName.indexOf(" Care "); %>
+      <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>
           <li class="<%= m.sub ? "has-sub" : "" %>">
-            <a href="<%= m.href %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %><% if (m.sub) { %><%- icon("chevron", 16) %><% } %></a>
+            <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %><% if (m.sub) { %><%- icon("chevron", 16) %><% } %></a>
             <% if (m.sub) { %>
               <ul class="sub">
                 <% m.sub.forEach(function (s) { %><li><a href="<%= s[0] %>"><%= s[1] %></a></li><% }) %>
@@ -42,5 +43,4 @@
     </nav>
   </div>
 </header>
-<div class="band" aria-hidden="true"></div>
 <main id="main">

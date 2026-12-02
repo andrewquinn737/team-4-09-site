@@ -6,94 +6,154 @@
     return { id: "p" + p.id, kind: "project", cat: p.pillar_slug, name: p.name,
              label: p.pillar + " · " + p.province, status: p.status,
              detail: p.people_served.toLocaleString("en-US") + " people served · updated " + fmtDate(p.last_update),
-             summary: p.latest_note || p.summary, lat: Number(p.latitude), lng: Number(p.longitude) };
+             summary: p.latest_note || p.summary, lat: Number(p.latitude), lng: Number(p.longitude),
+             people: Number(p.people_served || 0), jobs: 0 };
   }).concat(businesses.map(function (b) {
     return { id: "b" + b.id, kind: "business", cat: "business", name: b.name,
              label: "Business · " + b.province,
              detail: b.people_employed + " jobs · " + b.sustainability_pct + "% self-sustaining · updated " + fmtDate(b.last_update),
-             summary: b.latest_note || b.what_it_does, lat: Number(b.latitude), lng: Number(b.longitude) };
+             summary: b.latest_note || b.what_it_does, lat: Number(b.latitude), lng: Number(b.longitude),
+             people: 0, jobs: Number(b.people_employed || 0) };
   }));
   var filters = pillars.map(function (p) { return { cat: p.slug, name: p.name }; })
     .concat([{ cat: "business", name: "Businesses" }]);
+  var TABLE_LIMIT = 10; // the results table shows the newest 10 for the chosen filter
+  var catCount = function (cat) { return points.filter(function (p) { return p.cat === cat; }).length; };
   var reports = documents.filter(function (d) { return d.category === "annual_report" || d.category === "financial"; });
   var governance = documents.filter(function (d) { return d.category === "governance"; });
 %>
 <%- include("partials/head", { extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' }) %>
 <%- include("partials/header") %>
 
-<div class="wrap">
-  <div class="title-bar">
-    <div>
-      <h1 class="underline-coral">Our Impact</h1>
-      <p>See the progress our community teams are making.</p>
-    </div>
-    <% if (asOf) { %><span class="as-of-badge"><%- icon("calendar", 18) %>Data current as of: <%= day(asOf) %></span><% } %>
-  </div>
-</div>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Our Impact",
+  heroTitle: "Making a difference, together.",
+  heroLead: "See the progress our community teams are making. Every figure comes from field entries our staff reviewed and approved.",
+  heroPhoto: "g-water-tank-team.jpg",
+  heroTheme: "sun",
+  heroButtons: [{ href: "#projects-map", label: "Explore the map", sun: true }]
+}) %>
 
-<section class="page-section">
-  <div class="wrap"><%- include("partials/pillar-cards", { pillars: fullPillars }) %></div>
-</section>
-
-<section class="page-section" id="projects-map">
-  <div class="wrap impact-grid">
-    <div class="panel-card">
-      <h2>Our Projects in the Solomon Islands</h2>
-      <div class="map-filters" role="group" aria-label="Filter the map">
-        <button type="button" class="map-filter is-active" data-cat="all" aria-pressed="true">All <span class="map-count"><%= points.length %></span></button>
-        <% filters.forEach(function (f) { var cnt = points.filter(function (p) { return p.cat === f.cat; }).length; %>
-          <button type="button" class="map-filter" data-cat="<%= f.cat %>" aria-pressed="false">
-            <span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %> <span class="map-count"><%= cnt %></span>
-          </button>
-        <% }) %>
-      </div>
-      <div id="map" class="map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
-      <p class="muted map-note" id="map-note">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
-    </div>
-
-    <div class="panel-card">
-      <h2>Recent Project Results</h2>
-      <div class="table-scroll">
-        <table class="results-table">
-          <thead><tr><th scope="col">Project</th><th scope="col">Location</th><th scope="col">Result</th><th scope="col">Updated</th></tr></thead>
-          <tbody>
-            <% results.forEach(function (r) { %>
-              <tr><td><%= r.project %></td><td><%= r.province %></td><td><%= r.note %></td><td><%= day(r.entry_date) %></td></tr>
-            <% }) %>
-            <% if (!results.length) { %><tr><td colspan="4">No approved results yet.</td></tr><% } %>
-          </tbody>
-        </table>
-      </div>
-      <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff.</p>
-    </div>
-  </div>
-</section>
-
-<section class="page-section">
+<section class="site-section site-section-sand">
   <div class="wrap">
-    <h2 class="sr-only">All locations</h2>
-    <details class="panel-card">
-      <summary><strong>All locations (<%= points.length %>)</strong></summary>
-      <ul class="list mt12" id="map-list">
-        <% points.forEach(function (p) { %>
-          <li data-cat="<%= p.cat %>">
-            <span><strong><%= p.name %></strong><br><span class="muted"><%= p.label %><%= p.detail ? " · " + p.detail : "" %></span></span>
-            <span class="map-list-actions">
-              <span class="tag <%= p.kind === "business" ? "tag-planned" : (p.status === "completed" ? "tag-completed" : (p.status === "planned" ? "tag-planned" : "")) %>"><%= p.kind === "business" ? "business" : p.status %></span>
-              <button type="button" class="btn btn-ghost btn-small map-show" data-id="<%= p.id %>">Show on map</button>
-            </span>
-          </li>
-        <% }) %>
-        <% if (!points.length) { %><li>No approved field entries to show yet.</li><% } %>
-      </ul>
-    </details>
+    <div class="section-heading">
+      <span class="eyebrow">Our Work</span>
+      <h2>Three pillars. One purpose.</h2>
+      <p class="muted">Results by pillar, from approved field reports.</p>
+    </div>
+    <%- include("partials/pillar-cards", { pillars: fullPillars }) %>
   </div>
 </section>
 
-<section class="page-section" id="reports">
+<%
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  var TYPE_LABEL = { visit: "Visit", people_served: "People served", business_metrics: "Business update", story: "Story" };
+  function numbers(r) {
+    var out = [];
+    if (r.people_served != null) out.push(n(r.people_served) + " people served");
+    if (r.employees != null) out.push(n(r.employees) + " employees");
+    if (r.monthly_revenue != null) out.push("SBD " + n(r.monthly_revenue) + "/month");
+    return out.join(" · ") || "—";
+  }
+%>
+<%
+  // One filter for the whole middle of the page: stats, map, location list and results table.
+  function filterBar(id) { %>
+        <span class="pillar-select-wrap">
+        <select class="pillar-select" id="<%= id %>" data-filter>
+          <option value="all">All pillars (<%= points.length %>)</option>
+          <% filters.forEach(function (f) { %><option value="<%= f.cat %>"><%= f.name %> (<%= catCount(f.cat) %>)</option><% }) %>
+        </select><%- icon("chevron", 18) %>
+        </span>
+<% } %>
+<section class="site-section" id="projects-map">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Where we work</span>
+      <h2>Projects across the Solomon Islands.</h2>
+      <p class="muted">Choose a pillar to filter the numbers, the map and the results table together. Tap a marker to jump to its latest results in the table below the map.</p>
+    </div>
+
+    <div class="impact-filterbar">
+      <label class="impact-filter-label" for="filter-top">Show</label>
+      <% filterBar("filter-top") %>
+    </div>
+
+    <div class="impact-stats" role="group" aria-label="Headline results" aria-live="polite">
+      <div class="impact-stat"><%- icon("gear", 26) %><strong data-stat="projects"><%= n(stats.projects) %></strong><span>Projects with results</span></div>
+      <div class="impact-stat"><%- icon("people", 26) %><strong data-stat="people"><%= n(stats.people_served) %></strong><span>People served</span></div>
+      <div class="impact-stat"><%- icon("bag", 26) %><strong data-stat="jobs"><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
+      <div class="impact-stat"><%- icon("pin", 26) %><strong data-stat="places"><%= n(points.length) %></strong><span>Places on the map</span></div>
+    </div>
+
+    <div class="impact-card">
+      <div class="impact-card-head">
+        <h3>Our projects on the map</h3>
+        <p class="muted m0 map-hint">Scroll or pinch to zoom · drag to move</p>
+      </div>
+      <div class="impact-map-frame">
+        <div id="map" class="map impact-map" role="region" aria-label="Satellite map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
+        <ul class="map-legend" aria-label="Map key">
+          <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
+        </ul>
+      </div>
+      <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
+      <p class="map-credit">Satellite imagery &copy; Esri, Maxar, Earthstar Geographics · Map: Leaflet</p>
+      <div class="results-wrap" id="results">
+      <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">
+        <caption class="sr-only">Recent approved field results. Select an entry to show its details.</caption>
+        <thead>
+          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col"><span class="sr-only">Details</span></th></tr>
+        </thead>
+        <tbody>
+          <% results.forEach(function (r, i) {
+               var cat = r.pillar_slug || "business";
+               var key = r.project_id ? "p" + r.project_id : (r.business_id ? "b" + r.business_id : ""); %>
+            <tr class="r-row" id="result-<%= r.id %>" data-cat="<%= cat %>" data-key="<%= key %>" <%= i >= TABLE_LIMIT ? "hidden" : "" %>>
+              <td class="r-photo">
+                <% if (r.photo) { %>
+                  <img src="/impact/photo/<%= r.photo %>" alt="Field photo from <%= r.project %>" width="96" height="72" loading="lazy">
+                  <% if (r.photo_count > 1) { %><span class="r-more">+<%= r.photo_count - 1 %></span><% } %>
+                <% } else { %>
+                  <span class="r-nophoto theme-<%= r.pillar_theme || "green" %>" role="img" aria-label="No photo"><%- icon(r.pillar_slug === "education" ? "book" : r.pillar_slug === "basic-needs" ? "home" : r.pillar_slug ? "users" : "briefcase", 22) %></span>
+                <% } %>
+              </td>
+              <td class="r-project">
+                <button type="button" class="r-toggle" aria-expanded="false" aria-controls="detail-<%= r.id %>">
+                  <strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %> · <%= day(r.entry_date) %></span>
+                  <span class="pill r-pill-inline theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span>
+                </button>
+              </td>
+              <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
+              <td class="r-chev" aria-hidden="true"><%- icon("chevron", 20) %></td>
+            </tr>
+            <tr class="r-detail" id="detail-<%= r.id %>" data-for="result-<%= r.id %>" hidden>
+              <td colspan="4">
+                <dl class="r-facts">
+                  <div class="r-fact-wide"><dt>Result</dt><dd><%= r.note || "—" %></dd></div>
+                  <div><dt>Location</dt><dd><%= r.province %></dd></div>
+                  <div><dt>Numbers</dt><dd><%= numbers(r) %></dd></div>
+                  <div><dt>Type</dt><dd><%= TYPE_LABEL[r.entry_type] || "—" %></dd></div>
+                  <div><dt>Updated</dt><dd><%= day(r.entry_date) %></dd></div>
+                  <% if (r.photo_count) { %><div><dt>Photos</dt><dd><%= r.photo_count %> with recorded consent</dd></div><% } %>
+                </dl>
+              </td>
+            </tr>
+          <% }) %>
+          <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted">No approved results for this pillar yet.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.</p>
+    </div>
+  </div>
+</section>
+
+<section class="site-section site-section-sand" id="reports">
   <div class="wrap reports">
     <div>
-      <h2 class="underline-coral">Reports &amp; Governance</h2>
+      <span class="eyebrow">Accountability</span>
+      <h2>Reports &amp; Governance</h2>
       <p class="muted"><%= text.where_money_goes %></p>
       <a class="card-link" href="/accountability">Accountability details <%- icon("arrow", 18) %></a>
     </div>
@@ -115,4 +175,5 @@
     </div>
   </div>
 </section>
-<%- include("partials/footer", { extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>
+<%- include("partials/page-cta") %>
+<%- include("partials/footer", { greenWaves: true, extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>

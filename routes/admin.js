@@ -3,6 +3,9 @@
 const express = require("express");
 const { pool } = require("../db");
 const { requireLogin, requireRole, hashPassword, verifyLogin, csrf } = require("../lib/auth");
+const { RANGES, pickRange, getReport, getExportRows, toCsv, csvCell } = require("../lib/reports");
+const inq = require("../lib/inquiries");
+const { audit } = require("../lib/dbadmin");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -59,6 +62,10 @@ router.post("/login", loginLimit, csrf, page(async (req, res) => {
   if (!user) {
     return res.status(401).render("admin/login", { title: "Staff login", error: "That email and password don't match.", email, next: safeNext(req.body.next) });
   }
+  // Field staff accounts only work in the field app (/field), never here.
+  if (user.role === "field") {
+    return res.status(403).render("admin/login", { title: "Staff login", error: "Field staff accounts sign in to the field app at /field.", email, next: safeNext(req.body.next) });
+  }
   // New session id on login, so an old (possibly stolen) id can't be reused.
   req.session.regenerate((err) => {
     if (err) return res.status(500).render("error", { title: "Error", message: "Couldn't start your session." });
@@ -77,8 +84,138 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from projects)::int as projects,
       (select count(*) from businesses)::int as businesses,
       (select count(*) from partners)::int as partners,
-      (select count(*) from users)::int as users`);
+      (select count(*) from updates)::int as stories,
+      (select count(*) from users)::int as users,
+      (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
+      (select count(*) from field_entries where review_status = 'pending')::int as pending,
+      (select count(*) from contacts where status = 'new')::int as new_contacts,
+      (select count(distinct contact_id) from inquiries where first_response_at is null
+         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
   res.render("admin/dashboard", { title: "Dashboard", stats: rows[0] });
+}));
+
+// ---- Pages & stories: the news stories and the editable page text, in one place -------
+// Editing itself goes through Admin > Database (same validation, roles and audit log).
+router.get("/content", requireLogin, page(async (req, res) => {
+  const [stories, text] = await Promise.all([
+    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
+                from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
+    pool.query("select key, value, updated_at from site_text order by key"),
+  ]);
+  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows });
+}));
+
+// ---- Reports (any staff role can view; only admins can export) -------------------------
+router.get("/reports", requireLogin, page(async (req, res) => {
+  const range = pickRange(req.query.range);
+  const report = await getReport(range);
+  res.render("admin/reports", { title: "Reports", range, ranges: RANGES, ...report });
+}));
+
+// CSV of approved field entries. Admin only, because exports are the easiest way for
+// data to leave the system (brief: "export to CSV (admins only)").
+router.get("/reports/export.csv", requireRole("admin"), page(async (req, res) => {
+  const range = pickRange(req.query.range);
+  const rows = await getExportRows(range);
+  const stamp = new Date().toISOString().slice(0, 10);
+  console.log(`export: ${req.session.user.email} downloaded ${rows.length} field entries (range=${range})`);
+  res.set("Content-Type", "text/csv; charset=utf-8");
+  res.set("Content-Disposition", `attachment; filename="srca-field-entries-${range}-${stamp}.csv"`);
+  res.set("Cache-Control", "no-store");
+  res.send(toCsv(rows));
+}));
+
+// ---- Inquiries / lite CRM (brief: "Lite CRM") ------------------------------------------
+// Viewers can read; editors and admins can change status, owner, notes and people;
+// only admins can export or delete. Every change goes into the audit log.
+const staffList = async () => (await pool.query(
+  "select id, name from users where is_active and role in ('admin', 'editor', 'viewer') order by name")).rows;
+const contactId = (req) => (/^\d+$/.test(req.params.id) ? Number(req.params.id) : null);
+
+router.get("/inquiries", requireRole("viewer"), page(async (req, res) => {
+  const filters = { type: req.query.type, status: req.query.status, pillar: req.query.pillar, owner: req.query.owner, overdue: req.query.overdue };
+  const [contacts, summary, staff, pillars] = await Promise.all([
+    inq.listContacts(filters), inq.counts(), staffList(),
+    pool.query("select id, name from pillars order by sort_order"),
+  ]);
+  res.render("admin/inquiries", { title: "Inquiries", contacts, summary, staff, pillars: pillars.rows, filters, inq });
+}));
+
+// CSV of every inquiry with its contact. Admin only (brief), logged in the audit log.
+router.get("/inquiries/export.csv", requireRole("admin"), page(async (req, res) => {
+  const rows = await inq.exportRows();
+  await audit(req, "export", "inquiries", null, { rows: rows.length });
+  const headers = ["contact_id", "name", "email", "phone", "organization", "org_role", "country", "us_state", "status", "owner",
+    "newsletter", "inquiry_id", "inquiry_type", "pillars", "support", "giving_range", "university_program", "message", "submitted_at", "first_response_at"];
+  const csv = [headers.join(",")].concat(rows.map((r) => headers.map((h) => csvCell(r[h])).join(","))).join("\r\n") + "\r\n";
+  res.set("Content-Type", "text/csv; charset=utf-8");
+  res.set("Content-Disposition", `attachment; filename="srca-inquiries-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.set("Cache-Control", "no-store");
+  res.send(csv);
+}));
+
+router.get("/inquiries/:id", requireRole("viewer"), page(async (req, res, next) => {
+  const id = contactId(req);
+  const data = id && await inq.getContact(id);
+  if (!data) return next();
+  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(), inq, saved: req.query.saved || "" });
+}));
+
+router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  if (!id) return next();
+  const status = inq.keys(inq.STATUSES).includes(req.body.status) ? req.body.status : null;
+  const ownerId = /^\d+$/.test(req.body.owner_id || "") ? Number(req.body.owner_id) : null;
+  if (ownerId && !(await staffList()).some((u) => u.id === ownerId)) return res.status(400).render("error", { title: "Not saved", message: "That staff member can't own contacts." });
+  const before = (await pool.query("select status, owner_id from contacts where id = $1", [id])).rows[0];
+  if (!before || !status) return next();
+  await pool.query("update contacts set status = $2, owner_id = $3, updated_at = now() where id = $1", [id, status, ownerId]);
+  if (status !== "new") await inq.markResponded(id);   // moving it along counts as responding
+  await audit(req, "update", "contacts", id, { from: before, to: { status, owner_id: ownerId } });
+  res.redirect(303, `/admin/inquiries/${id}?saved=status`);
+}));
+
+router.post("/inquiries/:id/notes", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const body = String(req.body.body || "").trim().slice(0, 5000);
+  if (!id) return next();
+  if (body) {
+    const { rows } = await pool.query("insert into contact_notes (contact_id, author_id, body) values ($1, $2, $3) returning id", [id, req.session.user.id, body]);
+    await inq.markResponded(id);
+    await audit(req, "create", "contact_notes", rows[0].id, { contact_id: id });
+  }
+  res.redirect(303, `/admin/inquiries/${id}?saved=note`);
+}));
+
+router.post("/inquiries/:id/people", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const clean = (v, n) => String(v || "").trim().slice(0, n);
+  const name = clean(req.body.name, 120);
+  if (!id) return next();
+  if (name) {
+    const { rows } = await pool.query("insert into contact_people (contact_id, name, email, phone, role) values ($1, $2, nullif($3, ''), nullif($4, ''), nullif($5, '')) returning id",
+      [id, name, clean(req.body.email, 200), clean(req.body.phone, 40), clean(req.body.role, 120)]);
+    await audit(req, "create", "contact_people", rows[0].id, { contact_id: id });
+  }
+  res.redirect(303, `/admin/inquiries/${id}?saved=person`);
+}));
+
+router.post("/inquiries/:id/people/:personId/delete", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req), pid = /^\d+$/.test(req.params.personId) ? Number(req.params.personId) : null;
+  if (!id || !pid) return next();
+  await pool.query("delete from contact_people where id = $1 and contact_id = $2", [pid, id]);
+  await audit(req, "delete", "contact_people", pid, { contact_id: id });
+  res.redirect(303, `/admin/inquiries/${id}?saved=person-removed`);
+}));
+
+// Delete a contact and all their inquiries (e.g. a privacy request). Admin only, must confirm.
+router.post("/inquiries/:id/delete", requireRole("admin"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  if (!id) return next();
+  if (req.body.confirm !== "delete") return res.redirect(303, `/admin/inquiries/${id}?saved=confirm-needed`);
+  const { rows } = await pool.query("delete from contacts where id = $1 returning email", [id]);
+  if (rows[0]) await audit(req, "delete", "contacts", id, { email: rows[0].email });
+  res.redirect(303, "/admin/inquiries");
 }));
 
 // ---- Users (admins only) ------------------------------------------------------------
@@ -92,7 +229,7 @@ router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
   const list = async () => (await pool.query("select id, email, name, role, is_active, last_login_at from users order by name")).rows;
   let error = null;
   if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "Enter a name and a valid email.";
-  else if (!["admin", "editor", "viewer"].includes(role)) error = "Pick a role.";
+  else if (!["admin", "editor", "viewer", "field"].includes(role)) error = "Pick a role.";
   else if (password.length < 12) error = "Temporary password must be at least 12 characters.";
   if (!error) {
     try {
@@ -111,7 +248,7 @@ router.post("/users/:id/update", requireRole("admin"), csrf, page(async (req, re
   const { role, is_active } = req.body;
   // An admin can't demote or deactivate themselves (so there's always a way back in).
   if (id === req.session.user.id) return res.redirect("/admin/users");
-  if (["admin", "editor", "viewer"].includes(role)) {
+  if (["admin", "editor", "viewer", "field"].includes(role)) {
     await pool.query("update users set role = $1, is_active = $2 where id = $3", [role, is_active === "on", id]);
   }
   res.redirect("/admin/users");
@@ -122,5 +259,10 @@ router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, re
   if (id !== req.session.user.id) await pool.query("delete from users where id = $1", [id]);
   res.redirect("/admin/users");
 }));
+
+// Admin > Database (browse/edit every table, read-only SQL, audit log): routes/admin-db.js
+router.use("/db", require("./admin-db"));
+// Admin > Field entries (review queue, conflicts, field phones): routes/admin-field.js
+router.use("/field", require("./admin-field"));
 
 module.exports = router;

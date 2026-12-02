@@ -1,0 +1,46 @@
+<%- include("../partials/head", { extraHead: '<link rel="stylesheet" href="/admin/db/erd.css">' }) %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin/db" class="muted">← Database</a>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0">Database diagram (ERD)</h1>
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-small" type="button" data-erd-zoom="-1" aria-label="Zoom out">−</button>
+      <button class="btn btn-ghost btn-small" type="button" data-erd-zoom="0">Fit</button>
+      <button class="btn btn-ghost btn-small" type="button" data-erd-zoom="1" aria-label="Zoom in">+</button>
+      <button class="btn btn-small" type="button" data-erd-download="svg">Download SVG</button>
+      <button class="btn btn-small" type="button" data-erd-download="png">Download PNG</button>
+    </div>
+  </div>
+  <p class="muted">Generated from the live database: <strong><%= tables %> tables</strong> and <strong><%= relationships %> relationships</strong>. It updates by itself whenever a table or column changes. Click a table to highlight its relationships; double-click to open its rows.</p>
+
+  <div class="erd-legend">
+    <span><strong>PK</strong> primary key</span>
+    <span><strong>FK</strong> foreign key</span>
+    <span><strong>*</strong> required (NOT NULL)</span>
+    <span><svg width="44" height="16" aria-hidden="true"><path d="M2,8H42M10,2V14M15,2V14" class="erd-mark"/></svg> exactly one</span>
+    <span><svg width="44" height="16" aria-hidden="true"><path d="M2,8H42M10,2V14" class="erd-mark"/><circle cx="20" cy="8" r="4" class="erd-ring"/></svg> zero or one</span>
+    <span><svg width="44" height="16" aria-hidden="true"><path d="M2,8H42M28,8L42,1M28,8L42,8M28,8L42,15" class="erd-mark"/><circle cx="21" cy="8" r="4" class="erd-ring"/></svg> zero or many</span>
+    <span class="muted">Hover a line for the columns it links and what happens on delete.</span>
+  </div>
+
+  <div class="erd-wrap" data-erd>
+    <%- svg %>
+  </div>
+
+  <details class="panel-card mt16">
+    <summary><strong>Relationships as a list (<%= relationships %>)</strong></summary>
+    <div class="table-wrap mt12">
+      <table>
+        <thead><tr><th>Child table . column</th><th>Parent table . column</th><th>Required?</th><th>On delete</th></tr></thead>
+        <tbody>
+          <% schema.fks.slice().sort(function (a, b) { return (a.from + a.cols).localeCompare(b.from + b.cols); }).forEach(function (fk) { %>
+            <tr><td><a href="/admin/db/t/<%= fk.from %>"><%= fk.from %></a>.<%= fk.cols.join(", ") %></td><td><a href="/admin/db/t/<%= fk.to %>"><%= fk.to %></a>.<%= fk.refCols.join(", ") %></td><td><%= fk.nullable ? "optional" : "required" %><%= fk.unique ? " · one-to-one" : "" %></td><td><%= fk.onDelete %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+<script src="/js/erd.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

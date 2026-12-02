@@ -22,11 +22,17 @@
     dot.style.background = colorFor(dot.getAttribute("data-cat"));
   });
 
-  var map = L.map(el, { scrollWheelZoom: false }).setView([-8.9, 159.6], 6);
-  // OpenStreetMap's current tile address (the old a/b/c subdomains are deprecated).
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 12,
-    attribution: "&copy; OpenStreetMap contributors",
+  // Mouse wheel / trackpad zoom on, a bit gentler than Leaflet's default step.
+  var map = L.map(el, { attributionControl: false, scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
+  // Satellite imagery (Esri World Imagery, free with attribution) plus a transparent
+  // layer of island and town names on top, so places are still easy to find.
+  var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 14, maxNativeZoom: 17,
+    attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+  }).addTo(map);
+  L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 14, maxNativeZoom: 17, attribution: "Labels &copy; Esri",
   }).addTo(map);
 
   // Escape text before it goes into popup HTML (summaries are typed by staff).
@@ -38,9 +44,12 @@
       radius: p.kind === "business" ? 11 : 9,   // businesses slightly larger
       color: "#FFFFFF", weight: 2, fillColor: colorFor(p.cat), fillOpacity: 0.95
     }).bindPopup(
+      // The whole popup is a link to this place's newest row in the results table.
+      '<a class="map-popup-link" href="#results" data-key="' + esc(p.id) + '">' +
       "<strong>" + esc(p.name) + "</strong><br><em>" + esc(p.label) + "</em>" +
       (p.detail ? "<br>" + esc(p.detail) : "") +
-      "<br>" + esc(p.summary)
+      "<br>" + esc(p.summary) +
+      '<span class="map-popup-cta">See latest results in the table ↓</span></a>'
     );
     m.cat = p.cat;
     m.addTo(map);
@@ -54,8 +63,53 @@
 
   var note = document.getElementById("map-note");
   var noteSuffix = note ? note.textContent.replace(/^Showing \d+ locations/, "") : "";
+  var current = "all";
+
+  // Headline numbers: the server's totals for "All", otherwise added up from the pins shown.
+  var statEls = {};
+  document.querySelectorAll("[data-stat]").forEach(function (s) { statEls[s.getAttribute("data-stat")] = s; s.setAttribute("data-all", s.textContent); });
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function updateStats(cat) {
+    if (cat === "all") { Object.keys(statEls).forEach(function (k) { statEls[k].textContent = statEls[k].getAttribute("data-all"); }); return; }
+    var shown = points.filter(function (p) { return p.cat === cat; });
+    var sum = function (k) { return shown.reduce(function (t, p) { return t + (p[k] || 0); }, 0); };
+    var values = { projects: shown.filter(function (p) { return p.kind === "project"; }).length, people: sum("people"), jobs: sum("jobs"), places: shown.length };
+    Object.keys(statEls).forEach(function (k) { statEls[k].textContent = fmt(values[k]); });
+  }
+
+  // Results table: the newest N rows for the chosen filter (plus one row a popup asked for).
+  var table = document.getElementById("results-table");
+  var limit = table ? Number(table.getAttribute("data-limit")) || 10 : 10;
+  var extraRow = null;
+  function detailOf(row) { return document.getElementById(row.querySelector(".r-toggle").getAttribute("aria-controls")); }
+  function setOpen(row, open) {
+    row.querySelector(".r-toggle").setAttribute("aria-expanded", String(open));
+    row.classList.toggle("is-open", open);
+    detailOf(row).hidden = !open || row.hidden;
+  }
+  function updateTable(cat) {
+    if (!table) return;
+    var shown = 0;
+    table.querySelectorAll("tbody tr.r-row").forEach(function (tr) {
+      var match = cat === "all" || tr.getAttribute("data-cat") === cat;
+      var show = match && (shown < limit || tr === extraRow);
+      if (match && shown < limit) shown++;
+      tr.hidden = !show;
+      detailOf(tr).hidden = !show || tr.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true";
+    });
+    var empty = table.querySelector(".r-empty");
+    if (empty) empty.hidden = shown > 0 || !!extraRow;
+  }
+
+  // Select an entry (anywhere on its row) to show or hide its details right below it.
+  if (table) table.addEventListener("click", function (e) {
+    var row = e.target.closest("tr.r-row");
+    if (!row) return;
+    setOpen(row, row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true");
+  });
 
   function applyFilter(cat) {
+    current = cat;
     var shown = 0;
     Object.keys(markers).forEach(function (id) {
       var m = markers[id];
@@ -63,19 +117,40 @@
       if (show) { shown++; if (!map.hasLayer(m)) m.addTo(map); }
       else if (map.hasLayer(m)) map.removeLayer(m);
     });
+    var listShown = 0;
     document.querySelectorAll("#map-list li[data-cat]").forEach(function (li) {
       li.hidden = !(cat === "all" || li.getAttribute("data-cat") === cat);
+      if (!li.hidden) listShown++;
     });
-    document.querySelectorAll(".map-filter").forEach(function (btn) {
-      var active = btn.getAttribute("data-cat") === cat;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
+    var lc = document.getElementById("map-list-count");
+    if (lc) lc.textContent = listShown;
+    document.querySelectorAll("select[data-filter]").forEach(function (sel) { sel.value = cat; });
     if (note) note.textContent = "Showing " + shown + " locations" + noteSuffix;
+    extraRow = null;
+    updateStats(cat);
+    updateTable(cat);
   }
 
-  document.querySelectorAll(".map-filter").forEach(function (btn) {
-    btn.addEventListener("click", function () { applyFilter(btn.getAttribute("data-cat")); });
+  updateTable("all");
+
+  // Clicking a popup jumps to that place's newest row in the table and highlights it.
+  el.addEventListener("click", function (e) {
+    var link = e.target.closest(".map-popup-link");
+    if (!link || !table) return;
+    var row = table.querySelector('tbody tr[data-key="' + link.getAttribute("data-key") + '"]');
+    if (!row) return; // fall back to the plain #results jump
+    e.preventDefault();
+    if (current !== "all" && row.getAttribute("data-cat") !== current) applyFilter("all");
+    extraRow = row; updateTable(current); setOpen(row, true);
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.classList.remove("r-flash"); void row.offsetWidth; row.classList.add("r-flash");
+    row.querySelector(".r-toggle").focus({ preventScroll: true });
+  });
+
+  // The pillar dropdowns (top of the page and top of the table) stay in sync.
+  document.querySelectorAll("select[data-filter]").forEach(function (sel) {
+    sel.value = "all";
+    sel.addEventListener("change", function () { applyFilter(sel.value); });
   });
 
   // "Show on map" buttons in the list: zoom to that pin and open its popup.

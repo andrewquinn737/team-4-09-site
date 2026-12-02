@@ -1,0 +1,132 @@
+<%
+  var fmt = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var c = contact;
+  var savedMsg = { status: "Status and owner saved.", note: "Note added.", person: "Contact person added.", "person-removed": "Contact person removed.", "confirm-needed": "Type delete in the box to confirm." }[saved];
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin/inquiries">← All inquiries</a></p>
+  <div class="report-head">
+    <div>
+      <h1 class="admin-title m0"><%= c.name %></h1>
+      <p class="muted mt8"><%= [c.org_role, c.organization].filter(Boolean).join(", ") || "Individual" %> · <%= [c.us_state, c.country].filter(Boolean).join(", ") %></p>
+    </div>
+    <span class="tag status-<%= c.status %>"><%= inq.labelOf(inq.STATUSES, c.status) %></span>
+  </div>
+  <% if (savedMsg) { %><p class="<%= saved === "confirm-needed" ? "alert" : "notice" %> mt12" role="status"><%= savedMsg %></p><% } %>
+
+  <div class="grid grid-2 mt20 crm-grid">
+    <section class="card">
+      <h2 class="admin-subtitle m0">Contact details</h2>
+      <dl class="crm-details mt12">
+        <dt>Email</dt><dd><a href="mailto:<%= c.email %>"><%= c.email %></a></dd>
+        <% if (c.phone) { %><dt>Phone</dt><dd><%= c.phone %></dd><% } %>
+        <dt>Updates by email</dt><dd><%= c.newsletter ? "Yes, opted in" : "No" %></dd>
+        <dt>Agreed to be contacted</dt><dd><%= fmt(c.consent_at) %></dd>
+        <dt>First contact</dt><dd><%= fmt(c.created_at) %></dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 class="admin-subtitle m0">Status and owner</h2>
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/inquiries/<%= c.id %>/update" class="form mt12">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="status">Status</label>
+            <select id="status" name="status"><% inq.STATUSES.forEach(function (s) { %><option value="<%= s[0] %>" <%= c.status === s[0] ? "selected" : "" %>><%= s[1] %></option><% }) %></select></div>
+          <div class="field"><label for="owner_id">Owner</label>
+            <select id="owner_id" name="owner_id"><option value="">No owner yet</option><% staff.forEach(function (u) { %><option value="<%= u.id %>" <%= c.owner_id === u.id ? "selected" : "" %>><%= u.name %></option><% }) %></select></div>
+          <button class="btn btn-small" type="submit">Save</button>
+        </form>
+      <% } else { %>
+        <p class="mt12">Status: <strong><%= inq.labelOf(inq.STATUSES, c.status) %></strong><br>Owner: <strong><%= c.owner_name || "No owner yet" %></strong></p>
+        <p class="muted">Viewers can't change contacts.</p>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="mt28">
+    <h2 class="admin-subtitle">Messages (<%= inquiries.length %>)</h2>
+    <% inquiries.forEach(function (i) { %>
+      <article class="card crm-message mt12">
+        <div class="crm-message-head">
+          <strong><%= inq.labelOf(inq.TYPES, i.inquiry_type) %></strong>
+          <span class="muted"><%= fmt(i.submitted_at) %><%= i.source_page ? " · from " + i.source_page : "" %></span>
+        </div>
+        <% if (!i.first_response_at && i.business_days_waiting >= 5) { %><p class="overdue-flag m0"><%- icon("info", 14) %>No reply for <%= i.business_days_waiting %> business days</p><% } %>
+        <p class="crm-message-body"><%= i.message %></p>
+        <p class="muted m0 crm-meta">
+          <% if (i.pillars) { %>Interested in: <%= i.pillars %>. <% } %>
+          <% if (i.support) { %>Wants to help with: <%= i.support.split(",").map(function (s) { return inq.labelOf(inq.SUPPORT, s).toLowerCase(); }).join(", ") %>. <% } %>
+          <% if (i.giving_range) { %>Giving range: <%= inq.labelOf(inq.GIVING, i.giving_range) %>. <% } %>
+          <% if (i.university_program) { %>University: <%= i.university_program %>. <% } %>
+          <%= i.first_response_at ? "First response " + fmt(i.first_response_at) + "." : "Not responded to yet." %>
+        </p>
+      </article>
+    <% }) %>
+  </section>
+
+  <div class="grid grid-2 mt28 crm-grid">
+    <section class="card">
+      <h2 class="admin-subtitle m0">Notes</h2>
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/inquiries/<%= c.id %>/notes" class="form mt12">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="note-body">Add a note</label><textarea id="note-body" name="body" rows="3" maxlength="5000" required></textarea></div>
+          <button class="btn btn-small" type="submit">Add note</button>
+        </form>
+      <% } %>
+      <ul class="crm-notes mt12">
+        <% notes.forEach(function (n) { %><li><p class="m0"><%= n.body %></p><small class="muted"><%= n.author_name || "Former staff member" %> · <%= fmt(n.created_at) %></small></li><% }) %>
+        <% if (!notes.length) { %><li class="muted">No notes yet.</li><% } %>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2 class="admin-subtitle m0">Other people at this organization</h2>
+      <ul class="crm-notes mt12">
+        <% people.forEach(function (p) { %>
+          <li><strong><%= p.name %></strong><%= p.role ? ", " + p.role : "" %><br><small class="muted"><%= [p.email, p.phone].filter(Boolean).join(" · ") %></small>
+            <% if (canEdit) { %><form method="post" action="/admin/inquiries/<%= c.id %>/people/<%= p.id %>/delete" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-button" type="submit">Remove<span class="sr-only"> <%= p.name %></span></button></form><% } %></li>
+        <% }) %>
+        <% if (!people.length) { %><li class="muted">None added.</li><% } %>
+      </ul>
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/inquiries/<%= c.id %>/people" class="form mt12">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="p-name">Name</label><input id="p-name" name="name" required maxlength="120"></div>
+          <div class="form-row">
+            <div class="field"><label for="p-email">Email</label><input id="p-email" name="email" type="email" maxlength="200"></div>
+            <div class="field"><label for="p-phone">Phone</label><input id="p-phone" name="phone" maxlength="40"></div>
+          </div>
+          <div class="field"><label for="p-role">Role</label><input id="p-role" name="role" maxlength="120"></div>
+          <button class="btn btn-small btn-ghost" type="submit">Add person</button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="card mt28">
+    <h2 class="admin-subtitle m0">Emails</h2>
+    <p class="muted mt8">The automatic reply and the staff notice for each message. They stay queued until an email service is connected.</p>
+    <ul class="crm-notes mt12">
+      <% emails.forEach(function (e) { %><li><strong><%= e.kind === "auto_reply" ? "Auto-reply" : "Staff notice" %></strong> to <%= e.to_email %> · <span class="tag"><%= e.status %></span><br><small class="muted"><%= e.subject %> · <%= fmt(e.created_at) %></small></li><% }) %>
+      <% if (!emails.length) { %><li class="muted">None.</li><% } %>
+    </ul>
+  </section>
+
+  <% if (user.role === "admin") { %>
+    <section class="card mt28 danger-zone">
+      <h2 class="admin-subtitle m0">Delete this contact</h2>
+      <p class="muted mt8">Removes the contact, every message, note and person above. Use it for privacy requests. This can't be undone.</p>
+      <form method="post" action="/admin/inquiries/<%= c.id %>/delete" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="confirm">Type <strong>delete</strong> to confirm</label><input id="confirm" name="confirm" autocomplete="off" maxlength="10"></div>
+        <button class="btn btn-small btn-danger" type="submit">Delete contact</button>
+      </form>
+    </section>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

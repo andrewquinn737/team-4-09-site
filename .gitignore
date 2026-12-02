@@ -4,3 +4,6 @@ rds-ca.pem
 .DS_Store
 # Local secrets never go in Git
 .env*
+
+# Field photos stored locally during development (production uses S3)
+.field-photos/

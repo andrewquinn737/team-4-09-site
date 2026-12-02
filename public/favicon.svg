@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SRCA">
-  <!-- SRCA mark: a hibiscus over two teal waves. Flat shapes so it stays clear at 16 px and prints in one color. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SR&amp;C">
+  <!-- SR&C mark: a hibiscus over two teal waves. Flat shapes so it stays clear at 16 px and prints in one color. -->
   <g transform="translate(32 25)">
     <g fill="#D24A35">
       <ellipse rx="8" ry="13" transform="rotate(0) translate(0 -10)"/>

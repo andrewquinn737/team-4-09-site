@@ -1,0 +1,100 @@
+<%
+  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  var canReview = user.role === "admin" || user.role === "editor";
+  var LABELS = { project_id: "Project", business_id: "Business", entry_type: "Type", entry_date: "Date", latitude: "Latitude", longitude: "Longitude",
+    gps_accuracy_m: "GPS accuracy (m)", people_served: "People served", employees: "Employees", hours_worked: "Hours worked", monthly_revenue: "Monthly revenue", note: "Note" };
+  function v(x) { return x === null || x === undefined || x === "" ? "—" : String(x); }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin/field" class="muted">← Field entries</a>
+  <h1 class="admin-title mt8"><%= e.subject %></h1>
+  <p class="muted"><%= e.subject_kind %> · <%= e.province %> · <%= TYPES[e.entry_type] %> · <%= e.entry_date %> · recorded by <%= e.recorded_by_name || "—" %> · version <%= e.version %></p>
+  <p><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span>
+    <% if (e.reviewed_by_name) { %><span class="muted"> by <%= e.reviewed_by_name %></span><% } %>
+    <% if (e.review_note) { %><span class="muted"> · “<%= e.review_note %>”</span><% } %></p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <% conflicts.forEach(function (c) { var keys = Object.keys(LABELS).filter(function (k) { return String(c.server_data[k] ?? "") !== String(c.incoming_data[k] ?? ""); }); %>
+    <section class="panel-card conflict-card mt16">
+      <h2>Two versions need a choice</h2>
+      <p class="muted"><%= c.submitted_by_name || "A field worker" %> edited version <%= c.base_version %> on their phone, but the server already had version <%= c.server_version %>. Nothing was overwritten.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Field</th><th>Saved on the server</th><th>From the field app</th></tr></thead>
+        <tbody><% keys.forEach(function (k) { %><tr><td><%= LABELS[k] %></td><td><%= v(c.server_data[k]) %></td><td><strong><%= v(c.incoming_data[k]) %></strong></td></tr><% }) %></tbody>
+      </table></div>
+      <% if (canReview) { %>
+        <div class="btn-row mt12">
+          <form method="post" action="/admin/field/conflicts/<%= c.id %>/resolve"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="choice" value="server"><button class="btn btn-ghost btn-small" type="submit">Keep the saved version</button></form>
+          <form method="post" action="/admin/field/conflicts/<%= c.id %>/resolve"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="choice" value="incoming"><button class="btn btn-small" type="submit">Use the field app version</button></form>
+        </div>
+      <% } %>
+    </section>
+  <% }) %>
+
+  <div class="two-col mt16">
+    <section class="panel-card">
+      <h2>Details</h2>
+      <ul class="link-list">
+        <li><strong>People served:</strong>&nbsp;<%= v(e.people_served) %></li>
+        <li><strong>Employees:</strong>&nbsp;<%= v(e.employees) %></li>
+        <li><strong>Hours worked:</strong>&nbsp;<%= v(e.hours_worked) %></li>
+        <li><strong>Monthly revenue:</strong>&nbsp;<%= e.monthly_revenue != null ? "SBD " + e.monthly_revenue.toLocaleString("en-US") : "—" %></li>
+        <li><strong>GPS:</strong>&nbsp;<a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=15/<%= e.latitude %>/<%= e.longitude %>" rel="noopener" target="_blank"><%= e.latitude.toFixed(5) %>, <%= e.longitude.toFixed(5) %></a><%= e.gps_accuracy_m != null ? " (± " + Math.round(e.gps_accuracy_m) + " m)" : "" %></li>
+      </ul>
+      <p><strong>Note</strong><br><%= e.note || "—" %></p>
+      <p class="muted m0">The public map shows the project's location, never this exact GPS point.</p>
+    </section>
+
+    <section class="panel-card">
+      <h2>Review</h2>
+      <% if (canReview) { %>
+        <form method="post" action="/admin/field/<%= e.id %>/review" class="form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="review_note">Reason (required when rejecting; the field worker sees it)</label><input id="review_note" name="review_note" maxlength="500"></div>
+          <div class="btn-row">
+            <button class="btn" name="decision" value="approve" type="submit" <%= conflicts.length || e.photos_uploading ? "disabled" : "" %>>Approve</button>
+            <button class="btn btn-outline" name="decision" value="reject" type="submit">Reject</button>
+          </div>
+          <% if (e.photos_uploading) { %><p class="muted m0"><%= e.photos_uploading %> photo(s) still uploading from the phone. Approve once they arrive.</p><% } %>
+          <% if (conflicts.length) { %><p class="muted m0">Settle the conflict above before approving.</p><% } %>
+        </form>
+        <details class="mt12">
+          <summary><strong>Correct the numbers or note</strong></summary>
+          <form method="post" action="/admin/field/<%= e.id %>/edit" class="form mt12">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <% ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) { %>
+              <div class="field"><label for="<%= k %>"><%= LABELS[k] %></label><input id="<%= k %>" name="<%= k %>" inputmode="decimal" value="<%= e[k] == null ? "" : e[k] %>"></div>
+            <% }) %>
+            <div class="field"><label for="note">Note</label><textarea id="note" name="note" rows="3"><%= e.note || "" %></textarea></div>
+            <button class="btn btn-small" type="submit">Save correction</button>
+          </form>
+        </details>
+      <% } else { %>
+        <p class="muted">Viewers can look but not approve or reject.</p>
+      <% } %>
+    </section>
+  </div>
+
+  <section class="mt16">
+    <h2 class="underline-coral">Photos (<%= photos.length %>)</h2>
+    <div class="gallery mt12">
+      <% photos.forEach(function (p) { %>
+        <figure>
+          <% if (p.complete) { %>
+            <img src="/admin/field/photo/<%= p.client_uuid %>" alt="Field photo for this entry" width="640" height="480" loading="lazy">
+          <% } else { %>
+            <div class="photo-wait">Still uploading from the phone…</div>
+          <% } %>
+          <figcaption>
+            <% if (!p.consents.length) { %>No identifiable people.
+            <% } else { %>Consent recorded for: <%= p.consents.map(function (c) { return c.name + (c.minor ? " (child; guardian " + c.guardian + " consented)" : ""); }).join(", ") %><% } %>
+          </figcaption>
+        </figure>
+      <% }) %>
+      <% if (!photos.length) { %><p class="muted">No photos.</p><% } %>
+    </div>
+  </section>
+</div>
+<%- include("../partials/admin-footer") %>
