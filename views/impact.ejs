@@ -59,17 +59,19 @@
 <%
   // One filter for the whole middle of the page: stats, map, location list and results table.
   function filterBar(id) { %>
+        <span class="pillar-select-wrap">
         <select class="pillar-select" id="<%= id %>" data-filter>
           <option value="all">All pillars (<%= points.length %>)</option>
           <% filters.forEach(function (f) { %><option value="<%= f.cat %>"><%= f.name %> (<%= catCount(f.cat) %>)</option><% }) %>
-        </select>
+        </select><%- icon("chevron", 18) %>
+        </span>
 <% } %>
 <section class="site-section" id="projects-map">
   <div class="wrap">
     <div class="section-heading">
       <span class="eyebrow">Where we work</span>
       <h2>Projects across the Solomon Islands.</h2>
-      <p class="muted">Choose a pillar to filter the numbers, the map and the results table together. Tap a marker to jump to its latest results.</p>
+      <p class="muted">Choose a pillar to filter the numbers, the map and the results table together. Tap a marker to jump to its latest results in the table below the map.</p>
     </div>
 
     <div class="impact-filterbar">
@@ -94,38 +96,7 @@
         <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
       </ul>
       <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
-      <details class="impact-locations">
-        <summary>All locations (<span id="map-list-count"><%= points.length %></span>)</summary>
-        <ul class="list" id="map-list">
-          <% points.forEach(function (p) { %>
-            <li data-cat="<%= p.cat %>">
-              <span><strong><%= p.name %></strong><br><span class="muted"><%= p.label %><%= p.detail ? " · " + p.detail : "" %></span></span>
-              <span class="map-list-actions">
-                <span class="tag <%= p.kind === "business" ? "tag-planned" : (p.status === "completed" ? "tag-completed" : (p.status === "planned" ? "tag-planned" : "")) %>"><%= p.kind === "business" ? "business" : p.status %></span>
-                <button type="button" class="btn btn-ghost btn-small map-show" data-id="<%= p.id %>">Show on map</button>
-              </span>
-            </li>
-          <% }) %>
-          <% if (!points.length) { %><li>No approved field entries to show yet.</li><% } %>
-        </ul>
-      </details>
-    </div>
-  </div>
-</section>
-
-<section class="site-section site-section-sand" id="results">
-  <div class="wrap">
-    <div class="section-heading">
-      <span class="eyebrow">Recent project results</span>
-      <h2 id="results-title">What our teams reported.</h2>
-      <p class="muted">The <%= TABLE_LIMIT %> newest field reports, each reviewed and approved by SRCA staff before it appears here.</p>
-    </div>
-    <div class="impact-card results-card">
-      <div class="impact-card-head results-head">
-        <label class="impact-filter-label" for="filter-table">Showing</label>
-        <% filterBar("filter-table") %>
-        <span class="muted r-tip">Select an entry to see its details.</span>
-      </div>
+      <div class="results-wrap" id="results">
       <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">
         <caption class="sr-only">Recent approved field results. Select an entry to show its details.</caption>
         <thead>
@@ -151,7 +122,7 @@
                 </button>
               </td>
               <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
-              <td class="r-chev" aria-hidden="true"><%- icon("arrow", 18) %></td>
+              <td class="r-chev" aria-hidden="true"><%- icon("chevron", 20) %></td>
             </tr>
             <tr class="r-detail" id="detail-<%= r.id %>" data-for="result-<%= r.id %>" hidden>
               <td colspan="4">
@@ -169,12 +140,13 @@
           <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted">No approved results for this pillar yet.</td></tr>
         </tbody>
       </table>
+      </div>
       <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.</p>
     </div>
   </div>
 </section>
 
-<section class="site-section" id="reports">
+<section class="site-section site-section-sand" id="reports">
   <div class="wrap reports">
     <div>
       <span class="eyebrow">Accountability</span>

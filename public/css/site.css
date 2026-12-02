@@ -1600,7 +1600,7 @@ a.stat { text-decoration: none; color: inherit; }
 .r-chev .icon { transform: rotate(90deg); transition: transform .2s; }
 .r-row.is-open .r-chev .icon { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .r-chev .icon { transition: none; } }
-.rtable tr.r-detail td { background: #FBFAF7; border-top: 0; padding: 4px 14px 18px; }
+.rtable tr.r-detail td { background: var(--teal-tint); border-top: 0; padding: 12px 14px; }
 .r-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: 0; padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 .r-facts dt { font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .r-facts dd { margin: 2px 0 0; }
@@ -1618,3 +1618,17 @@ a.stat { text-decoration: none; color: inherit; }
 /* Phone menu: scrolls by itself; the page underneath is locked while it is open. */
 @media (max-width: 899.98px) { .site-nav.open { max-height: var(--menu-max, 80vh); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } }
 html.menu-open, html.menu-open body { overflow: hidden; }
+
+/* Results table sits inside the map card, right under the map. */
+.results-wrap { margin: 16px -20px 0; border-top: 1px solid var(--line); }
+.impact-card .source-note { margin: 0 -20px -20px; border-radius: 0 0 20px 20px; border-top: 1px solid var(--line); }
+.rtable tbody tr.r-row.is-open td { padding-bottom: 12px; }
+/* Open entry: the row and its details read as one tinted block, with equal space above and below the details box. */
+.r-chev { text-align: right; }
+.r-chev .icon { transform: none; transition: transform .2s; }
+.r-row.is-open .r-chev .icon { transform: rotate(180deg); }
+/* Pillar dropdown: hugs its text, caret at the right end. */
+.pillar-select-wrap { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
+.pillar-select { -webkit-appearance: none; appearance: none; padding: 0 42px 0 16px; width: auto; }
+.pillar-select-wrap .icon { position: absolute; right: 14px; pointer-events: none; color: var(--navy); }
+@media (max-width: 560px) { .rtable tr.r-detail td { padding: 10px; } }
