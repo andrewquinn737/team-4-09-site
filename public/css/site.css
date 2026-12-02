@@ -1798,6 +1798,13 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 
 /* Results table sits inside the map card, right under the map. */
 .results-wrap { margin: 16px -20px 0; border-top: 1px solid var(--line); }
+.results-controls { margin: 16px 0; text-align: center; }
+.results-controls p { margin: 0 0 8px; }
+.results-controls .is-complete .icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .rtable .r-reveal { animation: r-reveal .25s ease-out; }
+}
+@keyframes r-reveal { from { opacity: .65; } to { opacity: 1; } }
 .impact-card .source-note { margin: 0 -20px -20px; border-radius: 0 0 20px 20px; border-top: 1px solid var(--line); }
 .rtable tbody tr.r-row.is-open td { padding-bottom: 12px; }
 /* Open entry: the row and its details read as one tinted block, with equal space above and below the details box. */
