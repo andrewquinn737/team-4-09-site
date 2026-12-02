@@ -115,33 +115,40 @@
         >
 
         <div class="home-update-copy">
-          <span class="eyebrow">Latest News</span>
-          <h2><%= update.title %></h2>
-          <p><%= update.summary %></p>
-
-          <a class="card-link" href="/our-work">
-            Read the update <%- icon("arrow", 18) %>
-          </a>
+          <header>
+            <span class="eyebrow">Latest News</span>
+            <h2><%= update.title %></h2>
+          </header>
+          <div class="home-update-details">
+            <p><%= update.summary %></p>
+            <a class="card-link" href="/our-work">
+              Read the update <%- icon("arrow", 18) %>
+            </a>
+          </div>
         </div>
       </article>
     <% } %>
 
     <article class="home-update-card home-accountability">
       <div class="home-update-copy">
-        <span class="eyebrow home-accountability-eyebrow">
-          <svg width="22" height="22" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>
-            <path d="m9 12 2 2 4-4"/>
-          </svg>
-          Accountability
-        </span>
-        <h2>Built on trust.</h2>
-        <p>We believe in responsible stewardship, transparency, and measurable results.</p>
-        <a class="card-link" href="/accountability">
-          Explore our accountability <%- icon("arrow", 18) %>
-        </a>
+        <header>
+          <span class="eyebrow home-accountability-eyebrow">
+            <svg width="22" height="22" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            Accountability
+          </span>
+          <h2>Built on trust.</h2>
+        </header>
+        <div class="home-update-details">
+          <p>We believe in responsible stewardship, transparency, and measurable results.</p>
+          <a class="card-link" href="/accountability">
+            Explore our accountability <%- icon("arrow", 18) %>
+          </a>
+        </div>
       </div>
     </article>
   </div>
