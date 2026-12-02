@@ -13,7 +13,11 @@ const designs = {
     approach: "Creating pathways to opportunity",
     steps: [["cap", "Expand access"], ["book", "Provide resources"], ["users", "Support learning"]],
     goalBreaks: [1, 2],
-    features: [["g-education-class.jpg", "Classroom support"]],
+    features: [{
+      file: "g-education-class.jpg",
+      heading: "Classroom support",
+      description: "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training.",
+    }],
     goal: "Every child deserves a chance to learn.",
     cta: "Help build a brighter future.",
   },
@@ -29,8 +33,18 @@ const designs = {
     steps: [["home", "Safe homes"], ["drop", "Clean water"], ["shield", "Better sanitation"]],
     goalBreaks: [2, 3],
     features: [
-      ["g-home-after.jpg", "Home repairs"],
-      ["g-wash-station.jpg", "Water, sanitation and hygiene"],
+      {
+        file: "g-home-after.jpg",
+        heading: "Home repairs",
+        description: "A family’s home with failing walls was rebuilt so they had a safe place to live. SRCA’s housing program helps widows, older people and single parents with repairs and aims to make homes more resilient to natural disasters.",
+        takeaway: ["home", "A family home rebuilt"],
+      },
+      {
+        file: "g-wash-station.jpg",
+        heading: "Water, sanitation and hygiene",
+        description: "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SRCA’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness.",
+        takeaway: ["drop", "Safe water closer to home"],
+      },
     ],
     goal: "A foundation for a better life.",
     cta: "Help meet essential needs.",
@@ -46,7 +60,11 @@ const designs = {
     approach: "Building skills and livelihoods",
     steps: [["briefcase", "Create jobs"], ["tools", "Develop skills"], ["leaf", "Build independence"]],
     goalBreaks: [1, 3],
-    features: [["g-business-class.jpg", "Small business classes"]],
+    features: [{
+      file: "g-business-class.jpg",
+      heading: "Small business classes",
+      description: "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term.",
+    }],
     goal: "A lasting livelihood close to home.",
     cta: "Help create lasting opportunities.",
     ctaLabel: "Partner with us",
@@ -56,9 +74,9 @@ const designs = {
 const design = Object.hasOwn(designs, pillar.slug) ? designs[pillar.slug] : {};
 const photosByFile = new Map(photos.map((photo) => [photo.file, photo]));
 const introPhoto = photosByFile.get(design.introPhoto);
-const features = (design.features || []).flatMap(([file, heading]) => {
-  const photo = photosByFile.get(file);
-  return photo ? [{ photo, heading }] : [];
+const features = (design.features || []).flatMap((feature) => {
+  const photo = photosByFile.get(feature.file);
+  return photo ? [{ ...feature, photo }] : [];
 });
 const goals = pillar.goals.split(";").map((goal) => goal.trim()).filter(Boolean);
 // Keep the database goals in their existing order within the three program areas.
@@ -130,20 +148,21 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </div>
     <div class="pillar-project-list">
       <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
-      <% [...features, ...projects.map((project) => ({ project }))].forEach(({ photo, heading, project }) => {
+      <% [...features, ...projects.map((project) => ({ project }))].forEach(({ photo, heading, description, takeaway, project }) => {
         const entries = project ? results.filter((result) => result.project_id === project.id) : [];
         const fieldPhoto = entries.find((result) => result.photo);
         const photoSrc = photo ? "/img/photos/" + photo.file + "?v=" + v : fieldPhoto ? "/impact/photo/" + fieldPhoto.photo : "";
       %>
-        <article class="pillar-split pillar-project<%= photoSrc ? " pillar-split-photo" : "" %>">
+        <article class="pillar-project<%= photoSrc ? " pillar-project-with-photo" : "" %>">
           <% if (photoSrc) { %>
-            <div class="pillar-photo"><img src="<%= photoSrc %>" alt="<%= photo ? photo.alt_text : "Field photo from " + project.name %>" width="640" height="480" loading="lazy"></div>
+            <div class="pillar-project-photo"><img src="<%= photoSrc %>" alt="<%= photo ? photo.alt_text : "Field photo from " + project.name %>" width="640" height="480" loading="lazy"></div>
           <% } %>
-          <div class="pillar-copy">
-            <% if (project) { %><span class="tag tag-<%= project.status %>"><%= project.status %></span><% } %>
+          <div class="pillar-copy pillar-project-copy">
+            <p class="eyebrow"><%= pillar.name %></p>
             <h3><%= project ? project.name : heading %></h3>
             <% if (project) { %>
               <div class="meta">
+                <span class="tag tag-<%= project.status %>"><%= project.status %></span>
                 <span><%- icon("pin", 16) %><%= project.province %> Province</span>
                 <% if (project.started_on) { %><span>Since <%= isJobCreation ? day(project.started_on) : new Date(project.started_on).getUTCFullYear() %></span><% } %>
               </div>
@@ -165,8 +184,11 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
                   <% }) %>
                 </ul>
               <% } %>
-            <% } else if (photo.caption && photo.caption !== heading) { %>
-              <p><%= photo.caption %></p>
+            <% } else { %>
+              <p><%= description %></p>
+              <% if (takeaway) { %>
+                <p class="pillar-project-takeaway"><%- icon(takeaway[0], 18) %><%= takeaway[1] %></p>
+              <% } %>
             <% } %>
           </div>
         </article>
