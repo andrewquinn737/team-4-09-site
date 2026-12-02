@@ -6,21 +6,21 @@
 <%- include("partials/header") %>
 
 <section class="home-hero">
-<!-- Community photograph for the homepage banner -->
-<img class="art"
-     src="/img/hero-community.png?v=<%= v %>"
-     alt=""
-     width="1200"
-     height="800">  <div class="wrap">
-    <div class="panel">
-      <h1><%= text.tagline %></h1>
-      <p><%= text.mission %></p>
+  <!-- Keep the group framed independently of the full-width backdrop. -->
+  <img class="home-hero-photo" src="/img/hero-community.png"
+       alt="" width="1388" height="1246" fetchpriority="high">
+  <div class="wrap">
+    <div class="home-hero-copy">
+      <span class="eyebrow">Solomon Rise &amp; Care</span>
+      <h1>Creating lasting change across the Solomon Islands.</h1>
+      <p>We partner with local communities to expand education, meet basic needs, and create sustainable jobs.</p>
       <div class="btn-row">
-        <a class="btn" href="/our-work">Explore our work <%- icon("arrow", 18) %></a>
-        <a class="btn btn-outline" href="/get-involved">Partner with us <%- icon("arrow", 18) %></a>
+        <a class="btn btn-sun" href="/our-work">Our work</a>
+        <a class="btn home-hero-secondary" href="/get-involved">Get involved</a>
       </div>
     </div>
   </div>
+  <img class="home-hero-wave" src="/img/home-hero-wave.svg?v=<%= v %>" alt="" aria-hidden="true">
 </section>
 
 <!-- Three pillars of SR&C -->
