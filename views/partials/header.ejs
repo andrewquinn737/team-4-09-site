@@ -9,7 +9,7 @@
     { href: "/about", label: "About", tab: "about" },
     { href: "/get-involved", label: "Get Involved", tab: "involved" },
   ];
-  function current(item) {ab
+  function current(item) {
     if (item.href === "/") return path === "/";
     if (path.startsWith(item.href)) return true;
     return (item.sub || []).some(function (s) { var base = s[0].split("?")[0]; return base !== "/" && (path === base || path.startsWith(base + "/")); });
