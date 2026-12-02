@@ -20,7 +20,6 @@ const designs = {
     }],
     goal: "Every child deserves a chance to learn.",
     ctaTitle: "Help build a brighter future.",
-    navSubtitle: "School fees, supplies and mentoring",
   },
   "basic-needs": {
     headline: "Meeting essential needs. Restoring dignity.",
@@ -49,7 +48,6 @@ const designs = {
     ],
     goal: "A foundation for a better life.",
     ctaTitle: "Help meet essential needs.",
-    navSubtitle: "Water and shelter",
   },
   "job-creation": {
     headline: "Creating opportunities. Building independence.",
@@ -69,7 +67,6 @@ const designs = {
     }],
     goal: "A lasting livelihood close to home.",
     ctaTitle: "Help create lasting opportunities.",
-    navSubtitle: "Local jobs and business skills",
     ctaLabel: "Partner with us",
     ctaHref: "/contact?type=business",
   },
@@ -144,6 +141,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 
 <% if (design.steps) { %>
 <section class="section pillar-approach" aria-labelledby="pillar-approach-heading">
+  <span class="pillar-approach-pattern" aria-hidden="true"></span>
+  <span class="pillar-approach-pattern" aria-hidden="true"></span>
   <div class="wrap">
     <div class="section-heading">
       <p class="eyebrow">Our Approach</p>
@@ -259,17 +258,15 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <% if (design.ctaTitle && otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
   <div class="wrap">
+    <span class="eyebrow">Discover More</span>
     <h2 id="pillar-nav-heading">Explore Our Other Pillars</h2>
     <ul role="list">
       <% otherPillars.forEach(function (p) { %>
         <li>
           <a class="pillar-nav-link pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>">
-            <span class="pillar-nav-icon"><%- icon(p.icon, 22) %></span>
-            <span class="pillar-nav-copy">
-              <strong><%= p.name %></strong>
-              <span><%= p.subtitle || designs[p.slug].navSubtitle %></span>
-            </span>
-            <%- icon("arrow", 16) %>
+            <span class="pillar-nav-icon"><%- icon(p.icon, 28) %></span>
+            <strong class="pillar-nav-name"><%= p.name %></strong>
+            <%- icon("arrow", 20) %>
           </a>
         </li>
       <% }) %>
