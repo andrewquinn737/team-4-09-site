@@ -212,7 +212,7 @@ async function recentResults(limit = 6, pillarId = null) {
       select (array_agg(x.client_uuid order by x.id))[1] as client_uuid, count(*)::int as n
       from field_photos x where x.entry_uuid = fe.client_uuid and x.complete
     ) ph on true
-    where fe.result_rank <= $1
+    where ($1::int is null or fe.result_rank <= $1) -- null = no limit: the Impact page shows them all
     order by fe.entry_date desc, fe.id desc`, [limit, pillarId]);
   return rows;
 }
