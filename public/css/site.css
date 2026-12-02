@@ -382,69 +382,108 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage pillar section ---------- */
 
-.home-pillars {
+.page-section.home-pillars {
   background: var(--sand);
-  padding: 64px 0;
+  padding: 24px 0 32px;
 }
 
 .home-pillars .section-heading {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 18px;
 }
 
+.home-pillars .section-heading .eyebrow,
+.home-pillars .section-heading h2 { margin-bottom: 4px; }
+.home-pillars .section-heading p { margin: 0; }
+
 .home-pillars .pillar-cards {
-  gap: 24px;
+  gap: 16px;
+  grid-auto-rows: 1fr;
+}
+
+@media (min-width: 760px) {
+  .home-pillars .pillar-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .home-pillars .pcard {
-  padding: 28px 28px 48px;
+  --pillar-accent: var(--navy);
+  position: relative;
+  overflow: hidden;
   flex-direction: column;
-  gap: 16px;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
 }
 
-/* Soft yellow for Basic Needs */
+.home-pillars .theme-teal {
+  --pillar-accent: var(--lagoon);
+  background: #E1F3FF;
+  border-color: #C5E2F5;
+}
+
 .home-pillars .theme-coral {
-  background: #FBF3D9;
+  --pillar-accent: #805B00;
+  background: #FFF4D2;
   border-color: #E8D9A5;
 }
 
-.home-pillars .theme-coral h3,
-.home-pillars .theme-coral .pc-icon {
-  color: #805B00;
+.home-pillars .theme-green { --pillar-accent: var(--green); }
+
+.home-pillars .home-pillar-photo {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
 }
 
-/* Decorative geometric corner pattern */
-.home-pillars .pcard {
+.home-pillars .home-pillar-body {
   position: relative;
-  overflow: hidden;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
 }
 
-/* Subtle decorative corner accent */
+.home-pillars .home-pillar-copy {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-pillars .pc-icon,
+.home-pillars .pcard h3,
+.home-pillars .home-pillar-explore { color: var(--pillar-accent); }
+
+.home-pillars .pc-icon { width: 44px; height: 44px; }
+.home-pillars .pcard p { line-height: 1.45; }
+
+.home-pillars .home-pillar-explore {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: .9rem;
+  font-weight: 800;
+}
+
+.home-pillars .pcard:is(:hover, :focus-visible) .home-pillar-explore {
+  text-decoration: underline;
+}
+
+/* Rotate the hero's diamond strip into the corner and tint it with the card accent. */
 .home-pillars .pcard::after {
   content: "";
   position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 95px;
-  height: 45px;
-  opacity: 0.18;
+  right: -12px;
+  bottom: -25px;
+  width: 74px;
+  height: 110px;
+  background: var(--pillar-accent);
+  mask: url("/img/home-hero-diamonds.svg?v=2") center / contain no-repeat;
+  transform: rotate(180deg);
+  opacity: .12;
   pointer-events: none;
-  background: url("/img/triangle-pattern.svg") center / cover,
-              currentColor;
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
-
-/* Match the pattern to each pillar */
-.home-pillars .theme-teal::after {
-  color: var(--lagoon);
-}
-
-.home-pillars .theme-coral::after {
-  color: #805B00;
-}
-
-.home-pillars .theme-green::after {
-  color: var(--green);
 }
 
 /* ---------- Home "Our Impact" strip ---------- */
