@@ -1398,3 +1398,48 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 .site-section-tight { padding-top: 0; }
+
+/* ---------- A color for each main tab (meanings) ----------
+   Home       flag blue    the Pacific Ocean (the flag's blue stands for water)
+   Our Work   flag green   the land and its fertility
+   Impact     flag yellow  sunshine: results brought into the light
+   About      shell red    red shell money (tafuliae) of Malaita's Langalanga Lagoon,
+                           described by its makers as the people's identity
+   Get Involved  navy      the flag's starfield: the island groups together
+   The pillar pages keep their own pillar colors. */
+.site-hero-sun {
+  --pillar-accent: var(--sun);
+  --pillar-hero-bg: var(--sun);
+  --pillar-hero-ink: var(--navy);
+  --pillar-hero-pattern: var(--navy);
+}
+.site-hero-sun .eyebrow { color: var(--navy); }
+.site-hero-sun .eyebrow::before { background: var(--navy); }
+.site-hero-sun .btn-sun { background: var(--navy); color: #fff; }   /* a yellow button would vanish on yellow */
+.site-hero-sun .btn-sun:hover { background: var(--lagoon); color: #fff; }
+.site-hero-sun .site-hero-secondary:hover { background: var(--navy); color: #fff; }
+.site-hero-sun .site-hero-badge { background: rgb(255 255 255 / .55); border-color: rgb(16 42 67 / .25); }
+.site-hero-coral { --pillar-accent: var(--coral); --pillar-hero-bg: var(--coral); }
+.site-hero-navy  { --pillar-accent: var(--navy);  --pillar-hero-bg: var(--navy); }
+
+/* Home's wave along the bottom of the hero; keep the text clear of it. */
+.site-hero-waved .home-hero-wave { z-index: 1; }
+@media (min-width: 760px) { .site-hero-waved .wrap { padding-bottom: 72px; } }
+@media (min-width: 900px) { .site-hero-waved .wrap { padding-bottom: 112px; } }
+
+/* Menu: the current tab's underline (and hover) takes that tab's color. */
+.site-nav a[data-tab="work"][aria-current="page"] { color: var(--green); }
+.site-nav a[data-tab="impact"][aria-current="page"] { color: #805B00; }
+.site-nav a[data-tab="about"][aria-current="page"] { color: var(--coral-ink); }
+.site-nav a[data-tab="involved"][aria-current="page"] { color: var(--navy); }
+@media (min-width: 900px) {
+  .site-nav > ul > li > a[data-tab][aria-current="page"] { color: var(--navy); }
+  .site-nav > ul > li > a[data-tab="work"][aria-current="page"] { border-bottom-color: var(--green); }
+  .site-nav > ul > li > a[data-tab="impact"][aria-current="page"] { border-bottom-color: var(--sun); }
+  .site-nav > ul > li > a[data-tab="about"][aria-current="page"] { border-bottom-color: var(--coral); }
+  .site-nav > ul > li > a[data-tab="involved"][aria-current="page"] { border-bottom-color: var(--navy); }
+  .site-nav > ul > li > a[data-tab="work"]:hover { color: var(--green); }
+  .site-nav > ul > li > a[data-tab="impact"]:hover { color: #805B00; }
+  .site-nav > ul > li > a[data-tab="about"]:hover { color: var(--coral-ink); }
+  .site-nav > ul > li > a[data-tab="involved"]:hover { color: var(--navy); }
+}

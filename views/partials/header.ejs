@@ -3,11 +3,11 @@
   var orgName = (typeof site !== "undefined" && site.org_name) || "Solomon Rise & Care Association";
   var pillarLinks = (typeof navPillars !== "undefined" ? navPillars : []).map(function (p) { return ["/our-work/" + p.slug, p.name]; });
   var menu = [
-    { href: "/", label: "Home" },
-    { href: "/our-work", label: "Our Work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
-    { href: "/impact", label: "Impact" },
-    { href: "/about", label: "About", sub: [["/about", "About us"], ["/our-businesses", "Our businesses"], ["/accountability", "Accountability"]] },
-    { href: "/get-involved", label: "Get Involved", sub: [["/contact?type=donor", "Donors"], ["/contact?type=university", "Universities"], ["/contact?type=business", "Businesses"], ["/contact", "Contact us"]] },
+    { href: "/", label: "Home", tab: "home" },
+    { href: "/our-work", label: "Our Work", tab: "work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
+    { href: "/impact", label: "Impact", tab: "impact" },
+    { href: "/about", label: "About", tab: "about", sub: [["/about", "About us"], ["/our-businesses", "Our businesses"], ["/accountability", "Accountability"]] },
+    { href: "/get-involved", label: "Get Involved", tab: "involved", sub: [["/contact?type=donor", "Donors"], ["/contact?type=university", "Universities"], ["/contact?type=business", "Businesses"], ["/contact", "Contact us"]] },
   ];
   function current(item) {
     if (item.href === "/") return path === "/";
@@ -29,7 +29,7 @@
       <ul>
         <% menu.forEach(function (m) { %>
           <li class="<%= m.sub ? "has-sub" : "" %>">
-            <a href="<%= m.href %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %><% if (m.sub) { %><%- icon("chevron", 16) %><% } %></a>
+            <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %><% if (m.sub) { %><%- icon("chevron", 16) %><% } %></a>
             <% if (m.sub) { %>
               <ul class="sub">
                 <% m.sub.forEach(function (s) { %><li><a href="<%= s[0] %>"><%= s[1] %></a></li><% }) %>
