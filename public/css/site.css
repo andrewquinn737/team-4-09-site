@@ -1032,15 +1032,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .banner-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,59,92,.75), rgba(18,59,92,.15)); }
 .work-pillar-list { display: grid; gap: 16px; }
 
-.work-approach-heading p { max-width: 46ch; }
-.work-approach-heading::after {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 3px;
-  margin-top: 12px;
-  background: var(--green);
-}
 .prow {
   display: grid;
   gap: 0;
@@ -1467,6 +1458,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading h2 { margin-bottom: 4px; }
 .site-section .section-heading p { margin: 0; }
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
+.site-section .work-approach-heading { margin-bottom: 18px; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 .site-section-tight { padding-top: 0; }
 
