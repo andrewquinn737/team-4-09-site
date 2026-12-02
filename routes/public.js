@@ -21,7 +21,7 @@ let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
     const [pillars, text] = await Promise.all([
-      pool.query("select slug, name from pillars order by sort_order"),
+      pool.query("select slug, name, icon from pillars order by sort_order"),
       siteText(),
     ]);
     chrome = { at: Date.now(), pillars: pillars.rows, text };
