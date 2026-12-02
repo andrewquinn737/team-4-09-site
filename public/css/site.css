@@ -1517,17 +1517,19 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading h2 { margin-bottom: 4px; }
 .site-section .section-heading p { margin: 0; }
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
-.site-section .work-approach-heading { margin-bottom: 18px; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 .site-section-tight { padding-top: 0; }
 
-/* ---------- Our Work updates and projects ---------- */
-.site-section.work-activity { padding-block: clamp(44px, 6vw, 76px); }
+/* ---------- Our Work sections ---------- */
+.site-section.work-approach { padding-block: 24px 32px; }
+.work-approach .work-approach-heading { margin-bottom: 18px; }
+.site-section.work-activity { padding-block: 28px; }
 .work-activity .section-heading { margin-bottom: clamp(30px, 5vw, 54px); }
 .work-activity-grid { display: grid; gap: clamp(28px, 4vw, 44px); }
 .work-activity-grid h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 14px; }
 
 .work-updates, .work-projects { list-style: none; margin: 0; padding: 0; }
+.work-update, .work-projects { background: var(--sand); }
 .work-updates { display: grid; gap: 14px; }
 .work-update {
   display: grid;
