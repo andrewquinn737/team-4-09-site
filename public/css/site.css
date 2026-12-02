@@ -278,7 +278,7 @@ body { background: var(--paper); }
   inset: 0 auto 0 0;
   width: var(--diamond-strip);
   background: url("/img/home-hero-diamonds.svg?v=2") left center / 100% auto repeat-y;
-  opacity: .45;
+  opacity: .38;
   pointer-events: none;
 }
 
@@ -340,10 +340,9 @@ body { background: var(--paper); }
     --diamond-strip: clamp(68px, 10vw, 110px);
     --copy-inset: max(calc(var(--diamond-strip) + 6px), calc((100% - 1120px) / 2 + 22px));
     display: grid;
-    min-height: max(500px, 39vw);
+    min-height: max(440px, calc(39vw - 60px));
   }
 
-  /* Keep the first 46% of the hero solid blue, then fade in before the faces. */
   .home-hero-photo {
     position: absolute;
     inset: 0 0 0 auto;
@@ -352,13 +351,13 @@ body { background: var(--paper); }
     height: 100%;
     object-fit: cover;
     object-position: center 74%;
-    mask-image: linear-gradient(90deg, transparent 10%, #000 21%);
+    mask-image: linear-gradient(90deg, transparent 4%, rgb(0 0 0 / .12) 10%, rgb(0 0 0 / .5) 18%, rgb(0 0 0 / .88) 26%, #000 32%);
   }
 
   .home-hero .wrap {
     display: grid;
     align-content: center;
-    padding: 56px 55% 56px var(--copy-inset);
+    padding: 40px 55% 40px var(--copy-inset);
   }
 
   .home-hero-wave {
