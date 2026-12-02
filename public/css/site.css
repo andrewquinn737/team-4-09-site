@@ -297,22 +297,14 @@ body { background: var(--paper); }
   .site-header .menu-toggle { flex-shrink: 0; }
 }
 
-.site-nav .has-sub > a { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.site-nav .sub { list-style: none; margin: 0; padding: 0 0 6px 14px; }
-.site-nav .sub a { font-weight: 600; border: 0; padding: 8px 4px; color: var(--muted); }
 @media (min-width: 900px) {
   .site-header .wrap { min-height: 87px; }
   .site-header .lockup img { height: 68px; }
   .site-header .lockup-abbr { font-size: 1.65rem; }
   .site-nav > ul { gap: 2px; }
-  .site-nav > ul > li { position: relative; }
   .site-nav > ul > li > a { display: flex; align-items: center; min-height: 87px; font-weight: 700; padding: 3px 12px 0; border-radius: 0; border-bottom: 3px solid transparent; }
   .site-nav > ul > li > a:hover { background: none; color: var(--lagoon); }
   .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
-  .site-nav .sub { display: none; position: absolute; top: 100%; left: 0; min-width: 220px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; z-index: 30; }
-  .site-nav .has-sub:hover .sub, .site-nav .has-sub:focus-within .sub { display: block; }
-  .site-nav .sub a { padding: 9px 12px; border-radius: 8px; color: var(--ink); }
-  .site-nav .sub a:hover { background: var(--teal-tint); }
   .site-nav .nav-cta { display: none; }
 }
 
@@ -1682,10 +1674,8 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .pillar-select { -webkit-appearance: none; appearance: none; padding: 0 42px 0 16px; width: auto; }
 .pillar-select-wrap .icon { position: absolute; right: 14px; pointer-events: none; color: var(--navy); }
 @media (max-width: 560px) { .rtable tr.r-detail td { padding: 10px; } }
-/* Phone menu: sub-links line up with the main links, and Get Involved is a proper button. */
+/* Phone menu: style the Get Involved button. */
 @media (max-width: 899.98px) {
-  .site-nav .sub { padding: 0 0 6px 0; }
-  .site-nav .sub a { padding: 9px 4px; }
   .site-nav .nav-cta { margin: 16px 0 6px; }
   .site-nav .nav-cta a { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 28px; border-radius: 999px; font-size: 1rem; font-weight: 800; color: var(--navy); border: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
 }
