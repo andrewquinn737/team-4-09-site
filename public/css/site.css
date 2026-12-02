@@ -1029,7 +1029,30 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .banner h1 { color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); margin-bottom: 8px; }
 .banner p { color: #fff; max-width: 34rem; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); margin: 0; }
 .banner-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,59,92,.75), rgba(18,59,92,.15)); }
-.prow { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); box-shadow: var(--shadow); }
+.prow {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.prow-teal { --pillar-accent: var(--lagoon); }
+.prow-coral { --pillar-accent: var(--coral); }
+.prow-green { --pillar-accent: var(--green); }
+.prow:hover { color: inherit; }
+.prow:focus-visible { outline-color: var(--pillar-accent, var(--lagoon)); }
+.prow .card-link { text-decoration: underline; }
+@media (hover: hover) {
+  .prow:hover {
+    border-color: var(--pillar-accent, var(--lagoon));
+    box-shadow: 0 2px 4px rgba(18, 59, 92, .07), 0 14px 28px -16px rgba(18, 59, 92, .3);
+  }
+}
 @media (min-width: 860px) { .prow { grid-template-columns: 260px 1fr 280px; } }
 .prow + .prow { margin-top: 16px; }
 .prow-photo { position: relative; height: 170px; overflow: hidden; }
@@ -1361,11 +1384,14 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
     #main :is(.btn, .card-link, .pillar-nav-link) > .motion-arrow,
     .home-pillar-explore > span { transition: transform .18s ease-out; }
     #main :is(.btn, .card-link, .pillar-nav-link):is(:hover, :focus-visible) > .motion-arrow,
+    #main .prow:is(:hover, :focus-visible) .card-link > .motion-arrow,
     .home-pillars .pcard:is(:hover, :focus-visible) .home-pillar-explore > span {
       transform: translateX(4px);
     }
 
-    #main :is(a.card, a.pcard, a.tile) {
+    .prow:hover { transform: translateY(-3px); }
+
+    #main :is(a.card, a.pcard, a.tile, .prow) {
       transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;
     }
   }
