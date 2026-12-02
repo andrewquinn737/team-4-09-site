@@ -1,3 +1,6 @@
+<% var signedInF = typeof user !== "undefined" && user && user.role !== "field"; %>
 </main>
+<% if (signedInF) { %></div>
+<script src="/js/admin-nav.js?v=<%= v %>" defer></script><% } %>
 </body>
 </html>

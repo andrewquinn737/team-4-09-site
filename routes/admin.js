@@ -26,6 +26,25 @@ function loginLimit(req, res, next) {
   next();
 }
 
+// Sidebar badges (views/partials/admin-header.ejs): new inquiries, entries waiting for review,
+// failed emails. One small query per staff page; a failure just hides the badges.
+router.use(async (req, res, next) => {
+  const u = req.session && req.session.user;
+  if (!u || u.role === "field" || req.method !== "GET") return next();
+  try {
+    const { rows } = await pool.query(`select
+        (select count(*) from contacts where status = 'new')::int as inquiries,
+        (select count(distinct contact_id) from inquiries where first_response_at is null
+           and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue,
+        (select count(*) from field_entries where review_status = 'pending')::int as pending,
+        (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed"`);
+    res.locals.navCounts = rows[0];
+  } catch (err) {
+    res.locals.navCounts = {};
+  }
+  next();
+});
+
 const userCount = async () => (await pool.query("select count(*)::int as n from users")).rows[0].n;
 const safeNext = (url) => (typeof url === "string" && url.startsWith("/admin") && !url.startsWith("//") ? url : "/admin");
 
@@ -86,30 +105,30 @@ router.post("/logout", csrf, (req, res) => {
   req.session.destroy(() => res.redirect("/admin/login"));
 });
 
-// Dashboard: tiles for each admin area (from the team's sketches).
+// Overview: what needs attention, plus a few key numbers. Every section is in the sidebar.
 router.get("/", requireLogin, page(async (req, res) => {
+  const payments = require("../lib/payments");
+  const live = payments.configured() && !payments.testMode(); // count test gifts only while testing
   const { rows } = await pool.query(`select
-      (select count(*) from projects)::int as projects,
-      (select count(*) from businesses)::int as businesses,
-      (select count(*) from partners)::int as partners,
-      (select count(*) from updates)::int as stories,
-      (select count(*) from social_accounts)::int as social_accounts,
-      (select count(*) from inquiries where referral_source is not null and submitted_at > now() - interval '28 days')::int as social_inquiries,
-      (select count(*) from users)::int as users,
-      (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
-      (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
-      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
-      (select count(*) from field_entries where review_status = 'approved' and posted_at is null and entry_date > current_date - 60)::int as ready_to_post,
-      (select count(*) from giving_levels where active)::int as giving_levels,
-      (select count(*) from campaigns where active)::int as campaigns,
-      (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and paid_at >= date_trunc('month', now()) and livemode is not false)::bigint as gifts_month_cents,
-      (select count(*) from donations where status = 'paid' and livemode is not false)::int as gifts_paid,
-      (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
-      (select count(*) from field_entries where review_status = 'pending')::int as pending,
       (select count(*) from contacts where status = 'new')::int as new_contacts,
       (select count(distinct contact_id) from inquiries where first_response_at is null
-         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
-  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0], mailOn: require("../lib/mailer").configured(), payOn: require("../lib/payments").configured(), payTest: require("../lib/payments").testMode() });
+         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries,
+      (select count(*) from field_entries where review_status = 'pending')::int as pending,
+      (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
+      (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
+      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
+      (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and livemode is not distinct from $1
+         and paid_at >= date_trunc('month', now()))::bigint as gifts_month_cents,
+      (select count(distinct subscription_id) from donations where status = 'paid' and livemode is not distinct from $1
+         and subscription_id is not null and subscription_ended_at is null)::int as monthly_donors,
+      (select count(*) from inquiries where submitted_at > now() - interval '28 days')::int as inquiries_28,
+      (select count(*) from field_entries where review_status = 'approved' and entry_date > current_date - 28)::int as results_28,
+      (select count(*) from campaigns where active)::int as campaigns,
+      (select count(*) from social_accounts)::int as social_accounts`, [live]);
+  res.render("admin/dashboard", {
+    title: "Overview", stats: rows[0], mailOn: require("../lib/mailer").configured(),
+    payOn: payments.configured(), payTest: payments.testMode(),
+  });
 }));
 
 // ---- Pages & stories: the news stories and the editable page text, in one place -------
@@ -120,11 +139,26 @@ router.get("/content", requireLogin, page(async (req, res) => {
                 from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
     pool.query("select key, value, updated_at from site_text order by key"),
   ]);
-  const [levels, campaigns] = await Promise.all([
-    pool.query("select g.id, g.amount, g.title, g.active, p.name as pillar from giving_levels g left join pillars p on p.id = g.pillar_id order by g.sort_order, g.amount"),
-    pool.query("select id, title, goal_amount, raised_amount, active, ends_on from campaigns order by active desc, updated_at desc"),
+  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows.filter((t) => !t.key.startsWith("give_")) });
+}));
+
+// ---- Give page: gift options, goals and the Give page's own wording -----------------------
+// (Online gifts themselves are under Donations: routes/admin-donations.js.)
+// Retired keys from before online giving: the donate page replaced the external link.
+const RETIRED_GIVE_KEYS = ["give_online_url", "give_online_label"];
+router.get("/give", requireLogin, page(async (req, res) => {
+  const [levels, campaigns, text, totals] = await Promise.all([
+    pool.query(`select g.id, g.amount, g.title, g.description, g.active, p.name as pillar,
+                  (select count(*) from donations d where d.giving_level_id = g.id and d.status = 'paid')::int as gifts
+                from giving_levels g left join pillars p on p.id = g.pillar_id order by g.sort_order, g.amount`),
+    pool.query("select id, title, goal_amount, raised_amount, donor_count, active, ends_on from campaigns order by active desc, updated_at desc"),
+    pool.query("select key, value, updated_at from site_text where key like 'give\\_%' order by key"),
+    pool.query("select count(*)::int as n from giving_levels where active"),
   ]);
-  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows, levels: levels.rows, campaigns: campaigns.rows });
+  res.render("admin/give", {
+    title: "Give page", levels: levels.rows, campaigns: campaigns.rows,
+    text: text.rows.filter((t) => !RETIRED_GIVE_KEYS.includes(t.key)), online: require("../lib/payments").configured(),
+  });
 }));
 
 // ---- Reports (any staff role can view; only admins can export) -------------------------

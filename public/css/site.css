@@ -2185,3 +2185,46 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .donate-thanks { max-width: 720px; }
 .amount-chip-other { grid-column: 1 / -1; }
 .amount-chip-other span { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; }
+
+/* ---- Admin layout: top bar + left sidebar (views/partials/admin-header.ejs) ---- */
+.admin-header-inner { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 16px; }
+.admin-header-inner .brand { color: #fff; margin-right: auto; }
+.admin-menu-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.admin-menu-btn[hidden] { display: none; }
+.admin-shell { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 58px); }
+.admin-nav { background: #fff; border-bottom: 1px solid #DDE2E7; padding: 12px 10px 16px; }
+.admin-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.admin-nav-group + .admin-nav-group { margin-top: 10px; }
+.admin-nav-title { margin: 0 0 4px; padding: 0 12px; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.admin-nav a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.admin-nav a svg { color: var(--muted); flex: none; }
+.admin-nav a:hover { background: #F2F4F6; color: var(--navy); }
+.admin-nav a.is-active { background: var(--navy); color: #fff; }
+.admin-nav a.is-active svg { color: #fff; }
+.admin-nav-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--teal-tint); color: var(--lagoon); font-size: .78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.admin-nav-badge.is-alert { background: var(--sun); color: var(--navy); }
+.admin-nav a.is-active .admin-nav-badge { background: #fff; color: var(--navy); }
+.admin-nav-public { margin-top: 14px; font-size: .9rem; color: var(--muted) !important; }
+.admin-main { padding: 24px 0 48px; min-width: 0; }
+/* Phones: the sidebar folds into the Menu button (public/js/admin-nav.js). Without JS it stays open. */
+@media (max-width: 899px) {
+  .admin-shell.nav-closed .admin-nav { display: none; }
+}
+@media (min-width: 900px) {
+  .admin-shell { grid-template-columns: 240px minmax(0, 1fr); }
+  .admin-nav { border-bottom: 0; border-right: 1px solid #DDE2E7; position: sticky; top: 0; align-self: start; height: calc(100vh - 58px); overflow-y: auto; }
+  .admin-menu-btn { display: none !important; }
+  .admin-main .wrap { margin: 0; max-width: 1180px; padding: 0 28px; }
+}
+.todo-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.todo-list a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid #DDE2E7; background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; }
+.todo-list a > svg:first-child { color: var(--lagoon); flex: none; }
+.todo-list a > svg:last-child { margin-left: auto; color: var(--muted); flex: none; }
+.todo-list a:hover { border-color: var(--wave); }
+.todo-list a.is-alert { border-color: var(--sun); background: #FFF8E8; }
+.stat-link { text-decoration: none; display: block; }
+.stat-link:hover { border-color: var(--wave); }
+@media (max-width: 600px) {
+  .admin-header-inner .brand span { display: none; }
+  .admin-header-inner { gap: 8px; padding: 0 12px; }
+}

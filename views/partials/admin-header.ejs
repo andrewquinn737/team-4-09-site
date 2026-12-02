@@ -1,9 +1,46 @@
+<%
+  // Staff pages: a top bar, and (once signed in) a sidebar with every admin section.
+  // The section matching the current address is highlighted; badges come from res.locals.nav
+  // (set in routes/admin.js) and show what needs attention.
+  var signedIn = typeof user !== "undefined" && user && user.role !== "field";
+  var here = typeof path !== "undefined" ? path : "";
+  var nav = typeof navCounts !== "undefined" && navCounts ? navCounts : {};
+  var GROUPS = [
+    { items: [{ href: "/admin", label: "Overview", icon: "home", exact: true }] },
+    { title: "People", items: [
+      { href: "/admin/inquiries", label: "Inquiries", icon: "inbox", badge: nav.inquiries, alert: nav.overdue },
+      { href: "/admin/field", label: "Field entries", icon: "phone", badge: nav.pending },
+      { href: "/admin/reports", label: "Reports", icon: "chart" } ] },
+    { title: "Giving", items: [
+      { href: "/admin/donations", label: "Donations", icon: "heart" },
+      { href: "/admin/give", label: "Give page", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns"] } ] },
+    { title: "Website", items: [
+      { href: "/admin/content", label: "Pages & stories", icon: "news", also: ["/admin/db/t/updates", "/admin/db/t/site_text"] },
+      { href: "/admin/db/t/projects", label: "Projects", icon: "pin", also: ["/admin/db/t/businesses"] },
+      { href: "/admin/db/t/partners", label: "Partners", icon: "users" } ] },
+    { title: "Outreach", items: [
+      { href: "/admin/email", label: "Email", icon: "mail", badge: nav.emailsFailed, alert: nav.emailsFailed },
+      { href: "/admin/social", label: "Social media", icon: "chart" } ] },
+    { title: "System", items: [
+      { href: "/admin/db", label: "Database", icon: "gear" } ].concat(signedIn && user.role === "admin" ? [{ href: "/admin/users", label: "Staff users", icon: "shield" }] : []) },
+  ];
+  // The highlighted item is the one whose address matches the most of the current one.
+  var best = null, bestLen = -1;
+  GROUPS.forEach(function (g) { g.items.forEach(function (it) {
+    [it.href].concat(it.also || []).forEach(function (p) {
+      var hit = it.exact ? here === p || here === p + "/" : here === p || here.indexOf(p + "/") === 0;
+      if (hit && p.length > bestLen) { best = it; bestLen = p.length; }
+    });
+  }); });
+  var iconName = function (n) { try { return icon(n, 18) ? n : "list"; } catch (e) { return "list"; } };
+%>
 <body class="admin-body">
 <a class="skip" href="#main">Skip to content</a>
 <header class="admin-header">
-  <div class="wrap">
+  <div class="admin-header-inner">
+    <% if (signedIn) { %><button class="admin-menu-btn" type="button" aria-controls="admin-nav" aria-expanded="false" hidden><%- icon("menu", 18) %><span><%= best ? best.label : "Menu" %></span></button><% } %>
     <a class="brand" href="/admin"><img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145"><span>SR&amp;C Admin</span></a>
-    <% if (user) { %>
+    <% if (typeof user !== "undefined" && user) { %>
       <div class="admin-user">
         <span class="who"><%= user.name %> · <%= user.role %></span>
         <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sun btn-small" type="submit"><%- icon("logout", 16) %>Log out</button></form>
@@ -13,4 +50,25 @@
     <% } %>
   </div>
 </header>
+<% if (signedIn) { %>
+<div class="admin-shell">
+  <nav class="admin-nav" id="admin-nav" aria-label="Admin sections">
+    <% GROUPS.forEach(function (g) { %>
+      <div class="admin-nav-group">
+        <% if (g.title) { %><p class="admin-nav-title"><%= g.title %></p><% } %>
+        <ul>
+          <% g.items.forEach(function (it) { var on = it === best; %>
+            <li><a href="<%= it.href %>" class="<%= on ? "is-active" : "" %>" <%- on ? 'aria-current="page"' : "" %>>
+              <%- icon(iconName(it.icon), 18) %><span><%= it.label %></span>
+              <% if (it.badge) { %><span class="admin-nav-badge<%= it.alert ? " is-alert" : "" %>"><%= it.badge %></span><% } %>
+            </a></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% }) %>
+    <a class="admin-nav-public" href="/" target="_blank" rel="noopener">View public site ↗</a>
+  </nav>
+  <main id="main" class="admin-main">
+<% } else { %>
 <main id="main" class="section-tight">
+<% } %>

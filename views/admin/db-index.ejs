@@ -1,7 +1,6 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin" class="muted">← Dashboard</a>
   <h1 class="admin-title mt8">Database</h1>
   <p class="muted">Every table in the SRCA database. <%= user.role === "viewer" ? "You can browse and search." : user.role === "editor" ? "You can browse, add and edit rows." : "You can browse, add, edit and delete rows, and run read-only SQL." %> All changes are recorded in the audit log.</p>
   <div class="btn-row mt12">
