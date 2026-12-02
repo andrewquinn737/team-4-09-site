@@ -1714,3 +1714,46 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .site-hero .pillar-hero-photo img { object-position: center 40%; }
 }
 .map-credit { margin: 2px 0 0; font-size: .72rem; color: var(--muted); }
+
+/* ---- Admin > Social --------------------------------------------------------------- */
+.social-steps { padding-left: 20px; display: grid; gap: 10px; }
+.social-steps code, .social-links code { font-size: .82rem; background: var(--sand); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.social-connect { display: grid; gap: 12px; grid-template-columns: 1fr; max-width: 720px; }
+@media (min-width: 700px) { .social-connect { grid-template-columns: 1fr 1fr; } .social-connect .social-token, .social-connect .btn { grid-column: 1 / -1; } .social-connect .btn { justify-self: start; } }
+.social-accounts { display: grid; gap: 12px; }
+@media (min-width: 900px) { .social-accounts { grid-template-columns: 1fr 1fr auto; align-items: center; } }
+.social-account { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.social-account > div { display: grid; flex: 1; min-width: 0; }
+.social-account img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.social-badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 800; flex: none; }
+.social-facebook .social-badge { background: #1877F2; }
+.social-instagram .social-badge { background: #C13584; }
+.social-error { color: var(--coral); font-size: .85rem; font-weight: 700; }
+.social-kpis { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .social-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .social-funnel { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.social-stat-facebook { border-top: 4px solid #1877F2; }
+.social-stat-instagram { border-top: 4px solid #C13584; }
+.social-chart { width: 100%; height: 160px; display: block; margin-top: 8px; }
+.social-chart .grid { stroke: var(--line); stroke-width: 1; }
+.social-chart .line { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.social-chart .line-facebook { stroke: #1877F2; }
+.social-chart .line-instagram { stroke: #C13584; }
+.social-chart-scale { display: flex; justify-content: space-between; font-size: .75rem; margin: 4px 0 0; }
+.social-legend { display: flex; align-items: center; gap: 6px 8px; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.key-facebook { background: #1877F2; }
+.key-instagram { background: #C13584; margin-left: 8px; }
+.social-post-meta .key-instagram { margin-left: 0; }
+.social-empty { padding: 30px 0; text-align: center; }
+.social-posts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.social-post { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.social-post img, .social-post-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; display: grid; place-items: center; background: var(--sand); color: var(--muted); font-weight: 700; }
+.social-post-body { padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.social-post-body p { margin: 0; }
+.social-post-meta { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+.social-post-caption { font-size: .92rem; }
+.social-post-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .85rem; color: var(--muted); }
+.social-links ul { padding-left: 18px; }
+.social-links summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+.footer-social { list-style: none; display: flex; gap: 16px; margin: 12px 0 0; padding: 0; }
+.footer-social a { display: inline-flex; align-items: center; gap: 6px; color: inherit; }

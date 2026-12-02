@@ -1,0 +1,201 @@
+<%
+  var fmt = function (n) { return n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+  var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "never"; };
+  var fmtWhen = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "not yet"; };
+  var short = function (s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : (s || "(no caption)"); };
+  var NAMES = { facebook: "Facebook", instagram: "Instagram" };
+  var isAdmin = user.role === "admin";
+  var canRefresh = user.role !== "viewer";
+
+  // A small line chart (inline SVG, no scripts) of one metric for both platforms.
+  function chart(metric, label) {
+    var W = 600, H = 160, P = 8;
+    var all = [];
+    ["facebook", "instagram"].forEach(function (p) { (platforms[p].series[metric] || []).forEach(function (v) { if (v.day >= since) all.push(v.value); }); });
+    if (all.length < 2) return '<p class="muted social-empty">Not enough days yet. The chart fills in as the site saves a snapshot each day.</p>';
+    var max = Math.max.apply(null, all), min = Math.min.apply(null, all.concat([0]));
+    if (max === min) max = min + 1;
+    var start = new Date(since + "T00:00:00Z").getTime(), span = Math.max(1, Date.now() - start);
+    var out = '<svg class="social-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + label + ' per day on Facebook and Instagram">';
+    [0.25, 0.5, 0.75].forEach(function (f) { out += '<line class="grid" x1="0" x2="' + W + '" y1="' + (H * f) + '" y2="' + (H * f) + '"></line>'; });
+    ["facebook", "instagram"].forEach(function (p) {
+      var pts = (platforms[p].series[metric] || []).filter(function (v) { return v.day >= since; }).map(function (v) {
+        var x = P + (W - 2 * P) * Math.min(1, (new Date(v.day + "T00:00:00Z").getTime() - start) / span);
+        var y = H - P - (H - 2 * P) * (v.value - min) / (max - min);
+        return x.toFixed(1) + "," + y.toFixed(1);
+      });
+      if (pts.length > 1) out += '<polyline class="line line-' + p + '" points="' + pts.join(" ") + '"></polyline>';
+    });
+    return out + "</svg>" + '<p class="social-chart-scale muted"><span>' + fmtDate(since) + '</span><span>max ' + fmt(max) + '</span><span>today</span></p>';
+  }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin">← Dashboard</a></p>
+  <div class="report-head">
+    <div>
+      <h1 class="admin-title m0">Social media</h1>
+      <p class="muted mt8">Facebook and Instagram results for SRCA, and how many website visits and inquiries they bring in.</p>
+    </div>
+    <% if (connected) { %>
+      <form method="get" action="/admin/social" class="report-range">
+        <label for="days">Time range</label>
+        <select id="days" name="days">
+          <% Object.keys(ranges).forEach(function (k) { %><option value="<%= k %>" <%= Number(k) === days ? "selected" : "" %>><%= ranges[k] %></option><% }) %>
+        </select>
+        <button type="submit" class="btn btn-small">Update</button>
+      </form>
+    <% } %>
+  </div>
+
+  <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert mt16" role="alert"><%= error %></p><% } %>
+
+  <% if (pages) { %>
+    <%# ---- Connecting, step 2: more than one Page --------------------------------- %>
+    <section class="panel-card mt16">
+      <h2 class="admin-subtitle m0">Which Facebook Page is SRCA's?</h2>
+      <form method="post" action="/admin/social/connect/page" class="stack mt12">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% pages.forEach(function (p, i) { %>
+          <label class="check"><input type="radio" name="page_id" value="<%= p.id %>" <%= i === 0 ? "checked" : "" %>> <strong><%= p.name %></strong><span class="muted"><%= p.instagram ? " · Instagram @" + p.instagram.username : " · no Instagram linked" %></span></label>
+        <% }) %>
+        <button class="btn" type="submit">Connect this Page</button>
+      </form>
+    </section>
+
+  <% } else if (!connected) { %>
+    <%# ---- Not connected yet: guide + connect form ---------------------------------- %>
+    <section class="panel-card mt16">
+      <h2 class="admin-subtitle m0">Connect SRCA's Facebook Page and Instagram</h2>
+      <p class="muted">About 20 minutes, once. SRCA owns the accounts; the website only <strong>reads</strong> statistics and never posts. Full steps are in <code>docs/social-media-setup.md</code>.</p>
+      <ol class="social-steps">
+        <li><strong>Facebook Page.</strong> On facebook.com, signed in as an SRCA staff member, choose <em>Pages → Create new Page</em> (category: Nonprofit organization). Add your team as Page admins.</li>
+        <li><strong>Instagram.</strong> Create the account in the Instagram app, then <em>Settings → Account type and tools → Switch to professional account → Business</em>. Link it to the Facebook Page from the Page's <em>Settings → Linked accounts</em>.</li>
+        <li><strong>Meta app.</strong> At developers.facebook.com, <em>Create App</em> → type <em>Business</em> (or "Other" → Business). Under <em>App settings → Basic</em>, copy the <strong>App ID</strong> and <strong>App secret</strong>. The app can stay in Development mode.</li>
+        <li><strong>Access token.</strong> Open <em>Tools → Graph API Explorer</em>, pick your app, choose <em>Get User Access Token</em> and tick: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>read_insights</code>, <code>instagram_basic</code>, <code>instagram_manage_insights</code>, <code>business_management</code>. Approve the SRCA Page and Instagram account, then copy the token.</li>
+        <li><strong>Paste all three below.</strong> The website swaps the token for one that doesn't expire and stores it encrypted.</li>
+      </ol>
+      <% if (isAdmin) { %>
+        <form method="post" action="/admin/social/connect" class="social-connect mt16" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="app_id">App ID</label><input id="app_id" name="app_id" inputmode="numeric" required></div>
+          <div class="field"><label for="app_secret">App secret</label><input id="app_secret" name="app_secret" type="password" required></div>
+          <div class="field social-token"><label for="user_token">User access token (from Graph API Explorer)</label><textarea id="user_token" name="user_token" rows="3" required></textarea></div>
+          <button class="btn" type="submit">Connect</button>
+        </form>
+      <% } else { %>
+        <p class="db-notice mt16">Ask an SRCA admin to connect the accounts.</p>
+      <% } %>
+    </section>
+
+  <% } else { %>
+    <%# ---- Connected: the dashboard ----------------------------------------------- %>
+    <div class="social-accounts mt16">
+      <% ["facebook", "instagram"].forEach(function (p) { var a = platforms[p].account; %>
+        <div class="social-account social-<%= p %>">
+          <% if (a && a.picture_url) { %><img src="<%= a.picture_url %>" alt="" width="44" height="44"><% } else { %><span class="social-badge"><%= p === "facebook" ? "f" : "IG" %></span><% } %>
+          <div>
+            <strong><%= NAMES[p] %></strong>
+            <% if (a) { %>
+              <span class="muted"><%= a.username ? "@" + a.username : a.name %> · updated <%= fmtWhen(a.last_sync_at) %></span>
+              <% if (a.last_error) { %><span class="social-error">Last refresh failed: <%= a.last_error %></span><% } %>
+            <% } else { %>
+              <span class="muted">Not linked. Link an Instagram Business account to the Facebook Page, then reconnect.</span>
+            <% } %>
+          </div>
+          <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
+        </div>
+      <% }) %>
+      <% if (canRefresh) { %>
+        <form method="post" action="/admin/social/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small" type="submit">Refresh now</button></form>
+      <% } %>
+    </div>
+
+    <h2 class="admin-subtitle mt28">Results · <%= ranges[days].toLowerCase() %></h2>
+    <div class="social-kpis">
+      <% ["facebook", "instagram"].forEach(function (p) { var d = platforms[p]; if (!d.account) return;
+           var change = d.followers != null && d.followersBefore != null ? d.followers - d.followersBefore : null; %>
+        <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.followers) %></strong><span><%= NAMES[p] %> followers<%= change ? " · " + (change > 0 ? "+" : "") + fmt(change) : "" %></span></div>
+        <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.totals.reach) %></strong><span><%= NAMES[p] %> reach (accounts that saw SRCA)</span></div>
+        <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.totals.engagement) %></strong><span><%= NAMES[p] %> engagement (likes, comments, shares…)</span></div>
+      <% }) %>
+    </div>
+
+    <div class="grid grid-2 mt20">
+      <section class="card">
+        <h3 class="m0">Followers</h3>
+        <p class="social-legend"><span class="key key-facebook"></span>Facebook <span class="key key-instagram"></span>Instagram</p>
+        <%- chart("followers", "Followers") %>
+      </section>
+      <section class="card">
+        <h3 class="m0">Daily reach</h3>
+        <p class="social-legend"><span class="key key-facebook"></span>Facebook <span class="key key-instagram"></span>Instagram</p>
+        <%- chart("reach", "Reach") %>
+      </section>
+    </div>
+  <% } %>
+
+  <% if (connected || Object.keys(visits || {}).length || (inquiries && inquiries.length)) { %>
+    <%# ---- Social → website → inquiries (works even before connecting) ----------------- %>
+    <section class="card mt20">
+      <h2 class="admin-subtitle m0">From social media to sponsors</h2>
+      <p class="muted mt8">Visits to this website that came from a post or profile, and contact-form messages those visitors sent.</p>
+      <div class="social-kpis social-funnel mt12">
+        <% ["facebook", "instagram"].forEach(function (p) { var v = (visits || {})[p] || 0, q = (inquiryCounts || {})[p] || 0; %>
+          <div class="stat social-stat-<%= p %>"><strong><%= fmt(v) %></strong><span>Website visits from <%= NAMES[p] %></span></div>
+          <div class="stat social-stat-<%= p %>"><strong><%= fmt(q) %></strong><span>Inquiries from <%= NAMES[p] %><%= v ? " · " + Math.round(100 * q / v) + "% of visits" : "" %></span></div>
+        <% }) %>
+      </div>
+      <% if (inquiries && inquiries.length) { %>
+        <div class="table-wrap mt16">
+          <table>
+            <thead><tr><th>When</th><th>From</th><th>Who</th><th>Type</th></tr></thead>
+            <tbody>
+              <% inquiries.forEach(function (i) { %>
+                <tr><td class="nowrap"><%= fmtDate(i.submitted_at) %></td><td><%= NAMES[i.referral_source] %></td>
+                    <td><a href="/admin/inquiries/<%= i.contact_id %>"><%= i.name %></a><%= i.organization ? " · " + i.organization : "" %></td><td><%= i.inquiry_type %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+      <details class="social-links mt16">
+        <summary>Links to use in posts and profiles (so visits are counted)</summary>
+        <p class="muted">The Instagram app often hides where a visitor came from. Use these links in posts, the Facebook "Website" field and the Instagram bio:</p>
+        <ul>
+          <li><strong>Facebook:</strong> <code><%= siteUrl %>/?utm_source=facebook</code></li>
+          <li><strong>Instagram:</strong> <code><%= siteUrl %>/?utm_source=instagram</code></li>
+          <li><strong>A specific page:</strong> add the same ending, e.g. <code><%= siteUrl %>/get-involved?utm_source=instagram</code></li>
+        </ul>
+      </details>
+    </section>
+  <% } %>
+
+  <% if (connected) { %>
+    <% if (top.length) { %>
+      <h2 class="admin-subtitle mt28">Top posts · <%= ranges[days].toLowerCase() %></h2>
+      <div class="social-posts">
+        <% top.forEach(function (p) { %><%- include("social-post", { p: p, NAMES: NAMES, short: short, fmt: fmt, fmtDate: fmtDate }) %><% }) %>
+      </div>
+    <% } %>
+    <h2 class="admin-subtitle mt28">Recent posts</h2>
+    <% if (recent.length) { %>
+      <div class="social-posts">
+        <% recent.forEach(function (p) { %><%- include("social-post", { p: p, NAMES: NAMES, short: short, fmt: fmt, fmtDate: fmtDate }) %><% }) %>
+      </div>
+    <% } else { %>
+      <p class="muted">No posts yet. Once SRCA posts on Facebook or Instagram, they appear here after the next refresh.</p>
+    <% } %>
+
+    <% if (isAdmin) { %>
+      <form method="post" action="/admin/social/disconnect" class="mt28">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-ghost btn-small" type="submit">Disconnect accounts</button>
+        <span class="muted">Removes the stored key. Saved history stays.</span>
+      </form>
+    <% } %>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

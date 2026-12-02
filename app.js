@@ -38,7 +38,7 @@ app.use(helmet({
       "script-src": ["'self'", "https://unpkg.com"],
       "style-src": ["'self'", "https://unpkg.com", "https://fonts.googleapis.com"],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
-      "img-src": ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://server.arcgisonline.com", "https://unpkg.com"],
+      "img-src": ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://server.arcgisonline.com", "https://unpkg.com", "https://*.fbcdn.net", "https://*.cdninstagram.com"],
       "connect-src": ["'self'"],
       "frame-ancestors": ["'none'"],
       "form-action": ["'self'"],
@@ -75,6 +75,8 @@ async function start() {
   app.use(sessions(secret));
   app.use(loadUser);
   app.use((req, res, next) => { res.locals.path = req.path; next(); });
+  // Count visits that arrive from Facebook/Instagram and credit later inquiries to them.
+  app.use(require("./lib/social").trackReferral);
   // Database check: proves the app can reach PostgreSQL through the private subnets.
   app.get("/api/db-check", async (req, res) => {
     if (!configured) return res.status(503).json({ ok: false, error: "Database settings are not configured yet." });
@@ -100,6 +102,7 @@ async function start() {
   });
 
   app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
+  require("./lib/social").startScheduler(); // Facebook/Instagram statistics every 6 hours
 }
 
 start();

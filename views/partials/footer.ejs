@@ -49,6 +49,12 @@
           <% } %>
           <li><%- icon("pin", 16) %><span>Honiara, Solomon Islands</span></li>
         </ul>
+        <% if (s.facebook_url || s.instagram_url) { %>
+          <ul class="footer-social" aria-label="SRCA on social media">
+            <% if (s.facebook_url) { %><li><a href="<%= s.facebook_url %>" rel="noopener" target="_blank"><%- icon("facebook", 18) %>Facebook</a></li><% } %>
+            <% if (s.instagram_url) { %><li><a href="<%= s.instagram_url %>" rel="noopener" target="_blank"><%- icon("instagram", 18) %>Instagram</a></li><% } %>
+          </ul>
+        <% } %>
       </div>
     </div>
     <p class="footer-disclosure">Content marked "sample" and the illustrations are placeholders until SRCA provides its own text and photos.</p>
