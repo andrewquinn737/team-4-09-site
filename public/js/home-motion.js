@@ -8,24 +8,16 @@
     const value = Number(stat.dataset.count);
     if (!Number.isFinite(value) || value === 0) return;
 
-    // Keep the original value in flow and exposed to assistive technology.
-    const counter = document.createElement("span");
-    counter.className = "home-count-current";
-    counter.setAttribute("aria-hidden", "true");
-    counter.textContent = "0";
-    stat.append(counter);
-    stat.classList.add("is-counting");
-
+    const finalText = stat.textContent;
     let start;
     function frame(now) {
       start ??= now;
       const progress = Math.min((now - start) / 950, 1);
       if (progress === 1 || motion.matches) {
-        stat.classList.remove("is-counting");
-        counter.remove();
+        stat.textContent = finalText;
         return;
       }
-      counter.textContent = format.format(Math.round(value * progress * (2 - progress)));
+      stat.textContent = format.format(Math.round(value * progress * (2 - progress)));
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
