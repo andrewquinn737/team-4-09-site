@@ -98,7 +98,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   if (!rows[0]) return next();
   const pillar = rows[0];
   const [projects, results, updates, photos] = await Promise.all([
-    pool.query("select name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
+    pool.query("select id, name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
     recentResults(5, pillar.id),
     pool.query("select title, summary, art, photo, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
     // Only published photos; a withdrawn photo disappears from the site immediately.
