@@ -71,15 +71,14 @@ async function newsUpdates(limit) {
 }
 
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, storyPhotos, teamPhotos, updates] = await Promise.all([
+  const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
-    newsUpdates(1),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestNews: updates[0] });
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows });
 }));
 
 router.get("/about", page(async (req, res) => {
