@@ -98,7 +98,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
-const PILLAR_OG = { "basic-needs": "/img/og/home-repair.jpg", "job-creation": "/img/og/business-class.jpg" };
+const PILLAR_OG = { "basic-needs": "/img/og/bathroom.jpg", "job-creation": "/img/og/business-class.jpg" };
 // 1200x630 link-preview crops (public/img/og) for the story photos, which are small.
 const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-home-repair.jpg": "/img/og/home-repair.jpg", "update-business-class.jpg": "/img/og/business-class.jpg" };
 
