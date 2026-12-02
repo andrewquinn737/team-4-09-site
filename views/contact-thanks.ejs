@@ -8,4 +8,13 @@
   heroWave: false,
   heroButtons: [{ href: "/impact", label: "See our impact", sun: true }, { href: "/", label: "Back to home" }]
 }) %>
+<% if (site && site.facebook_url) { %>
+<section class="site-section"><div class="wrap">
+  <div class="follow-box thanks-follow">
+    <h2 class="share-title">While you wait, follow the work</h2>
+    <p class="muted m0">See new results from the field each week on SRCA's Facebook Page.</p>
+    <div class="share-buttons"><a class="btn btn-small share-fb" href="<%= site.facebook_url %>" target="_blank" rel="noopener"><%- icon("facebook", 18) %>Follow on Facebook</a></div>
+  </div>
+</div></section>
+<% } %>
 <%- include("partials/footer") %>

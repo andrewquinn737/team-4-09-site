@@ -2027,3 +2027,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .home-pillars .pcard h3 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); font-weight: 800; line-height: 1.2; margin: 0 0 10px; }
 .home-hero ~ .home-pillars .pcard p { font-size: 1.02rem; line-height: 1.55; color: var(--ink); }
 .home-hero ~ .home-pillars .home-pillar-explore { padding-top: 20px; font-size: 1rem; }
+.story-photo { margin: 0 0 16px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.story-photo img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; }
+.thanks-follow { max-width: 640px; margin: 0 auto; }

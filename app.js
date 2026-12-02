@@ -17,6 +17,7 @@ app.set("trust proxy", true);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.locals.icon = icon; // inline SVG icons in every view
+app.locals.imgSize = require("./lib/imgsize").size; // link-preview image sizes
 // Changes on every deploy, so browsers fetch fresh CSS/JS while still caching them for a week.
 app.locals.v = Date.now().toString(36);
 

@@ -1,0 +1,43 @@
+<%
+  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  var HERO = { teal: "blue", coral: "coral", green: "green" };
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroBack: { href: "/our-work", label: "Our work" },
+  heroEyebrow: (story.pillar || "Story") + " · " + day(story.published_on),
+  heroTitle: story.title,
+  heroTheme: HERO[story.pillar_theme] || "navy",
+  heroWave: false
+}) %>
+
+<section class="site-section"><div class="wrap update-layout">
+  <article class="update-story">
+    <% if (story.photo) { %>
+      <figure class="story-photo"><img src="/img/photos/<%= story.photo %>?v=<%= v %>" alt="<%= story.title %>" width="1200" height="900"></figure>
+    <% } %>
+    <p class="update-note"><%= story.summary %></p>
+    <% if (story.pillar_slug) { %><a class="card-link" href="/our-work/<%= story.pillar_slug %>">More about <%= story.pillar %> <%- icon("arrow", 16) %></a><% } %>
+  </article>
+  <aside class="update-give card">
+    <span class="eyebrow">Help fund the next one</span>
+    <h2 class="m0">Local hands, real results.</h2>
+    <p class="muted">Every project is led and built by Solomon Islanders. Your gift pays for materials and local wages.</p>
+    <a class="btn btn-sun" href="/give">Give now <%- icon("arrow", 18) %></a>
+  </aside>
+</div></section>
+
+<section class="site-section site-section-sand"><div class="wrap">
+  <%- include("partials/share-follow", { shareUrl: siteUrl + "/stories/" + req_slug, shareText: story.title + " (Solomon Rise & Care)", shareHeading: "Share this story" }) %>
+</div></section>
+
+<% if (more.length) { %>
+<section class="site-section"><div class="wrap">
+  <h2 class="underline-coral">More stories</h2>
+  <ul class="give-latest mt12">
+    <% more.forEach(function (r) { %><li><a href="/stories/<%= r.slug %>"><strong><%= r.title %></strong><span class="muted"><%= r.summary %></span></a></li><% }) %>
+  </ul>
+</div></section>
+<% } %>
+<%- include("partials/footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
