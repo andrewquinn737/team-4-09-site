@@ -1251,7 +1251,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .pillar-approach { background: var(--pillar-approach-bg); }
 .pillar-page .pillar-projects {
-  padding-block: clamp(28px, 4vw, 48px);
+  padding-block: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 32px);
   background: #fff;
 }
 
@@ -1332,6 +1332,35 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   object-fit: cover;
 }
 .pillar-project-copy { align-self: center; padding: clamp(20px, 3vw, 32px); }
+.pillar-project-with-icon { grid-template-columns: 27% minmax(0, 1fr); }
+.pillar-project-with-icon .pillar-project-graphic {
+  display: grid;
+  place-items: center;
+  padding-block: 12px;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--pillar-accent) 14%, var(--pillar-approach-bg)),
+    color-mix(in srgb, var(--pillar-accent) 24%, var(--pillar-approach-bg)));
+  color: var(--pillar-accent-ink);
+}
+.pillar-project-graphic > span {
+  display: grid;
+  place-items: center;
+  width: min(88%, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pillar-approach-bg);
+}
+.pillar-project-graphic > span > .icon {
+  display: block;
+  width: 58%;
+  height: 58%;
+  max-width: none;
+  max-height: none;
+}
+.pillar-project-with-icon .pillar-project-copy {
+  max-width: none;
+  padding: clamp(14px, 2.4vw, 24px);
+}
 .pillar-project-copy .eyebrow { color: var(--pillar-accent-ink); }
 .pillar-project h3 { margin-bottom: 8px; font-size: clamp(1.35rem, 2.4vw, 1.85rem); }
 .pillar-project-takeaway {
@@ -1347,14 +1376,19 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-result-list, .pillar-result-stats { list-style: none; margin: 0; padding: 0; }
 .pillar-result-list > li { border-inline-start: 2px solid var(--line); padding-inline-start: 12px; }
 .pillar-result-list > li + li { margin-top: 12px; }
-.pillar-result-list a, .pillar-business-link { color: var(--pillar-accent-ink); font-weight: 800; }
+.pillar-result-list a { color: var(--pillar-accent-ink); font-weight: 800; }
 .pillar-result-list p { margin-block: 4px; }
 .pillar-result-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.pillar-projects .source-note { margin-top: 20px; }
-.pillar-business-link { display: inline-block; margin-top: 16px; }
-.pillar-updates { margin-top: clamp(22px, 3vw, 36px); }
-.pillar-updates .news-list { gap: 10px; }
-.pillar-updates .news-list li { grid-template-columns: minmax(0, 1fr); }
+.pillar-result-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: .875rem;
+  text-align: center;
+}
+.pillar-result-caption .icon { flex-shrink: 0; }
 
 @media (min-width: 700px) {
   .pillar-split-photo {
@@ -1369,6 +1403,51 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   }
   .pillar-project:nth-child(even of .pillar-project-with-photo) .pillar-project-photo { order: 1; }
   .pillar-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.pillar-business-feature {
+  padding-bottom: clamp(20px, 3vw, 32px);
+  background: var(--paper);
+}
+.pillar-business-banner {
+  display: grid;
+  background: var(--green);
+  color: var(--paper);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.pillar-business-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: flex-start;
+  gap: 12px 16px;
+  padding: clamp(20px, 3vw, 32px);
+}
+.pillar-business-copy > div { flex: 1 1 16rem; max-width: 40rem; }
+.pillar-business-copy .eyebrow,
+.pillar-business-copy h2 { color: inherit; }
+.pillar-business-copy h2 { margin-bottom: 8px; font-size: clamp(1.5rem, 3vw, 2rem); }
+.pillar-business-copy .btn:focus-visible { outline-color: var(--paper); }
+.pillar-business-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--green);
+}
+.pillar-business-photo { position: relative; min-height: 180px; }
+.pillar-business-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 700px) {
+  .pillar-business-with-photo { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 
 .pillar-nav {
@@ -2244,3 +2323,39 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 }
 .totp-confirm { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .totp-confirm .field { margin: 0; max-width: 160px; }
+
+/* ---------- Home: Success stories + Our team ----------
+   Two separate sections: what the work looks like, then who does it. They mirror each
+   other (text | photos, then photos | text) so the page zigzags. */
+.home-stories-grid,
+.home-team-grid { display: grid; gap: clamp(28px, 4vw, 64px); align-items: center; }
+@media (min-width: 900px) {
+  .home-stories-grid { grid-template-columns: 1fr 1.15fr; }
+  .home-team-grid { grid-template-columns: 1.15fr 1fr; }
+}
+.home-stories-copy h2,
+.home-team-copy h2 { margin: 6px 0 14px; font-size: clamp(1.8rem, 3vw, 2.4rem); }
+.home-stories-lead,
+.home-team-copy p { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.7; margin: 0 0 24px; color: var(--ink); max-width: 36rem; }
+.home-stories-copy .btn,
+.home-team-copy .btn { border-radius: 999px; }
+.home-team-copy .btn-row { margin: 0; }
+
+/* Collage: one tall photo on the left, two stacked on the right. */
+.home-stories-mosaic { display: grid; gap: 12px; aspect-ratio: 5 / 4; }
+.home-stories-mosaic-3 { grid-template-columns: 1.3fr 1fr; grid-template-rows: 1fr 1fr; }
+.home-stories-mosaic-3 img:first-child { grid-row: 1 / 3; }
+.home-stories-mosaic-2 { grid-template-columns: 1fr 1fr; }
+.home-stories-mosaic img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; box-shadow: 0 8px 22px rgb(16 42 67 / .12); }
+
+/* Team: big office photo with the field officers inset over its corner. */
+.home-hero ~ .page-section.home-team { padding: clamp(56px, 8vw, 96px) 0; background: var(--paper); }
+.home-team-photos { position: relative; margin-bottom: 28px; }
+.home-team-main { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; box-shadow: 0 10px 28px rgb(16 42 67 / .12); }
+.home-team-inset { position: absolute; right: 0; bottom: -28px; width: 42%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 6px solid var(--paper); box-shadow: 0 10px 28px rgb(16 42 67 / .16); }
+@media (min-width: 900px) { .home-team-inset { right: -14px; } .home-team-photos { margin-bottom: 0; } }
+
+/* Jump links (/our-work#stories, /about#team): land below the sticky header, scroll smoothly. */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+#stories, #team { scroll-margin-top: 96px; }

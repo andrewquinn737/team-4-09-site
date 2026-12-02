@@ -50,7 +50,7 @@
   const individual = [
     ".section-heading", ".home-impact > .wrap > :not(.istats, .section-heading)", ".home-involved-intro",
     ".pillar-intro .pillar-split", ".pillar-updates h3", ".pillar-nav h2",
-    ".pillar-projects .source-note",
+    ".pillar-projects .source-note", ".pillar-business-banner",
     ".center-items > :first-child", ".site-section > .wrap > .note",
     "[data-count]"
   ];
