@@ -11,24 +11,13 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 router.use(requireLogin);
 
 const RANGES = { 7: "Last 7 days", 28: "Last 28 days", 90: "Last 90 days" };
-// Approved field results not yet posted on social media (last 60 days), newest first.
-async function readyToPost() {
-  const { rows } = await pool.query(`
-    select fe.id, coalesce(pr.name, b.name) as project, fe.entry_date, fe.people_served, fe.employees,
-           (select count(*) from field_photos x where x.entry_uuid = fe.client_uuid and x.complete)::int as photos
-    from field_entries fe left join projects pr on pr.id = fe.project_id left join businesses b on b.id = fe.business_id
-    where fe.review_status = 'approved' and fe.posted_at is null and fe.entry_date > current_date - 60
-    order by fe.entry_date desc, fe.id desc limit 8`);
-  return rows;
-}
-
 const back = (msg) => `/admin/social?notice=${encodeURIComponent(msg)}`;
 
 router.get("/", page(async (req, res) => {
   const days = RANGES[req.query.days] ? Number(req.query.days) : 28;
-  const [data, ready] = await Promise.all([social.dashboard(days), readyToPost()]);
+  const data = await social.dashboard(days);
   res.render("admin/social", {
-    title: "Social media", days, ranges: RANGES, ...data, ready,
+    title: "Social media", days, ranges: RANGES, ...data,
     notice: req.query.notice || null, error: req.query.error || null,
     pages: null, siteUrl: `${req.protocol}://${req.get("host")}`,
   });
@@ -57,7 +46,7 @@ router.post("/connect", requireRole("admin"), csrf, page(async (req, res) => {
   res.render("admin/social", {
     title: "Social media", connected: false, pages: pages.map((p) => ({ id: p.id, name: p.name, instagram: p.instagram })),
     notice: null, error: null, days: 28, ranges: RANGES, siteUrl: `${req.protocol}://${req.get("host")}`,
-    visits: {}, inquiryCounts: {}, inquiries: [], platforms: {}, recent: [], top: [], since: "", ready: [],
+    visits: {}, inquiryCounts: {}, inquiries: [], platforms: {}, recent: [], top: [], since: "",
   });
 }));
 
