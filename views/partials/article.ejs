@@ -3,18 +3,40 @@
   const dateLabel = published?.toLocaleDateString("en-US", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
   });
+  const metrics = fieldUpdate ? [
+    { value: fieldUpdate.people_served, label: fieldUpdate.people_served === 1 ? "Person served" : "People served" },
+    { value: fieldUpdate.employees, label: fieldUpdate.employees === 1 ? "Local job" : "Local jobs" },
+    { value: fieldUpdate.hours_worked, label: "Hours worked" },
+    { value: fieldUpdate.monthly_revenue, label: "Monthly revenue", unit: "SBD" }
+  ].filter(({ value }) => value != null) : [];
   const category = article.pillar || (fieldUpdate ? "SRCA business" : "Story");
 %>
 <%- include("head") %>
 <%- include("header") %>
-<article class="article-page pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
+<article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
   <header class="article-hero<%= articlePhoto ? " article-hero-split" : "" %>">
     <div class="article-hero-copy">
-      <a class="article-back" href="/our-work"><%- icon("arrow", 16) %> Back to Our Work</a>
+      <a class="article-back" href="<%= fieldUpdate ? "/impact" : "/our-work" %>"><%- icon("arrow", 16) %> <%= fieldUpdate ? "Back to Impact" : "Back to Our Work" %></a>
       <span class="article-badge"><%= category %></span>
-      <h1 id="article-title"><%= articleTitle %></h1>
+      <% if (fieldUpdate) { %><span class="field-update-label">Field Update</span><% } %>
+      <h1 id="article-title"><%= fieldUpdate ? fieldUpdate.project : articleTitle %></h1>
+      <% if (fieldUpdate) { %>
+        <div class="field-update-byline">
+          <% if (published) { %>
+            <time datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
+          <% } %>
+          <% if (fieldUpdate.province) { %><span><%- icon("pin", 18) %> <%= fieldUpdate.province %></span><% } %>
+        </div>
+        <% if (metrics.length) { %>
+          <ul class="field-update-metrics">
+            <% for (const { value, label, unit } of metrics) { %>
+              <li><strong><% if (unit) { %><small><%= unit %></small> <% } %><%= Number(value).toLocaleString("en-US") %></strong><span><%= label %></span></li>
+            <% } %>
+          </ul>
+        <% } %>
+      <% } %>
       <% if (articleSummary) { %><p class="article-summary"><%= articleSummary %></p><% } %>
-      <% if (published) { %>
+      <% if (!fieldUpdate && published) { %>
         <time datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
       <% } %>
     </div>
@@ -32,20 +54,21 @@
       <a class="article-feature" href="/our-work/<%= article.pillar_slug %>">
         <span class="article-feature-icon"><%- icon(article.pillar_icon, 26) %></span>
         <div>
-          <h2>Part of a bigger purpose.</h2>
+          <h2><%= fieldUpdate ? article.pillar : "Part of a bigger purpose." %></h2>
           <% if (article.pillar_summary) { %><p><%= article.pillar_summary %></p><% } %>
-          <span class="card-link">Explore <%= article.pillar %> <%- icon("arrow", 18) %></span>
+          <% if (!fieldUpdate) { %><span class="card-link">Explore <%= article.pillar %> <%- icon("arrow", 18) %></span><% } %>
         </div>
+        <% if (fieldUpdate) { %><span class="article-feature-arrow"><%- icon("arrow", 22) %></span><% } %>
       </a>
     <% } %>
     <%- include("share-follow", {
-      shareUrl: articleUrl, shareText: articleTitle, shareHeading: "Share this story.", articleShare: true
+      shareUrl: articleUrl, shareText: articleTitle, shareHeading: fieldUpdate ? "Share This Story" : "Share this story.", articleShare: true, compactShare: Boolean(fieldUpdate)
     }) %>
   </div>
 </article>
 
 <% if (more.length) { %>
-  <section class="article-related" aria-labelledby="article-related-title">
+  <section class="article-related<%= fieldUpdate ? " field-update-related" : "" %>" aria-labelledby="article-related-title">
     <div class="wrap">
       <div class="section-heading article-related-heading">
         <div>
