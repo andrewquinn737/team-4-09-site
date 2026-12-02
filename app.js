@@ -74,7 +74,12 @@ async function start() {
   }
   app.use(sessions(secret));
   app.use(loadUser);
-  app.use((req, res, next) => { res.locals.path = req.path; next(); });
+  app.use((req, res, next) => {
+    res.locals.path = req.path;
+    // The public address, for link previews (Open Graph) and links in emails.
+    res.locals.siteUrl = (process.env.SITE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+    next();
+  });
   // Count visits that arrive from Facebook/Instagram and credit later inquiries to them.
   app.use(require("./lib/social").trackReferral);
   // Database check: proves the app can reach PostgreSQL through the private subnets.
@@ -103,6 +108,7 @@ async function start() {
 
   app.listen(PORT, () => console.log(`Listening on port ${PORT}`));
   require("./lib/social").startScheduler(); // Facebook/Instagram statistics every 6 hours
+  require("./lib/mailer").startScheduler(); // sends queued emails through Amazon SES
 }
 
 start();

@@ -88,12 +88,18 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from social_accounts)::int as social_accounts,
       (select count(*) from inquiries where referral_source is not null and submitted_at > now() - interval '28 days')::int as social_inquiries,
       (select count(*) from users)::int as users,
+      (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
+      (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
+      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
+      (select count(*) from field_entries where review_status = 'approved' and posted_at is null and entry_date > current_date - 60)::int as ready_to_post,
+      (select count(*) from giving_levels where active)::int as giving_levels,
+      (select count(*) from campaigns where active)::int as campaigns,
       (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
       (select count(*) from field_entries where review_status = 'pending')::int as pending,
       (select count(*) from contacts where status = 'new')::int as new_contacts,
       (select count(distinct contact_id) from inquiries where first_response_at is null
          and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
-  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0] });
+  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0], mailOn: require("../lib/mailer").configured() });
 }));
 
 // ---- Pages & stories: the news stories and the editable page text, in one place -------
@@ -104,7 +110,11 @@ router.get("/content", requireLogin, page(async (req, res) => {
                 from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
     pool.query("select key, value, updated_at from site_text order by key"),
   ]);
-  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows });
+  const [levels, campaigns] = await Promise.all([
+    pool.query("select g.id, g.amount, g.title, g.active, p.name as pillar from giving_levels g left join pillars p on p.id = g.pillar_id order by g.sort_order, g.amount"),
+    pool.query("select id, title, goal_amount, raised_amount, active, ends_on from campaigns order by active desc, updated_at desc"),
+  ]);
+  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows, levels: levels.rows, campaigns: campaigns.rows });
 }));
 
 // ---- Reports (any staff role can view; only admins can export) -------------------------
@@ -267,5 +277,6 @@ router.use("/db", require("./admin-db"));
 // Admin > Field entries (review queue, conflicts, field phones): routes/admin-field.js
 router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
+router.use("/email", require("./admin-email"));
 
 module.exports = router;

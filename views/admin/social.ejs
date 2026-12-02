@@ -52,6 +52,18 @@
   <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>
   <% if (error) { %><p class="alert mt16" role="alert"><%= error %></p><% } %>
 
+  <% if (!pages && typeof ready !== "undefined" && ready.length) { %>
+    <section class="panel-card mt16">
+      <h2 class="admin-subtitle m0">Ready to post (<%= ready.length %>)</h2>
+      <p class="muted">New approved results from the field. Each one has a caption, photos and a tracked link ready to copy. Posting 3 a week keeps the Page growing.</p>
+      <ul class="ready-list">
+        <% ready.forEach(function (r) { %>
+          <li><a href="/admin/field/<%= r.id %>#post"><span><strong><%= r.project %></strong> · <%= fmtDate(r.entry_date) %><%= r.people_served ? " · " + fmt(r.people_served) + " people" : r.employees ? " · " + fmt(r.employees) + " jobs" : "" %></span><span class="muted"><%= r.photos ? r.photos + " photo" + (r.photos === 1 ? "" : "s") : "no photo" %> →</span></a></li>
+        <% }) %>
+      </ul>
+    </section>
+  <% } %>
+
   <% if (pages) { %>
     <%# ---- Connecting, step 2: more than one Page --------------------------------- %>
     <section class="panel-card mt16">

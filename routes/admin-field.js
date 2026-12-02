@@ -7,6 +7,7 @@ const { pool } = require("../db");
 const { requireLogin, requireRole, csrf } = require("../lib/auth");
 const photoStore = require("../lib/photoStore");
 const { audit } = require("../lib/dbadmin");
+const share = require("../lib/share");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -17,7 +18,7 @@ const ENTRY = `
   select e.id, e.client_uuid, e.entry_type, to_char(e.entry_date, 'YYYY-MM-DD') as entry_date, e.review_status, e.review_note,
          e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m,
          e.people_served, e.employees, e.hours_worked::float8 as hours_worked, e.monthly_revenue::float8 as monthly_revenue, e.note,
-         e.version, e.created_at, e.updated_at, e.reviewed_at,
+         e.version, e.created_at, e.updated_at, e.reviewed_at, e.posted_at, pb.name as posted_by_name,
          coalesce(pr.name, b.name) as subject, case when e.project_id is not null then 'Project' else 'Business' end as subject_kind,
          coalesce(pr.province, b.province) as province, u.name as recorded_by_name, rv.name as reviewed_by_name,
          (select count(*) from field_photos p where p.entry_uuid = e.client_uuid)::int as photos,
@@ -27,7 +28,8 @@ const ENTRY = `
   left join projects pr on pr.id = e.project_id
   left join businesses b on b.id = e.business_id
   left join users u on u.id = e.recorded_by
-  left join users rv on rv.id = e.reviewed_by`;
+  left join users rv on rv.id = e.reviewed_by
+  left join users pb on pb.id = e.posted_by`;
 
 router.get("/", page(async (req, res) => {
   const status = ["pending", "approved", "rejected", "conflicts", "all"].includes(req.query.status) ? req.query.status : "pending";
@@ -65,7 +67,10 @@ router.get("/photo/:uuid", page(async (req, res, next) => {
   if (!p) return next();
   const data = await photoStore.get(p.storage_key);
   if (!data) return next();
-  res.set({ "Content-Type": p.mime, "Cache-Control": "private, max-age=3600" }).send(data);
+  res.set({ "Content-Type": p.mime, "Cache-Control": "private, max-age=3600" });
+  // ?download=1 saves it, for posting to Facebook/Instagram.
+  if (req.query.download) res.attachment(`srca-${req.params.uuid.slice(0, 8)}.${p.mime === "image/png" ? "png" : "jpg"}`);
+  res.send(data);
 }));
 
 router.get("/:id(\\d+)", page(async (req, res, next) => {
@@ -80,7 +85,14 @@ router.get("/:id(\\d+)", page(async (req, res, next) => {
     pool.query(`select c.*, u.name as submitted_by_name from field_entry_conflicts c left join users u on u.id = c.submitted_by
                 where c.entry_id = $1 and c.resolved_at is null order by c.id`, [e.id]),
   ]);
-  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, conflicts: conflicts.rows, notice: req.query.notice || null });
+  // Approved entries get ready-to-post Facebook/Instagram drafts.
+  let draft = null;
+  if (e.review_status === "approved") {
+    const pub = await share.approvedEntry(e.id);
+    const links = share.links(res.locals.siteUrl, e.id);
+    draft = { links, captions: share.captions(pub, links), photos: pub.photos };
+  }
+  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, conflicts: conflicts.rows, draft, notice: req.query.notice || null });
 }));
 
 // Approve or reject. Rejections need a short reason, which the field worker sees.
@@ -94,7 +106,19 @@ router.post("/:id(\\d+)/review", requireRole("editor"), csrf, page(async (req, r
   await pool.query(`update field_entries set review_status = $2, review_note = $3, reviewed_by = $4, reviewed_at = now() where id = $1`,
     [req.params.id, decision, decision === "rejected" ? note : null, req.session.user.id]);
   await audit(req, decision === "approved" ? "approve" : "reject", "field_entries", req.params.id, { note });
+  if (decision === "approved") return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Approved. It's on the public site now, and ready to post below.")}#post`);
   res.redirect(`/admin/field?notice=${encodeURIComponent(`Entry ${req.params.id} ${decision}.`)}`);
+}));
+
+// Mark an approved entry as posted on social media (or undo), so the ready-to-post list stays short.
+router.post("/:id(\\d+)/posted", requireRole("editor"), csrf, page(async (req, res) => {
+  const posted = req.body.posted === "1";
+  await pool.query(`update field_entries set posted_at = case when $2 then now() else null end,
+      posted_by = case when $2 then $3::int else null end where id = $1 and review_status = 'approved'`,
+    [req.params.id, posted, req.session.user.id]);
+  await audit(req, "update", "field_entries", req.params.id, { posted });
+  const back = req.body.back === "social" ? "/admin/social" : `/admin/field/${req.params.id}`;
+  res.redirect(`${back}?notice=${encodeURIComponent(posted ? "Marked as posted." : "Moved back to ready to post.")}`);
 }));
 
 // Correct the numbers or note. This makes a new version, so a field worker's offline edit

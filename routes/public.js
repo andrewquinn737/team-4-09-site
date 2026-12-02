@@ -4,6 +4,8 @@ const express = require("express");
 const { pool } = require("../db");
 const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
+const share = require("../lib/share");
+const mailer = require("../lib/mailer");
 
 const router = express.Router();
 
@@ -33,7 +35,7 @@ router.use(page(async (req, res, next) => {
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "donor", title: "Donors", cta: "Start as a donor", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
+  { type: "donor", href: "/give", title: "Donors", cta: "Give now", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
   { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
   { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
 ];
@@ -211,6 +213,58 @@ router.get("/get-involved", (req, res) => {
   res.render("get-involved", { title: "Get Involved", paths: INQUIRY_PATHS });
 });
 
+// ---- Give: what a gift does, the current goal, and how to give ----------------------------
+async function activeCampaign() {
+  const { rows } = await pool.query(`select c.*, pr.name as project from campaigns c left join projects pr on pr.id = c.project_id
+    where c.active and (c.ends_on is null or c.ends_on >= current_date) order by c.updated_at desc limit 1`);
+  return rows[0] || null;
+}
+
+// The giving range on the contact form that matches a gift amount.
+const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_499" : amount < 1000 ? "500_999"
+  : amount < 5000 ? "1000_4999" : amount < 25000 ? "5000_24999" : "25000_plus");
+
+router.get("/give", page(async (req, res) => {
+  const [levels, campaign, text, stats, latest] = await Promise.all([
+    pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
+                from giving_levels g left join pillars p on p.id = g.pillar_id where g.active order by g.sort_order, g.amount`),
+    activeCampaign(),
+    siteText(),
+    headline(),
+    recentResults(3),
+  ]);
+  res.render("give", {
+    title: "Give", levels: levels.rows, campaign, text, stats, latest,
+    pageDescription: "Fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
+  });
+}));
+
+// ---- Shareable result pages: one per approved field entry --------------------------------
+router.get("/impact/updates/:id", page(async (req, res, next) => {
+  const e = await share.approvedEntry(req.params.id);
+  if (!e) return next();
+  const [more, campaign] = await Promise.all([share.moreResults(e), activeCampaign()]);
+  res.render("update", {
+    title: share.title(e), e, more, campaign, headlineText: share.headline(e),
+    pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
+    ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
+    ogType: "article",
+  });
+}));
+
+// ---- Unsubscribe from newsletters (link in every newsletter; no login needed) ------------
+// GET shows a button; POST unsubscribes. Mail apps' one-click unsubscribe also POSTs here.
+router.get("/unsubscribe/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkUnsubscribe(req.params.id, req.params.token))) return next();
+  res.render("unsubscribe", { title: "Unsubscribe", done: false, action: req.originalUrl });
+}));
+router.post("/unsubscribe/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkUnsubscribe(req.params.id, req.params.token))) return next();
+  await pool.query("update contacts set newsletter = false, unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() where id = $1", [Number(req.params.id)]);
+  if (req.body["List-Unsubscribe"] === "One-Click") return res.status(200).send("Unsubscribed");
+  res.render("unsubscribe", { title: "Unsubscribed", done: true, action: null });
+}));
+
 // ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
 // The IP hash key is the app's session secret, so hashed addresses can't be reversed.
 let ipKey;
@@ -239,7 +293,17 @@ async function renderContact(req, res, { values = {}, errors = {}, formError = "
 router.get("/contact", page(async (req, res) => {
   // ?type=donor (from Get Involved and the menu) pre-selects the inquiry type.
   const type = inq.keys(inq.TYPES).includes(req.query.type) ? req.query.type : "";
-  await renderContact(req, res, { values: { inquiry_type: type } });
+  const values = { inquiry_type: type };
+  // ?give=<giving level id> (from the Give page) fills in the gift they chose.
+  if (/^\d+$/.test(req.query.give || "")) {
+    const g = (await pool.query("select amount, title, pillar_id from giving_levels where id = $1 and active", [Number(req.query.give)])).rows[0];
+    if (g) {
+      Object.assign(values, { inquiry_type: "donor", giving_range: rangeFor(g.amount), support: ["funding"],
+        pillars: g.pillar_id ? [g.pillar_id] : [],
+        message: `I'd like to give $${g.amount} (${g.title}). Please tell me the best way to send it.` });
+    }
+  }
+  await renderContact(req, res, { values });
 }));
 
 router.post("/contact", csrf, page(async (req, res) => {
@@ -260,7 +324,7 @@ router.post("/contact", csrf, page(async (req, res) => {
   const text = await siteText();
   // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
   const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
-  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral });
+  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
   req.session.inquiryFirstName = values.name.split(" ")[0];
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));

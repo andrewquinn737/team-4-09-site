@@ -1,0 +1,89 @@
+<%
+  var isAdmin = user.role === "admin";
+  var canSend = user.role === "admin" || user.role === "editor";
+  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test" };
+  var when = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"; };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin">← Dashboard</a></p>
+  <h1 class="admin-title m0">Email</h1>
+  <p class="muted mt8">The website emails every person who sends an inquiry (an instant thank-you), tells staff about new inquiries, and sends update emails to people who asked for them.</p>
+  <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert mt16" role="alert"><%= error %></p><% } %>
+
+  <section class="panel-card mt16">
+    <div class="db-head">
+      <p class="mail-status m0"><span class="mail-dot <%= configured ? "on" : "" %>" aria-hidden="true"></span><strong><%= configured ? "Sending is on" : "Sending is not set up yet" %></strong>
+        <% if (configured) { %><span class="muted">from <%= from %><%= replyTo ? " · replies go to " + replyTo : "" %></span><% } %></p>
+      <div class="btn-row">
+        <% if (canSend && configured) { %><form method="post" action="/admin/email/send-now"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small" type="submit">Send waiting emails now</button></form><% } %>
+        <% if (isAdmin && configured) { %><form method="post" action="/admin/email/test"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Send me a test</button></form><% } %>
+      </div>
+    </div>
+    <div class="mail-kpis mt12">
+      <div class="stat"><strong><%= counts.queued %></strong><span>waiting to send</span></div>
+      <div class="stat"><strong><%= counts.sent %></strong><span>sent</span></div>
+      <div class="stat<%= counts.failed ? " stat-alert" : "" %>"><strong><%= counts.failed %></strong><span>failed</span></div>
+      <div class="stat"><strong><%= subscribers %></strong><span>update subscribers</span></div>
+    </div>
+    <% if (counts.failed && isAdmin) { %>
+      <form method="post" action="/admin/email/retry" class="mt12"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Try failed emails again</button></form>
+    <% } %>
+    <% if (!configured) { %>
+      <details class="mt16" open>
+        <summary><strong>How to turn sending on (Amazon SES, about 30 minutes)</strong></summary>
+        <p class="muted">Until then, every email waits here safely and goes out as soon as sending is on. Full steps: <code>docs/email-setup.md</code>.</p>
+        <ol class="mail-steps">
+          <li>AWS console → <strong>Amazon SES</strong> (us-east-1) → <strong>Identities → Create identity → Domain</strong>, enter the website's domain, keep <em>Easy DKIM</em>.</li>
+          <li>Add the 3 CNAME records SES shows to the domain's DNS. SES says <em>Verified</em> within an hour.</li>
+          <li><strong>Account dashboard → Request production access</strong> (until approved, SES only sends to addresses you verify).</li>
+          <li>Give the Beanstalk servers' role permission to send: IAM → role <code>aws-elasticbeanstalk-ec2-role</code> → add <code>ses:SendRawEmail</code> and <code>ses:SendEmail</code>.</li>
+          <li>Beanstalk → Configuration → Environment properties: <code>MAIL_FROM</code> = <code>Solomon Rise &amp; Care &lt;hello@your-domain&gt;</code>, <code>MAIL_REPLY_TO</code> = SRCA's inbox.</li>
+        </ol>
+      </details>
+    <% } %>
+  </section>
+
+  <section class="panel-card mt16">
+    <h2 class="admin-subtitle m0">Send an update to subscribers</h2>
+    <p class="muted"><%= subscribers %> <%= subscribers === 1 ? "person has" : "people have" %> asked for updates. A short monthly email works best: one result with a number, one story, and one way to help (link to <a href="/give" target="_blank">the Give page</a>). Each email starts with "Hi (first name)," and ends with SRCA's postal address and an unsubscribe link, as the law requires.</p>
+    <% if (isAdmin) { %>
+      <form method="post" action="/admin/email/newsletter" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="nl-subject">Subject</label><input id="nl-subject" name="subject" maxlength="150" required value="<%= draft.subject || "" %>" placeholder="410 more people have safe water at home"></div>
+        <div class="field"><label for="nl-body">Message (plain text)</label><textarea id="nl-body" name="body" rows="10" required placeholder="This month our local crew in Kirakira..."><%= draft.body || "" %></textarea></div>
+        <label class="check"><input type="checkbox" name="confirm" value="yes"> Send this to all <%= subscribers %> subscribers now</label>
+        <button class="btn mt12" type="submit" <%= subscribers ? "" : "disabled" %>>Send update</button>
+      </form>
+    <% } else { %>
+      <p class="muted">Only admins can send update emails.</p>
+    <% } %>
+    <% if (letters.length) { %>
+      <div class="table-wrap mt16"><table>
+        <thead><tr><th>Sent</th><th>Subject</th><th>Delivered</th><th>By</th></tr></thead>
+        <tbody><% letters.forEach(function (l) { %><tr><td class="nowrap"><%= when(l.created_at) %></td><td><%= l.subject %></td><td><%= l.delivered %> of <%= l.recipients %></td><td><%= l.sent_by || "—" %></td></tr><% }) %></tbody>
+      </table></div>
+    <% } %>
+  </section>
+
+  <h2 class="admin-subtitle mt28">Latest emails</h2>
+  <div class="table-wrap mt12"><table>
+    <thead><tr><th>Created</th><th>Kind</th><th>To</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>
+      <% if (!recent.length) { %><tr><td colspan="5" class="muted">No emails yet.</td></tr><% } %>
+      <% recent.forEach(function (m) { %>
+        <tr>
+          <td class="nowrap"><%= when(m.created_at) %></td>
+          <td><%= KIND[m.kind] || m.kind %></td>
+          <td><%= m.to_email %></td>
+          <td><%= m.subject %></td>
+          <td><span class="tag tag-<%= m.status === "sent" ? "approved" : m.status === "failed" ? "rejected" : "pending" %>"><%= m.status %></span>
+            <% if (m.last_error) { %><br><small class="muted"><%= m.last_error %></small><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include("../partials/admin-footer") %>

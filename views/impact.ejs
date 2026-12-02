@@ -124,6 +124,7 @@
                   <div><dt>Updated</dt><dd><%= day(r.entry_date) %></dd></div>
                   <% if (r.photo_count) { %><div><dt>Photos</dt><dd><%= r.photo_count %> with recorded consent</dd></div><% } %>
                 </dl>
+                <p class="r-share"><a href="/impact/updates/<%= r.id %>">Open and share this result <%- icon("arrow", 16) %></a></p>
               </td>
             </tr>
           <% }) %>

@@ -1,0 +1,132 @@
+<%
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  var online = (text.give_online_url || "").trim();
+  var onlineLabel = (text.give_online_label || "Give online").trim();
+  var bank = (text.give_bank_details || "").trim();
+  var ICON = { education: "book", "basic-needs": "home", "job-creation": "users" };
+  var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Give",
+  heroTitle: "Your gift, put to work by local hands.",
+  heroLead: text.give_intro || "Every gift goes to work in Solomon Islands communities, led by local people.",
+  heroPhoto: "g-water-tank-team.jpg",
+  heroTheme: "green",
+  heroButtons: [{ href: "#levels", label: "Choose a gift", sun: true }, { href: "/impact", label: "See the results" }]
+}) %>
+
+<% if (campaign) { %>
+<section class="site-section"><div class="wrap">
+  <div class="campaign-card">
+    <div>
+      <span class="eyebrow">Current goal</span>
+      <h2 class="m0"><%= campaign.title %></h2>
+      <% if (campaign.summary) { %><p class="muted"><%= campaign.summary %></p><% } %>
+    </div>
+    <div class="campaign-progress">
+      <p class="campaign-numbers"><strong>$<%= n(campaign.raised_amount) %></strong> raised of $<%= n(campaign.goal_amount) %></p>
+      <progress class="progress" max="<%= campaign.goal_amount %>" value="<%= campaign.raised_amount %>" aria-label="<%= pct %>% of the goal raised"><%= pct %>%</progress>
+      <p class="muted m0"><%= pct %>% of the goal<%= campaign.donor_count ? " · " + n(campaign.donor_count) + " donor" + (campaign.donor_count === 1 ? "" : "s") : "" %><%= campaign.ends_on ? " · until " + day(campaign.ends_on) : "" %></p>
+    </div>
+  </div>
+</div></section>
+<% } %>
+
+<section class="site-section site-section-sand" id="levels"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">What your gift does</span>
+    <h2>Choose where it goes.</h2>
+    <p class="muted">Pick an amount and we'll tell you exactly what it funded, with photos from the field.</p>
+  </div>
+  <div class="give-levels">
+    <% levels.forEach(function (g) { %>
+      <div class="card give-level">
+        <span class="card-icon"><%- icon(ICON[g.pillar_slug] || "heart", 24) %></span>
+        <p class="give-amount">$<%= n(g.amount) %></p>
+        <h3><%= g.title %></h3>
+        <p class="muted"><%= g.description %></p>
+        <% if (g.pillar) { %><p><span class="pill theme-<%= g.pillar_theme || "green" %>"><%= g.pillar %></span></p><% } %>
+        <a class="btn" href="<%= online || "/contact?give=" + g.id %>" <%- online ? 'target="_blank" rel="noopener"' : "" %>>Give $<%= n(g.amount) %> <%- icon("arrow", 18) %></a>
+      </div>
+    <% }) %>
+    <div class="card give-level give-level-any">
+      <span class="card-icon"><%- icon("heart", 24) %></span>
+      <p class="give-amount">Any amount</p>
+      <h3>Where it's needed most</h3>
+      <p class="muted">Lets our local team put your gift wherever families need it most right now.</p>
+      <a class="btn btn-sun" href="<%= online || "/contact?type=donor" %>" <%- online ? 'target="_blank" rel="noopener"' : "" %>>Give any amount <%- icon("arrow", 18) %></a>
+    </div>
+  </div>
+</div></section>
+
+<section class="site-section"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">How to give</span>
+    <h2>Simple, personal and accountable.</h2>
+  </div>
+  <div class="grid grid-3 give-ways">
+    <div class="card">
+      <span class="card-icon"><%- icon("heart", 24) %></span>
+      <h3><%= online ? onlineLabel : "Tell us your gift" %></h3>
+      <% if (online) { %>
+        <p class="muted">Give securely online by card in a couple of minutes.</p>
+        <a class="btn" href="<%= online %>" target="_blank" rel="noopener"><%= onlineLabel %> <%- icon("arrow", 18) %></a>
+      <% } else { %>
+        <p class="muted">Send us a short note with the amount you have in mind. A named person on our team replies within 5 business days with the simplest way to give from your country.</p>
+        <a class="btn" href="/contact?type=donor">Start as a donor <%- icon("arrow", 18) %></a>
+      <% } %>
+    </div>
+    <div class="card">
+      <span class="card-icon"><%- icon("home", 24) %></span>
+      <h3><%= bank ? "Bank transfer" : "Give monthly" %></h3>
+      <% if (bank) { %>
+        <p class="give-bank"><%= bank %></p>
+      <% } else { %>
+        <p class="muted">A monthly gift lets families plan ahead: a student stays in school all year, a crew keeps working. Tell us and we'll set it up with you.</p>
+        <a class="btn btn-ghost" href="/contact?type=donor">Give monthly</a>
+      <% } %>
+    </div>
+    <div class="card">
+      <span class="card-icon"><%- icon("briefcase", 24) %></span>
+      <h3>Sponsor a project</h3>
+      <p class="muted">Businesses, foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project.</p>
+      <a class="btn btn-ghost" href="/contact?type=funder">Talk about a project</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="site-section site-section-sand"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Proof, not promises</span>
+    <h2>Gifts already at work.</h2>
+    <p class="muted">Every number comes from field entries our staff check before they are published.</p>
+  </div>
+  <div class="give-stats">
+    <div class="stat"><strong><%= n(stats.people_served) %></strong><span>people served</span></div>
+    <div class="stat"><strong><%= n(stats.projects) %></strong><span>projects with results</span></div>
+    <div class="stat"><strong><%= n(stats.jobs) %></strong><span>local jobs</span></div>
+  </div>
+  <% if (latest.length) { %>
+    <ul class="give-latest">
+      <% latest.forEach(function (r) { %>
+        <li><a href="/impact/updates/<%= r.id %>"><strong><%= r.project %></strong><span class="muted"><%= r.note ? (r.note.length > 110 ? r.note.slice(0, 109) + "…" : r.note) : day(r.entry_date) %></span></a></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <% if (text.where_money_goes) { %>
+    <div class="card give-trust">
+      <h3 class="m0">Where the money goes</h3>
+      <p class="muted"><%= text.where_money_goes %></p>
+      <a class="card-link" href="/accountability">Reports and accountability <%- icon("arrow", 16) %></a>
+    </div>
+  <% } %>
+</div></section>
+
+<section class="site-section"><div class="wrap">
+  <%- include("partials/share-follow", { shareUrl: siteUrl + "/give", shareText: "Help families in the Solomon Islands get clean water, safe homes and schooling:", shareHeading: "Can't give right now? Share this page" }) %>
+</div></section>
+
+<%- include("partials/footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>

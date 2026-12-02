@@ -1,0 +1,79 @@
+<%
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  var TYPE_LABEL = { visit: "Project visit", people_served: "People served", business_metrics: "Business results", story: "Story" };
+  var HERO = { teal: "blue", coral: "coral", green: "green" };
+  var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
+  var url = siteUrl + "/impact/updates/" + e.id;
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroBack: { href: "/impact#results", label: "All results" },
+  heroEyebrow: (e.pillar || "SRCA business") + " · " + e.province,
+  heroTitle: headlineText ? headlineText.charAt(0).toUpperCase() + headlineText.slice(1) + " at " + e.project : e.project,
+  heroLead: (TYPE_LABEL[e.entry_type] || "Update") + " · " + day(e.entry_date),
+  heroTheme: HERO[e.pillar_theme] || "navy",
+  heroWave: false
+}) %>
+
+<section class="site-section"><div class="wrap update-layout">
+  <article class="update-story">
+    <% if (headlineText) { %>
+      <p class="update-number"><strong><%= headlineText.split(" ")[0] %></strong> <%= headlineText.split(" ").slice(1).join(" ") %></p>
+    <% } %>
+    <p class="update-note"><%= e.note || "Our field team recorded new progress here." %></p>
+    <% if (e.project_summary || e.what_it_does) { %>
+      <h2 class="update-sub">About <%= e.project %></h2>
+      <p class="muted"><%= e.project_summary || e.what_it_does %></p>
+    <% } %>
+    <dl class="r-facts update-facts">
+      <div><dt>Place</dt><dd><%= e.province %></dd></div>
+      <div><dt>Date</dt><dd><%= day(e.entry_date) %></dd></div>
+      <div><dt>Area</dt><dd><%= e.pillar || "SRCA business" %></dd></div>
+      <% if (e.monthly_revenue) { %><div><dt>Monthly revenue</dt><dd>SBD <%= n(e.monthly_revenue) %></dd></div><% } %>
+    </dl>
+    <p class="source-note"><%- icon("info", 18) %>Recorded by SRCA's field team and checked by staff before publishing. Photos are shown only with recorded consent.</p>
+  </article>
+
+  <aside class="update-give card">
+    <span class="eyebrow">Help fund the next one</span>
+    <% if (campaign) { %>
+      <h2 class="m0"><%= campaign.title %></h2>
+      <p class="campaign-numbers"><strong>$<%= n(campaign.raised_amount) %></strong> of $<%= n(campaign.goal_amount) %></p>
+      <progress class="progress" max="<%= campaign.goal_amount %>" value="<%= campaign.raised_amount %>" aria-label="<%= pct %>% of the goal raised"><%= pct %>%</progress>
+    <% } else { %>
+      <h2 class="m0">Results like this start with one gift.</h2>
+    <% } %>
+    <p class="muted">Local crews, local leaders, and a report on what your gift did.</p>
+    <a class="btn btn-sun" href="/give">Give now <%- icon("arrow", 18) %></a>
+  </aside>
+</div></section>
+
+<% if (e.photos.length) { %>
+<section class="site-section site-section-sand"><div class="wrap">
+  <h2 class="underline-coral">Photos from the field</h2>
+  <div class="gallery mt12">
+    <% e.photos.forEach(function (p, i) { %>
+      <figure><img src="/impact/photo/<%= p %>" alt="Photo <%= i + 1 %> from <%= e.project %>, <%= e.province %>" width="640" height="480" loading="<%= i ? "lazy" : "eager" %>"></figure>
+    <% }) %>
+  </div>
+</div></section>
+<% } %>
+
+<section class="site-section"><div class="wrap">
+  <%- include("partials/share-follow", { shareUrl: url, shareText: (headlineText ? headlineText + " at " + e.project : e.project) + ", Solomon Islands:", shareHeading: "Share this result" }) %>
+</div></section>
+
+<% if (more.length) { %>
+<section class="site-section site-section-sand"><div class="wrap">
+  <h2 class="underline-coral">More results</h2>
+  <ul class="give-latest mt12">
+    <% more.forEach(function (r) { %>
+      <li><a href="/impact/updates/<%= r.id %>"><strong><%= r.project %></strong><span class="muted"><%= r.note ? (r.note.length > 110 ? r.note.slice(0, 109) + "…" : r.note) : day(r.entry_date) %></span></a></li>
+    <% }) %>
+  </ul>
+</div></section>
+<% } %>
+
+<%- include("partials/footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
