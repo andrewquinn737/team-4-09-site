@@ -783,7 +783,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   --cta-pattern-width: 0px;
   position: relative;
   isolation: isolate;
-  padding: 28px 0;
+  padding-block: clamp(24px, 5vw, 44px);
   background: var(--pillar-tint, var(--green-tint));
   text-align: center;
 }
@@ -801,7 +801,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   width: var(--cta-pattern-width, 40px);
   background: var(--cta-pattern-fill, var(--green));
   mask: var(--hero-diamonds) var(--cta-pattern-offset, 0px)
-    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto repeat-y;
+    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto no-repeat;
   opacity: var(--cta-pattern-opacity, .38);
   pointer-events: none;
 }
@@ -828,21 +828,21 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
     --cta-pattern-width: min(220px, calc((100% - 820px) / 2));
     --cta-pattern-fill: linear-gradient(to right, var(--pillar-accent-ink, var(--green)), transparent);
     --cta-pattern-offset: -14px;
-    --cta-pattern-size: clamp(130px, 16vw, 220px);
+    --cta-pattern-size: clamp(132px, 12vw, 152px);
     --cta-pattern-opacity: .16;
   }
 }
 
 .home-involved-intro {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .home-involved-icon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 8px;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 4px;
   border-radius: 50%;
   background: var(--paper);
   color: var(--pillar-accent-ink, var(--green));
@@ -850,6 +850,11 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 .home-involved .eyebrow {
   color: var(--pillar-accent-ink, var(--green));
+  margin-bottom: 4px;
+}
+
+.home-involved h2 {
+  margin-bottom: 6px;
 }
 
 .home-involved p {
@@ -2022,9 +2027,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .page-section.home-impact { padding: clamp(44px, 6vw, 72px) 0; }
 .home-hero ~ .home-impact .wrap { column-gap: clamp(28px, 4vw, 48px); row-gap: 16px; }
 .home-hero ~ .home-impact .section-heading h2 { margin: 8px 0 10px; }
-
-.home-hero ~ .home-involved { padding-block: clamp(56px, 8vw, 96px); }
-.home-hero ~ .home-involved .home-involved-intro { margin-bottom: 28px; }
 
 /* ---------- Give button in the header ---------- */
 .header-give { margin-left: auto; min-height: 38px; border-radius: 999px; padding: 0 14px; }
