@@ -1572,6 +1572,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   isolation: isolate;
   background: #E5F0FA;
 }
+.work-projects { grid-auto-rows: 1fr; }
 .card.work-project-link {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1582,12 +1583,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   color: var(--navy);
   text-decoration: none;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-.work-project-link:is(:hover, :focus-visible) { background: var(--teal-tint); }
+.card.work-project-link:is(:hover, :focus-visible) { background: var(--teal-tint); color: var(--navy); }
 .work-project-link .card-icon { width: 36px; height: 36px; background: var(--teal-tint); color: var(--lagoon); }
-.work-project-link .muted { display: block; margin-top: 3px; font-size: .9rem; }
+.work-project-detail { display: block; margin-top: 3px; font-size: .9rem; }
 .work-project-link > .motion-arrow { color: var(--lagoon); }
-.work-impact-action { margin-top: 20px; text-align: center; }
+.card.work-impact-link { background: var(--sun); }
+.card.work-impact-link:is(:hover, :focus-visible) { background: #F8C911; }
+.work-impact-link .card-icon { background: rgba(255, 255, 255, .35); }
+.work-impact-link .card-icon, .work-impact-link > .motion-arrow { color: var(--navy); }
 
 @media (min-width: 640px) {
   .work-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
