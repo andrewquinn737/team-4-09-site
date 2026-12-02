@@ -1347,11 +1347,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-result-list, .pillar-result-stats { list-style: none; margin: 0; padding: 0; }
 .pillar-result-list > li { border-inline-start: 2px solid var(--line); padding-inline-start: 12px; }
 .pillar-result-list > li + li { margin-top: 12px; }
-.pillar-result-list a, .pillar-business-link { color: var(--pillar-accent-ink); font-weight: 800; }
+.pillar-result-list a { color: var(--pillar-accent-ink); font-weight: 800; }
 .pillar-result-list p { margin-block: 4px; }
 .pillar-result-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .pillar-projects .source-note { margin-top: 20px; }
-.pillar-business-link { display: inline-block; margin-top: 16px; }
+.pillar-job-creation .pillar-business-button {
+  margin-top: 16px;
+  background: var(--pillar-accent-ink);
+}
+.pillar-job-creation .pillar-business-button:hover { background: var(--navy); }
+.pillar-job-creation .pillar-result-caption { margin: 8px 0 0; font-size: .875rem; }
 .pillar-updates { margin-top: clamp(22px, 3vw, 36px); }
 .pillar-updates .news-list { gap: 10px; }
 .pillar-updates .news-list li { grid-template-columns: minmax(0, 1fr); }
