@@ -1551,21 +1551,30 @@ a.stat { text-decoration: none; color: inherit; }
 .pill { display: inline-block; white-space: nowrap; font-size: .8rem; font-weight: 800; padding: 4px 11px; border-radius: 999px; border: 1px solid transparent; }
 .pill.theme-teal { color: var(--lagoon); } .pill.theme-coral { color: var(--coral-ink); } .pill.theme-green { color: var(--green); }
 
-/* Phones: each result becomes a card. */
-@media (max-width: 760px) {
-  .rtable thead { display: none; }
-  .rtable, .rtable tbody, .rtable tr { display: block; }
-  .rtable tr { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; padding: 14px; border-top: 1px solid var(--line); }
-  .rtable td { display: block; padding: 0; border: 0; background: none !important; }
-  .rtable .r-photo { grid-row: span 3; width: auto; }
-  .rtable td[data-label="Location"] { font-size: .85rem; color: var(--muted); }
-  .r-result { min-width: 0; grid-column: 1 / -1; }
-  .r-numbers, .r-date { grid-column: 1 / -1; white-space: normal; font-size: .85rem; color: var(--muted); }
-}
-/* Give project names room; numbers may wrap instead. */
+/* The table keeps its columns at every width; on narrow screens it scrolls sideways
+   inside its card (the page itself never scrolls sideways). */
+.rtable-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.rtable-scroll:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.rtable { min-width: 980px; }
+.rtable tbody tr[hidden] { display: none; }
+.rtable tbody tr:nth-child(even) td { background: none; }
+.rtable tbody tr.r-alt td { background: #FBFAF7; }
+.rtable tbody tr:hover td { background: var(--teal-tint); }
 .rtable .r-project { min-width: 200px; }
-.rtable .r-result { min-width: 200px; }
-.rtable .r-numbers { white-space: normal; min-width: 120px; max-width: 170px; }
+.rtable .r-result { min-width: 220px; }
+.rtable .r-numbers { white-space: normal; min-width: 130px; max-width: 180px; }
 .rtable .pill { line-height: 1.3; }
-@media (max-width: 760px) { .rtable .r-project, .rtable .r-numbers { min-width: 0; max-width: none; } }
+.rtable tr:target td, .rtable tr.r-flash td { animation: r-flash 2.4s ease-out; }
+@keyframes r-flash { 0%, 35% { background: #FFE9B0; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .rtable tr.r-flash td { animation: none; background: #FFE9B0; } }
+.rtable tbody tr:focus { outline: 3px solid var(--sun); outline-offset: -3px; }
+.results-head { padding: 16px 20px 0; }
+.impact-filter-label { font-weight: 800; color: var(--navy); }
+.impact-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; }
+.impact-filterbar .map-filters, .results-head .map-filters { margin: 0; }
+.results-head { justify-content: flex-start; }
+.map-hint { font-size: .85rem; }
+.map-popup-link { display: block; color: var(--ink); text-decoration: none; }
+.map-popup-link:hover .map-popup-cta, .map-popup-link:focus-visible .map-popup-cta { text-decoration: underline; }
+.map-popup-cta { display: block; margin-top: 8px; font-weight: 800; color: var(--lagoon); }
 .nowrap { white-space: nowrap; }

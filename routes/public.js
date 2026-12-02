@@ -152,7 +152,8 @@ async function mapData() {
 // the first finished photo (if any), served by /impact/photo/:uuid.
 async function recentResults(limit = 6, pillarId = null) {
   const { rows } = await pool.query(`
-    select coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
+    select fe.id, fe.project_id, fe.business_id,
+           coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
            fe.note, fe.entry_type, fe.people_served, fe.employees, fe.monthly_revenue::float8 as monthly_revenue,
            fe.entry_date, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme,
            ph.client_uuid as photo, ph.n as photo_count
@@ -187,7 +188,7 @@ router.get("/impact/photo/:uuid", page(async (req, res, next) => {
 router.get("/impact", page(async (req, res) => {
   const [map, results, docs, text, fullPillars] = await Promise.all([
     mapData(),
-    recentResults(12),
+    recentResults(100), // the table shows the 10 newest for the chosen filter
     pool.query("select title, category, year, url from documents order by sort_order"),
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
