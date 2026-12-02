@@ -1379,9 +1379,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-page .pillar-project-with-icon .pillar-project-graphic::before {
   content: "";
   position: absolute;
-  inset: 4px;
-  background: radial-gradient(ellipse at center, var(--pillar-pattern-color) 45%, transparent 75%);
-  mask: var(--hero-diamonds) center / contain no-repeat;
+  inset: 0;
+  background: var(--pillar-pattern-color);
+  mask: var(--hero-diamonds) left top / 56px auto repeat-y;
   opacity: .14;
   pointer-events: none;
 }
