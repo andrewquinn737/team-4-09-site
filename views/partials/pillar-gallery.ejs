@@ -1,0 +1,15 @@
+<% if (photos.length) { %>
+<section class="<%= isJobCreation ? 'section job-field' : 'page-section' %>">
+  <div class="wrap">
+    <h2 class="<%= isJobCreation ? '' : 'underline-coral' %>">In the field</h2>
+    <div class="gallery mt16">
+      <% photos.forEach(function (ph) { %>
+        <figure>
+          <img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="640" height="480" loading="lazy">
+          <% if (ph.caption) { %><figcaption><%= ph.caption %></figcaption><% } %>
+        </figure>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
