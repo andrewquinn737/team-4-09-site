@@ -17,7 +17,7 @@
   }));
   var filters = pillars.map(function (p) { return { cat: p.slug, name: p.name }; })
     .concat([{ cat: "business", name: "Businesses" }]);
-  var TABLE_LIMIT = 10; // the results table shows the newest 10 for the chosen filter
+  var TABLE_LIMIT = 5;
   var catCount = function (cat) { return points.filter(function (p) { return p.cat === cat; }).length; };
   var reports = documents.filter(function (d) { return d.category === "annual_report" || d.category === "financial"; });
   var governance = documents.filter(function (d) { return d.category === "governance"; });
@@ -132,6 +132,12 @@
           <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted">No approved results for this pillar yet.</td></tr>
         </tbody>
       </table>
+      </div>
+      <div class="results-controls" id="results-controls" hidden>
+        <p class="muted" id="results-count" role="status"></p>
+        <button class="btn" id="results-more" type="button" aria-controls="results-table">
+          <span>Show more projects</span><%- icon("chevron", 18) %>
+        </button>
       </div>
       <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.</p>
     </div>
