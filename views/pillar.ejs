@@ -137,9 +137,10 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <section class="pillar-cta" aria-labelledby="pillar-cta-heading">
   <div class="wrap">
     <h2 id="pillar-cta-heading"><%= design.cta %></h2>
-    <a class="btn pillar-cta-button" href="<%= design.ctaHref || '/get-involved' %>"><%= design.ctaLabel || "Get involved" %></a>
+    <a class="btn pillar-cta-button" href="<%= design.ctaHref || '/get-involved' %>"><%= design.ctaLabel || "Get involved" %> <%- icon("arrow", 18) %></a>
   </div>
 </section>
+<%- include("partials/footer-waves") %>
 <% } %>
 </div>
-<%- include("partials/footer", { hideFooterWaves: isJobCreation }) %>
+<%- include("partials/footer", { hideFooterWaves: Boolean(design.cta) }) %>
