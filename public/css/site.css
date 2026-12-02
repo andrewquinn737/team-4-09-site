@@ -487,14 +487,15 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 /* Rotate the hero's diamond strip into the corner and tint it with the card accent. */
-.home-pillars .pcard::after {
+.home-pillars .pcard::after,
+.home-accountability::after {
   content: "";
   position: absolute;
   right: -12px;
   bottom: -25px;
   width: 74px;
   height: 110px;
-  background: var(--pillar-accent);
+  background: var(--pillar-accent, var(--lagoon));
   mask: url("/img/home-hero-diamonds.svg?v=2") center / contain no-repeat;
   transform: rotate(180deg);
   opacity: .12;
@@ -739,7 +740,18 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .home-accountability {
+  position: relative;
+  overflow: hidden;
   background: var(--teal-tint);
+}
+
+.home-accountability .home-update-copy {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 480px) {
+  .home-accountability::after { display: none; }
 }
 
 .home-accountability-eyebrow {
@@ -765,9 +777,29 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage Get Involved ---------- */
 .home-involved {
+  position: relative;
   padding: 28px 0;
   background: var(--green-tint);
   text-align: center;
+}
+
+@media (min-width: 1000px) {
+  .home-involved::before,
+  .home-involved::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: min(220px, calc((100% - 820px) / 2));
+    background: linear-gradient(to right, var(--green), transparent);
+    mask: url("/img/home-hero-diamonds.svg?v=2") -14px center / clamp(130px, 16vw, 220px) auto repeat-y;
+    opacity: .16;
+    pointer-events: none;
+  }
+
+  .home-involved::before { left: 0; }
+  .home-involved::after { right: 0; transform: scaleX(-1); }
+
+  .home-involved > .wrap { position: relative; }
 }
 
 .home-involved-intro {
