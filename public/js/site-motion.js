@@ -57,7 +57,7 @@
   main.querySelectorAll(individual.join(", ")).forEach((target) => observer.observe(target));
 
   const groups = [
-    ".pcard", ".home-update-card", ".card", ".panel-card:not(.contact-form-card)",
+    ".pcard", ".card", ".panel-card:not(.contact-form-card)",
     ".two-col > .prow-goal", ".prow", ".pillar-steps > li",
     ".gallery > figure", ".gallery-one", ".news-list > li",
     ".panel-card .link-list > li", ".pillar-project",
