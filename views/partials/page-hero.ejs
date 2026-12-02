@@ -18,9 +18,9 @@
   var hPhoto = typeof heroPhoto !== "undefined" && heroPhoto ? heroPhoto : null;
   var hWave = typeof heroWave !== "undefined" ? heroWave : Boolean(hPhoto);
 %>
-<section class="pillar-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " site-hero-nophoto" %><%= hWave ? " site-hero-waved" : "" %>" aria-labelledby="page-hero-title">
+<section class="interior-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " interior-hero-nophoto" %><%= hWave ? " interior-hero-waved" : "" %>" aria-labelledby="page-hero-title">
   <div class="wrap">
-    <div class="pillar-hero-copy">
+    <div class="interior-hero-copy">
       <% if (typeof heroBack !== "undefined" && heroBack) { %><a href="<%= heroBack.href %>">← <%= heroBack.label %></a><% } %>
       <% if (typeof heroEyebrow !== "undefined" && heroEyebrow) { %><p class="eyebrow"><%= heroEyebrow %></p><% } %>
       <h1 id="page-hero-title"><%= heroTitle %></h1>
@@ -36,9 +36,9 @@
     </div>
   </div>
   <% if (hPhoto) { %>
-    <div class="pillar-hero-photo<%= /^banner-/.test(hPhoto) ? " is-wide" : "" %>">
+    <div class="interior-hero-photo">
       <img src="/img/photos/<%= hPhoto %>?v=<%= v %>" alt="" width="1600" height="600" fetchpriority="high">
     </div>
   <% } %>
-  <% if (hWave) { %><img class="home-hero-wave" src="/img/home-hero-wave.svg?v=<%= v %>" alt="" aria-hidden="true"><% } %>
+  <% if (hWave) { %><img class="interior-hero-wave" src="/img/home-hero-wave.svg?v=<%= v %>" alt="" aria-hidden="true"><% } %>
 </section>
