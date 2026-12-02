@@ -322,18 +322,18 @@ body { background: var(--paper); }
 
 /* ---------- Hero diamond strip ---------- */
 
-:is(.home-hero, .pillar-hero, .page-cta, .pillar-cta) {
+:is(.home-hero, .pillar-hero) {
   --diamond-strip: 40px;
 }
 
 @media (min-width: 900px) {
-  :is(.home-hero, .pillar-hero, .page-cta, .pillar-cta) {
+  :is(.home-hero, .pillar-hero) {
     --diamond-strip: clamp(68px, 10vw, 110px);
   }
 }
 
 .home-hero .wrap::before,
-:is(.pillar-hero, .page-cta, .pillar-cta)::before {
+.pillar-hero::before {
   --diamond-repeat: var(--hero-diamonds) left center / 100% auto repeat-y;
   content: "";
   position: absolute;
@@ -343,7 +343,7 @@ body { background: var(--paper); }
   pointer-events: none;
 }
 
-:is(.pillar-hero, .page-cta, .pillar-cta)::before {
+.pillar-hero::before {
   background: var(--diamond-color);
   /* Soften partial tiles where section heights vary with the copy. */
   mask:
@@ -910,13 +910,41 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 /* ---------- Get Involved and pillar calls to action ---------- */
 :is(.home-involved, .pillar-cta) {
   position: relative;
+  isolation: isolate;
   padding: 28px 0;
   background: var(--pillar-tint, var(--green-tint));
   text-align: center;
 }
 
-:is(.page-cta, .pillar-cta) { --diamond-color: var(--pillar-accent-ink, var(--green)); }
-:is(.page-cta, .pillar-cta) > .wrap { position: relative; }
+:is(.home-involved, .pillar-cta) > .wrap {
+  position: relative;
+  z-index: 1;
+}
+
+:is(.home-involved, .pillar-cta)::before,
+:is(.home-involved, .pillar-cta)::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: var(--cta-pattern-width, 40px);
+  background: var(--cta-pattern-fill, var(--pillar-accent-ink, var(--green)));
+  mask:
+    var(--hero-diamonds) var(--cta-pattern-offset, 0px) center / var(--cta-pattern-size, 100%) auto repeat-y,
+    linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-composite: intersect;
+  opacity: var(--cta-pattern-opacity, .38);
+  pointer-events: none;
+}
+
+:is(.home-involved, .pillar-cta)::before { left: 0; }
+:is(.home-involved, .pillar-cta)::after { right: 0; transform: scaleX(-1); }
+
+/* The homepage uses the wider pattern when there is room beside the copy. */
+.home-involved:not(.page-cta) { --cta-pattern-width: 0px; }
+
+@media (min-width: 900px) {
+  :is(.page-cta, .pillar-cta) { --cta-pattern-width: clamp(68px, 10vw, 110px); }
+}
 
 @media (min-width: 1000px) {
   main:has(> .home-involved) {
@@ -929,23 +957,13 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     background: transparent;
   }
 
-  .home-involved:not(.page-cta)::before,
-  .home-involved:not(.page-cta)::after {
-    content: "";
-    position: absolute;
-    inset-block: 0 calc(-1 * var(--footer-wave-height));
-    width: min(220px, calc((100% - 820px) / 2));
-    background: linear-gradient(to right, var(--pillar-accent-ink, var(--green)), transparent);
-    /* Keep the repeat centered on the section as the mask extends under the waves. */
-    mask: var(--hero-diamonds) -14px calc(50% - var(--footer-wave-height) / 2) / clamp(130px, 16vw, 220px) auto repeat-y;
-    opacity: .16;
-    pointer-events: none;
+  .home-involved:not(.page-cta) {
+    --cta-pattern-width: min(220px, calc((100% - 820px) / 2));
+    --cta-pattern-fill: linear-gradient(to right, var(--green), transparent);
+    --cta-pattern-offset: -14px;
+    --cta-pattern-size: clamp(130px, 16vw, 220px);
+    --cta-pattern-opacity: .16;
   }
-
-  .home-involved:not(.page-cta)::before { left: 0; }
-  .home-involved:not(.page-cta)::after { right: 0; transform: scaleX(-1); }
-
-  .home-involved > .wrap { position: relative; }
 }
 
 .home-involved-intro {
