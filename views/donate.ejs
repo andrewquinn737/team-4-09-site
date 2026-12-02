@@ -1,0 +1,94 @@
+<%
+  // values = what the visitor chose (kept after an error); errors = { field: message }.
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  var err = function (k) { return errors[k] || ""; };
+  var invalid = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="' + k + '-error"' : ""; };
+  var presetAmounts = levels.map(function (l) { return String(l.amount); });
+  var isOther = values.amount === "other" || (values.amount && presetAmounts.indexOf(values.amount) === -1);
+  var toGoal = campaign && values.campaign === String(campaign.id);
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroBack: { href: "/give", label: "Give" },
+  heroEyebrow: "Give online",
+  heroTitle: toGoal ? "Help reach the goal: " + campaign.title : "Your gift, put to work by local hands.",
+  heroLead: "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
+  heroTheme: "green",
+  heroWave: false
+}) %>
+
+<section class="site-section"><div class="wrap donate-layout">
+  <div class="card donate-card">
+    <% if (!online) { %>
+      <p class="alert" role="status"><strong>Online giving opens soon.</strong> Card payments are still being set up. Until then, <a href="/contact?type=donor">tell us your gift</a> and a named person on our team will reply with how to give.</p>
+    <% } else if (testMode) { %>
+      <p class="donate-test" role="note"><strong>Test mode:</strong> no real money moves. Pay with card <code>4242 4242 4242 4242</code>, any future date and any 3-digit code.</p>
+    <% } %>
+    <% if (typeof canceled !== "undefined" && canceled) { %><p class="db-notice" role="status">No payment was taken. You can change your gift and try again whenever you're ready.</p><% } %>
+    <% if (err("form")) { %><p class="alert" role="alert"><%= err("form") %></p><% } %>
+
+    <form class="form donate-form" method="post" action="/give/donate" novalidate id="donate-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (toGoal) { %><input type="hidden" name="campaign" value="<%= campaign.id %>"><% } %>
+
+      <fieldset class="donate-freq">
+        <legend>How often?</legend>
+        <label class="seg"><input type="radio" name="frequency" value="one_time" <%= values.frequency !== "monthly" ? "checked" : "" %>><span>Once</span></label>
+        <label class="seg"><input type="radio" name="frequency" value="monthly" <%= values.frequency === "monthly" ? "checked" : "" %>><span>Monthly</span></label>
+      </fieldset>
+
+      <fieldset class="donate-amounts" <%- invalid("amount") %>>
+        <legend>Amount (US dollars)</legend>
+        <div class="amount-grid">
+          <% levels.forEach(function (l) { %>
+            <label class="amount-chip"><input type="radio" name="amount" value="<%= l.amount %>" <%= values.amount === String(l.amount) ? "checked" : "" %>>
+              <span><strong>$<%= n(l.amount) %></strong><small><%= l.title %></small></span></label>
+          <% }) %>
+          <label class="amount-chip amount-chip-other"><input type="radio" name="amount" value="other" <%= isOther ? "checked" : "" %>>
+            <span><strong>Other</strong><small>Any amount, where it's needed most</small></span></label>
+        </div>
+        <div class="field donate-custom" id="custom-wrap">
+          <label for="custom">Other amount</label>
+          <div class="donate-dollar"><span aria-hidden="true">$</span><input id="custom" name="custom" inputmode="decimal" autocomplete="off" placeholder="<%= min %>–<%= n(max) %>" value="<%= isOther ? (values.custom || (values.amount !== "other" ? values.amount : "")) : "" %>"></div>
+        </div>
+        <% if (err("amount")) { %><p class="field-error" id="amount-error"><%= err("amount") %></p><% } %>
+      </fieldset>
+
+      <label class="check donate-cover"><input type="checkbox" name="cover" value="yes" id="cover" <%= values.cover ? "checked" : "" %>>
+        <span id="cover-label">Add about 3% to cover card fees, so SRCA receives your whole gift.</span></label>
+
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" name="name" autocomplete="name" maxlength="120" required value="<%= values.name || "" %>" <%- invalid("name") %>>
+        <% if (err("name")) { %><p class="field-error" id="name-error"><%= err("name") %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="email">Email <span class="optional">(for your receipt)</span></label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= values.email || "" %>" <%- invalid("email") %>>
+        <% if (err("email")) { %><p class="field-error" id="email-error"><%= err("email") %></p><% } %>
+      </div>
+      <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? "checked" : "" %>> Send me occasional updates showing what gifts achieve <span class="optional">(optional)</span></label>
+
+      <button class="btn btn-sun donate-submit" type="submit" id="donate-submit" <%= online ? "" : "disabled" %>><%- icon("lock", 18) %><span id="submit-text"><%= online ? "Continue to secure payment" : "Online giving opens soon" %></span></button>
+      <p class="muted donate-fine">You'll pay on Stripe's secure page. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time by replying to your receipt email.</p>
+    </form>
+  </div>
+
+  <aside class="donate-side">
+    <div class="card">
+      <h2 class="donate-h m0">Where your gift goes</h2>
+      <ul class="donate-points">
+        <li><%- icon("users", 20) %><span>Projects are found and led by local Solomon Islanders, and every one pays local wages.</span></li>
+        <li><%- icon("heart", 20) %><span>Clean water, safe homes, schooling and small business classes for families who need them most.</span></li>
+        <li><%- icon("chart", 20) %><span>We report back on what gifts achieve, with photos and places from the field.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 class="donate-h m0">Prefer to talk first?</h2>
+      <p class="muted">For a large gift, a whole project, or giving from a business, church or foundation, a named person will help.</p>
+      <a class="btn btn-ghost" href="/contact?type=donor">Contact us</a>
+    </div>
+  </aside>
+</div></section>
+<%- include("partials/footer", { extraScripts: '<script src="/js/donate.js?v=' + v + '" defer></script>' }) %>

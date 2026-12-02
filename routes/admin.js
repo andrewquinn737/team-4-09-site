@@ -102,12 +102,14 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from field_entries where review_status = 'approved' and posted_at is null and entry_date > current_date - 60)::int as ready_to_post,
       (select count(*) from giving_levels where active)::int as giving_levels,
       (select count(*) from campaigns where active)::int as campaigns,
+      (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and paid_at >= date_trunc('month', now()) and livemode is not false)::bigint as gifts_month_cents,
+      (select count(*) from donations where status = 'paid' and livemode is not false)::int as gifts_paid,
       (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
       (select count(*) from field_entries where review_status = 'pending')::int as pending,
       (select count(*) from contacts where status = 'new')::int as new_contacts,
       (select count(distinct contact_id) from inquiries where first_response_at is null
          and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
-  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0], mailOn: require("../lib/mailer").configured() });
+  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0], mailOn: require("../lib/mailer").configured(), payOn: require("../lib/payments").configured(), payTest: require("../lib/payments").testMode() });
 }));
 
 // ---- Pages & stories: the news stories and the editable page text, in one place -------
@@ -286,5 +288,6 @@ router.use("/db", require("./admin-db"));
 router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
 router.use("/email", require("./admin-email"));
+router.use("/donations", require("./admin-donations"));
 
 module.exports = router;

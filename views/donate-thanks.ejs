@@ -1,0 +1,44 @@
+<%
+  var paid = d && d.status === "paid";
+  var monthly = d && d.frequency === "monthly";
+  var first = d ? d.donor_name.split(" ")[0] : "";
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Give",
+  heroTitle: paid ? "Thank you, " + first + "!" : d ? "Almost done…" : "Thank you",
+  heroLead: paid
+    ? "Your " + dollars(d.amount_cents) + (monthly ? " monthly gift" : " gift") + " was received. It pays for materials and local wages on projects led by Solomon Islanders."
+    : d ? "We're confirming your payment with Stripe. This usually takes a few seconds." : "If you just gave, thank you. Your receipt is on its way by email.",
+  heroTheme: "green",
+  heroWave: false
+}) %>
+
+<section class="site-section"><div class="wrap donate-thanks">
+  <div class="card">
+    <% if (paid) { %>
+      <% if (d.livemode === false) { %><p class="donate-test" role="note"><strong>Test mode:</strong> this was a test payment. No real money moved.</p><% } %>
+      <h2 class="donate-h m0">What happens next</h2>
+      <ul class="donate-points">
+        <li><%- icon("mail", 20) %><span>A thank-you email from us and a payment receipt from Stripe are on their way to <strong><%= d.donor_email %></strong>.</span></li>
+        <% if (monthly) { %><li><%- icon("calendar", 20) %><span>Your gift repeats each month. Reply to your receipt email any time to change or stop it.</span></li><% } %>
+        <li><%- icon("chart", 20) %><span>We'll show what gifts like yours achieve, with photos from the field.</span></li>
+      </ul>
+      <div class="btn-row mt16">
+        <a class="btn" href="/impact">See the results <%- icon("arrow", 18) %></a>
+        <a class="btn btn-ghost" href="/">Back to the home page</a>
+      </div>
+    <% } else if (d) { %>
+      <p class="muted">If you completed the payment, refresh this page in a moment. Nothing is charged twice.</p>
+      <a class="btn" href="/give/thanks?session_id=<%= d.checkout_session_id %>">Refresh</a>
+    <% } else { %>
+      <a class="btn" href="/impact">See the results <%- icon("arrow", 18) %></a>
+    <% } %>
+  </div>
+</div></section>
+
+<section class="site-section site-section-sand"><div class="wrap">
+  <%- include("partials/share-follow", { shareUrl: siteUrl + "/give", shareText: "I just gave to Solomon Rise & Care: clean water, safe homes, schooling and local jobs in the Solomon Islands, led by local people.", shareHeading: "Invite a friend to give too" }) %>
+</div></section>
+<%- include("partials/footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
