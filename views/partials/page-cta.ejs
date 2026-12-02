@@ -1,0 +1,19 @@
+<%#
+  Closing call-to-action band, the same one Home ends with. Put it last on the page
+  (right before the footer) and include the footer with { greenWaves: true } so the
+  green band runs into the waves exactly like Home.
+  Options: ctaEyebrow, ctaTitle, ctaText, ctaLabel, ctaHref (all have Home's defaults).
+%>
+<section class="home-involved" aria-labelledby="page-cta-heading">
+  <div class="wrap">
+    <header class="home-involved-intro">
+      <span class="home-involved-icon"><%- icon("heart-handshake", 32) %></span>
+      <span class="eyebrow"><%= typeof ctaEyebrow !== "undefined" && ctaEyebrow ? ctaEyebrow : "Get involved" %></span>
+      <h2 id="page-cta-heading"><%= typeof ctaTitle !== "undefined" && ctaTitle ? ctaTitle : "Be part of something meaningful." %></h2>
+      <p><%= typeof ctaText !== "undefined" && ctaText ? ctaText : "Together, we can build stronger, more self-sustaining communities." %></p>
+    </header>
+    <a class="btn home-involved-cta" href="<%= typeof ctaHref !== "undefined" && ctaHref ? ctaHref : "/get-involved" %>">
+      <%= typeof ctaLabel !== "undefined" && ctaLabel ? ctaLabel : "Explore ways to get involved" %> <%- icon("arrow", 18) %>
+    </a>
+  </div>
+</section>

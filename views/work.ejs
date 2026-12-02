@@ -1,17 +1,21 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 
-<section class="banner">
-  <img src="/img/photos/banner-village.jpg?v=<%= v %>" alt="" width="1600" height="600">
-  <div class="banner-shade" aria-hidden="true"></div>
-  <div class="wrap">
-    <h1>Our Work</h1>
-    <p>Community-led programs that support people, strengthen communities and create lasting opportunities across the Solomon Islands.</p>
-  </div>
-</section>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Our Work",
+  heroTitle: "Community-led programs. Lasting opportunities.",
+  heroLead: "Programs that support people, strengthen communities and create lasting opportunities across the Solomon Islands.",
+  heroPhoto: "banner-village.jpg",
+  heroTheme: "green"
+}) %>
 
-<section class="page-section">
+<section class="site-section site-section-sand">
   <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Three pillars</span>
+      <h2>Three pillars. One purpose.</h2>
+      <p class="muted">Building stronger, more self-sustaining communities.</p>
+    </div>
     <% pillars.forEach(function (p) { %>
       <article class="prow">
         <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
@@ -33,7 +37,14 @@
   </div>
 </section>
 
-<section class="page-section">
+<section class="site-section">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Around the islands</span>
+      <h2>Projects and updates.</h2>
+      <p class="muted">What our teams are working on right now.</p>
+    </div>
+  </div>
   <div class="wrap two-col">
     <div class="panel-card">
       <div class="section-head"><%- icon("list", 22) %><h2>Related Projects</h2></div>
@@ -58,4 +69,5 @@
     </div>
   </div>
 </section>
-<%- include("partials/footer") %>
+<%- include("partials/page-cta") %>
+<%- include("partials/footer", { greenWaves: true }) %>

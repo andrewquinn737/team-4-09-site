@@ -1350,3 +1350,51 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   .home-pillars .pcard { transition: none; }
   .home-pillars .pcard:hover { transform: none; }
 }
+
+/* ---------- Shared page style (About, Our Work, Impact, Businesses, ...) ----------
+   Every page uses the pillar pages' hero (colored band, diamond pattern, photo) and
+   ends with Home's green "Get involved" band, so the whole site matches Home. */
+.site-hero {
+  --pillar-diamonds: url("/img/home-hero-diamonds.svg?v=2");
+  --pillar-accent: var(--lagoon);
+  --pillar-hero-bg: var(--lagoon);
+  --pillar-hero-ink: #fff;
+  --pillar-hero-pattern: #fff;
+}
+.site-hero-green { --pillar-accent: var(--green); --pillar-hero-bg: var(--green); }
+.site-hero-sand {
+  --pillar-accent: var(--sun);
+  --pillar-hero-bg: var(--sand);
+  --pillar-hero-ink: var(--navy);
+  --pillar-hero-pattern: #805B00;
+}
+/* Eyebrow with the short yellow rule, like the Home hero. */
+.site-hero .eyebrow { display: inline-flex; align-items: center; gap: 10px; }
+.site-hero .eyebrow::before { content: ""; width: 26px; height: 2px; background: var(--sun); }
+.site-hero-sand .eyebrow { color: #805B00; }
+.site-hero-sand .eyebrow::before { background: #805B00; }
+.site-hero .lead { max-width: 34rem; margin: 0; color: inherit; }
+.site-hero .btn-row { margin-top: 20px; }
+.site-hero .btn { border-radius: 999px; }
+.site-hero-secondary { border: 1.5px solid currentColor; background: transparent; color: inherit; }
+.site-hero-secondary:hover { background: #fff; color: var(--navy); }
+.site-hero-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 0;
+  padding: 6px 12px; border-radius: 999px; font-size: .88rem; font-weight: 700;
+  background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .4);
+}
+.site-hero-sand .site-hero-badge { background: var(--paper); border-color: var(--line); }
+/* Text-only hero (error page): pattern runs full height, copy can be wider. */
+.site-hero-nophoto::before { bottom: 0; }
+@media (min-width: 760px) { .site-hero-nophoto .pillar-hero-copy { width: auto; max-width: 720px; } }
+
+/* Sections alternate white and sand, with Home's centered section headings. */
+.site-section { padding: 32px 0; background: var(--paper); }
+.site-section-sand { background: var(--sand); }
+.site-section .section-heading { text-align: center; margin: 0 auto 20px; max-width: 46rem; }
+.site-section .section-heading .eyebrow,
+.site-section .section-heading h2 { margin-bottom: 4px; }
+.site-section .section-heading p { margin: 0; }
+.site-section .section-heading-left { text-align: left; margin-left: 0; }
+.site-section > .wrap > :last-child { margin-bottom: 0; }
+.site-section-tight { padding-top: 0; }

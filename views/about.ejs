@@ -9,16 +9,20 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 
-<div class="wrap">
-  <div class="title-bar">
-    <div>
-      <h1 class="underline-coral">About SRCA</h1>
-      <p><%= text.motto ? "“" + text.motto + "”" : "" %></p>
+<%- include("partials/page-hero", {
+  heroEyebrow: "About us",
+  heroTitle: text.motto || "About Solomon Rise & Care",
+  heroLead: "A non-profit association serving communities across the Solomon Islands through education, basic needs and local jobs.",
+  heroPhoto: "about-office-team.jpg"
+}) %>
+
+<section class="site-section">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Who we are</span>
+      <h2>Our vision and mission.</h2>
     </div>
   </div>
-</div>
-
-<section class="page-section">
   <div class="wrap two-col">
     <div class="prow-goal theme-teal m0">
       <strong>Our vision</strong>
@@ -31,10 +35,11 @@
   </div>
 </section>
 
-<section class="page-section">
+<section class="site-section site-section-sand">
   <div class="wrap two-col center-items">
     <div>
-      <h2 class="underline-coral">Our story</h2>
+      <span class="eyebrow">Our story</span>
+      <h2>How it started.</h2>
       <p><%= text.history %></p>
       <% founders.forEach(function (f) { %>
         <p><strong><%= f.name %>, <%= f.title %>.</strong> <%= f.bio %></p>
@@ -50,10 +55,13 @@
 </section>
 
 <% if (values.length) { %>
-<section class="page-section">
+<section class="site-section">
   <div class="wrap">
-    <h2 class="underline-coral">Core values</h2>
-    <div class="grid grid-3 mt16">
+    <div class="section-heading">
+      <span class="eyebrow">Core values</span>
+      <h2>What guides our work.</h2>
+    </div>
+    <div class="grid grid-3">
       <% values.forEach(function (v, i) { %>
         <div class="pcard theme-<%= ["teal", "coral", "green"][i % 3] %>">
           <span><h3><%= v.name %></h3><p><%= v.body %></p></span>
@@ -65,11 +73,14 @@
 <% } %>
 
 <% if (teamPhotos.length) { %>
-<section class="page-section">
+<section class="site-section site-section-sand">
   <div class="wrap">
-    <h2 class="underline-coral">Our team</h2>
-    <p class="muted">Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.</p>
-    <div class="gallery mt16">
+    <div class="section-heading">
+      <span class="eyebrow">Our team</span>
+      <h2>Local people, local leadership.</h2>
+      <p class="muted">Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.</p>
+    </div>
+    <div class="gallery">
       <% teamPhotos.forEach(function (ph) { %>
         <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
       <% }) %>
@@ -78,7 +89,13 @@
 </section>
 <% } %>
 
-<section class="page-section">
+<section class="site-section">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Accountability</span>
+      <h2>Registered and supported.</h2>
+    </div>
+  </div>
   <div class="wrap two-col">
     <div class="panel-card">
       <div class="section-head"><%- icon("shield", 22) %><h2>Legal status</h2></div>
@@ -98,11 +115,15 @@
 </section>
 
 <% if (board.length) { %>
-<section class="page-section"><div class="wrap">
-  <h2 class="underline-coral">Board</h2>
-  <div class="grid grid-3 mt16">
+<section class="site-section site-section-sand"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Leadership</span>
+    <h2>Our board.</h2>
+  </div>
+  <div class="grid grid-3">
     <% board.forEach(function (p) { %><div class="card"><h3 class="m0"><%= p.name %></h3><p class="muted m0"><%= p.title %></p></div><% }) %>
   </div>
 </div></section>
 <% } %>
-<%- include("partials/footer") %>
+<%- include("partials/page-cta") %>
+<%- include("partials/footer", { greenWaves: true }) %>

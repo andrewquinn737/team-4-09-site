@@ -1,11 +1,18 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="page-hero"><div class="wrap">
-  <span class="eyebrow">Get involved</span>
-  <h1>Find your way to help</h1>
-  <p class="lead">Choose the path that fits you. Each one takes you to a short form, already set up for your kind of inquiry, and a named person will reply.</p>
-</div></section>
-<section class="section"><div class="wrap grid grid-3">
+<%- include("partials/page-hero", {
+  heroEyebrow: "Get involved",
+  heroTitle: "Be part of something meaningful.",
+  heroLead: "Choose the path that fits you. Each one takes you to a short form, already set up for your kind of inquiry, and a named person will reply.",
+  heroPhoto: "g-water-tank-family.jpg"
+}) %>
+<section class="site-section site-section-sand"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Ways to help</span>
+    <h2>Find your way to help.</h2>
+    <p class="muted">Together, we can build stronger, more self-sustaining communities.</p>
+  </div>
+</div><div class="wrap grid grid-3">
   <% paths.forEach(function (p) { %>
     <div class="card">
       <span class="card-icon"><%- icon(p.icon, 24) %></span>
@@ -15,4 +22,11 @@
     </div>
   <% }) %>
 </div></section>
-<%- include("partials/footer") %>
+<%- include("partials/page-cta", {
+  ctaEyebrow: "Questions?",
+  ctaTitle: "Not sure where to start?",
+  ctaText: "Send us a note and a real person on our team will help you find the right fit.",
+  ctaLabel: "Contact us",
+  ctaHref: "/contact"
+}) %>
+<%- include("partials/footer", { greenWaves: true }) %>

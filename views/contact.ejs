@@ -1,16 +1,15 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 
-<div class="wrap">
-  <div class="title-bar">
-    <div>
-      <h1 class="underline-coral">Contact us</h1>
-      <p>Questions, partnerships and donations: a real person on our team will reply.</p>
-    </div>
-  </div>
-</div>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Contact",
+  heroTitle: "We'd love to hear from you.",
+  heroLead: "Questions, partnerships and donations: a real person on our team will reply.",
+  heroPhoto: "about-field-officers.jpg",
+  heroTheme: "sand"
+}) %>
 
-<section class="page-section">
+<section class="site-section site-section-sand">
   <div class="wrap two-col">
     <div class="panel-card">
       <div class="section-head"><%- icon("pin", 22) %><h2>Solomon Rise &amp; Care Association</h2></div>

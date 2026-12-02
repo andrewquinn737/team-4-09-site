@@ -1,8 +1,8 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
-<section class="section"><div class="wrap">
-  <h1><%= title %></h1>
-  <p class="lead"><%= message %></p>
-  <a class="btn" href="/">Go to the home page</a>
-</div></section>
+<%- include("partials/page-hero", {
+  heroTitle: title,
+  heroLead: message,
+  heroButtons: [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
+}) %>
 <%- include("partials/footer") %>

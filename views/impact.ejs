@@ -21,21 +21,34 @@
 <%- include("partials/head", { extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' }) %>
 <%- include("partials/header") %>
 
-<div class="wrap">
-  <div class="title-bar">
-    <div>
-      <h1 class="underline-coral">Our Impact</h1>
-      <p>See the progress our community teams are making.</p>
-    </div>
-    <% if (asOf) { %><span class="as-of-badge"><%- icon("calendar", 18) %>Data current as of: <%= day(asOf) %></span><% } %>
-  </div>
-</div>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Our Impact",
+  heroTitle: "Making a difference, together.",
+  heroLead: "See the progress our community teams are making. Every figure comes from field entries our staff reviewed and approved.",
+  heroPhoto: "g-water-tank-team.jpg",
+  heroBadge: asOf ? "Data current as of " + day(asOf) : null,
+  heroButtons: [{ href: "#projects-map", label: "Explore the map", sun: true }]
+}) %>
 
-<section class="page-section">
-  <div class="wrap"><%- include("partials/pillar-cards", { pillars: fullPillars }) %></div>
+<section class="site-section site-section-sand">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Our Work</span>
+      <h2>Three pillars. One purpose.</h2>
+      <p class="muted">Results by pillar, from approved field reports.</p>
+    </div>
+    <%- include("partials/pillar-cards", { pillars: fullPillars }) %>
+  </div>
 </section>
 
-<section class="page-section" id="projects-map">
+<section class="site-section" id="projects-map">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Where we work</span>
+      <h2>Projects across the Solomon Islands.</h2>
+      <p class="muted">Tap a marker, or filter by pillar, to see what each team is doing.</p>
+    </div>
+  </div>
   <div class="wrap impact-grid">
     <div class="panel-card">
       <h2>Our Projects in the Solomon Islands</h2>
@@ -69,7 +82,7 @@
   </div>
 </section>
 
-<section class="page-section">
+<section class="site-section site-section-tight">
   <div class="wrap">
     <h2 class="sr-only">All locations</h2>
     <details class="panel-card">
@@ -90,10 +103,11 @@
   </div>
 </section>
 
-<section class="page-section" id="reports">
+<section class="site-section site-section-sand" id="reports">
   <div class="wrap reports">
     <div>
-      <h2 class="underline-coral">Reports &amp; Governance</h2>
+      <span class="eyebrow">Accountability</span>
+      <h2>Reports &amp; Governance</h2>
       <p class="muted"><%= text.where_money_goes %></p>
       <a class="card-link" href="/accountability">Accountability details <%- icon("arrow", 18) %></a>
     </div>
@@ -115,4 +129,5 @@
     </div>
   </div>
 </section>
-<%- include("partials/footer", { extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>
+<%- include("partials/page-cta") %>
+<%- include("partials/footer", { greenWaves: true, extraScripts: '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="/js/impact-map.js?v=' + v + '" defer></script>' }) %>
