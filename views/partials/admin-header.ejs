@@ -22,7 +22,7 @@
       { href: "/admin/email", label: "Email", icon: "mail", badge: nav.emailsFailed, alert: nav.emailsFailed },
       { href: "/admin/social", label: "Social media", icon: "chart" } ] },
     { title: "System", items: [
-      { href: "/admin/db", label: "Database", icon: "gear" } ].concat(signedIn && user.role === "admin" ? [{ href: "/admin/users", label: "Staff users", icon: "shield" }] : []) },
+      { href: "/admin/db", label: "Database", icon: "gear" } ].concat([{ href: "/admin/security", label: "Sign-in security", icon: "lock" }]).concat(signedIn && user.role === "admin" ? [{ href: "/admin/users", label: "Staff users", icon: "shield" }] : []) },
   ];
   // The highlighted item is the one whose address matches the most of the current one.
   var best = null, bestLen = -1;

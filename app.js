@@ -54,6 +54,8 @@ app.use(helmet({
 
 app.use(compression()); // gzip pages: matters on slow, expensive connections
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
+// Passkey helper for the admin sign-in pages (public/js/mfa.js), served from the npm package.
+app.use("/vendor/simplewebauthn", express.static(path.join(__dirname, "node_modules/@simplewebauthn/browser/dist/bundle"), { maxAge: "7d" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
 // Everything below needs the session key, which may come from the database, so it is
