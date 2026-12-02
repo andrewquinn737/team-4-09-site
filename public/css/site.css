@@ -666,28 +666,27 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage Get Involved ---------- */
 .home-involved {
-  padding: 32px 0;
+  padding: 28px 0;
   background: var(--green-tint);
+  text-align: center;
 }
 
 .home-involved-intro {
-  margin-bottom: 20px;
-  text-align: center;
+  margin-bottom: 12px;
 }
 
 .home-involved-icon {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 8px;
   border-radius: 50%;
   background: var(--paper);
   color: var(--green);
 }
 
-.home-involved .eyebrow,
-.home-involved-card .icon {
+.home-involved .eyebrow {
   color: var(--green);
 }
 
@@ -696,39 +695,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   color: var(--muted);
 }
 
-.home-involved-grid {
-  display: grid;
-  gap: 16px;
+.home-involved-cta {
+  background: var(--green);
+  color: #fff;
 }
 
-.home-involved-card {
-  display: block;
-  padding: 18px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  text-decoration: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.home-involved-card .icon {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.home-involved-card:hover {
-  border-color: var(--green);
-  box-shadow: var(--shadow);
-}
-
-.home-involved-card:focus-visible {
-  outline-color: var(--green);
-}
-
-@media (min-width: 761px) {
-  .home-involved-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.home-involved-cta:hover {
+  background: var(--navy);
+  color: #fff;
 }
 
 /* ---------- Page title bar (Impact) ---------- */
@@ -808,6 +782,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .site-footer .lockup-name small { color: #C9D6E2; }
 .footer-tagline { font-style: italic; color: #C9D6E2; margin-top: 10px; }
 .footer-waves { display: block; width: 100%; height: 36px; background: var(--paper); }
+.footer-waves-green { background: var(--green-tint); }
 
 /* Section spacing on the redesigned pages */
 .page-section { padding: 22px 0; }
