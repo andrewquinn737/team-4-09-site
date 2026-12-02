@@ -53,13 +53,13 @@
     ".pillar-field h2", ".pillar-updates h2", ".pillar-nav h2",
     ".pillar-goals", ".pillar-results h2", ".pillar-results .source-note",
     ".center-items > :first-child", ".site-section > .wrap > .note",
-    ".reports > :first-child", "[data-count]"
+    "[data-count]"
   ];
   main.querySelectorAll(individual.join(", ")).forEach((target) => observer.observe(target));
 
   const groups = [
     ".pcard", ".home-update-card", ".card", ".panel-card:not(.contact-form-card)",
-    ".doc-card", ".two-col > .prow-goal", ".prow", ".pillar-steps > li",
+    ".two-col > .prow-goal", ".prow", ".pillar-steps > li",
     ".gallery > figure", ".gallery-one", ".news-list > li",
     ".panel-card .link-list > li, .pillar-results .link-list > li",
     ".site-section .list > li", ".pillar-nav li"
