@@ -1,8 +1,16 @@
+<%
+  const expired = typeof formExpired !== "undefined" && formExpired;
+  const adminError = /^\/admin(?:\/|$)/i.test(path);
+%>
 <%- include("partials/head") %>
-<%- include("partials/header") %>
+<%- include("partials/header", { mainClass: expired ? "form-expired" : "" }) %>
 <%- include("partials/page-hero", {
   heroTitle: title,
-  heroLead: message,
-  heroButtons: [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
+  heroLead: expired && adminError
+    ? "Your form session has expired. Please return to the admin dashboard and try again."
+    : message,
+  heroButtons: adminError
+    ? [{ href: "/admin", label: "Back to admin dashboard", sun: true }]
+    : [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
 }) %>
 <%- include("partials/footer") %>
