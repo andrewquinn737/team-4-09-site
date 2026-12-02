@@ -853,8 +853,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 /* ---------- Get Involved and pillar calls to action ---------- */
-.home-involved { --pattern-overhang: var(--footer-wave-height); }
-.pillar-cta { --pattern-overhang: 0px; }
+:is(.home-involved, .pillar-cta) { --pattern-overhang: var(--footer-wave-height); }
 
 :is(.home-involved, .pillar-cta) {
   position: relative;
@@ -1036,9 +1035,24 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .pillar-cta-button { background: var(--pillar-accent); color: var(--pillar-button-ink); }
 .pillar-cta-button:focus-visible { outline-color: var(--pillar-accent-ink); }
 
+.pillar-cta + .footer-waves {
+  --footer-wave-ink: var(--navy);
+  background: var(--pillar-tint);
+}
+
 @media (min-width: 1000px) {
+  .pillar-cta { box-shadow: 0 var(--footer-wave-height) var(--pillar-tint); }
+
+  .pillar-cta + .footer-waves {
+    position: relative;
+    background: transparent;
+  }
+
   .pillar-cta::before, .pillar-cta::after {
-    mask: var(--pillar-diamonds) left center / contain no-repeat;
+    mask:
+      var(--pillar-diamonds) -14px calc(50% - var(--pattern-overhang) / 2) / clamp(130px, 16vw, 220px) auto repeat-y,
+      linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-composite: intersect;
   }
 }
 
