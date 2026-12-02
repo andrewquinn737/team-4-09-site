@@ -18,7 +18,7 @@
       <h1>Creating lasting change.</h1>
       <p>We partner with local communities to expand education, meet basic needs, and create sustainable jobs.</p>
       <div class="btn-row">
-        <a class="btn btn-sun" href="/our-work">Our work <span aria-hidden="true">→</span></a>
+        <a class="btn btn-sun" href="/our-work">Our work <span class="motion-arrow" aria-hidden="true">→</span></a>
         <a class="btn home-hero-secondary" href="/get-involved">Get involved</a>
       </div>
     </div>
@@ -57,7 +57,7 @@
             <div class="home-pillar-copy">
               <h3><%= p.name %></h3>
               <p><%= p.summary %></p>
-              <span class="home-pillar-explore">Explore <%= p.name %> <span aria-hidden="true">→</span></span>
+              <span class="home-pillar-explore">Explore <%= p.name %> <span class="motion-arrow" aria-hidden="true">→</span></span>
             </div>
           </div>
         </a>
@@ -80,19 +80,19 @@
     <div class="istats">
       <div class="istat">
         <%- icon("gear", 36) %>
-        <strong data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
+        <strong class="stat-number" data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
         <span>Projects</span>
       </div>
 
       <div class="istat">
         <%- icon("people", 36) %>
-        <strong data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
+        <strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
         <span>People served</span>
       </div>
 
       <div class="istat">
         <%- icon("bag", 36) %>
-        <strong data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
+        <strong class="stat-number" data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
         <span>Local jobs</span>
       </div>
     </div>
@@ -175,7 +175,4 @@
   </div>
 </section>
 
-<%- include("partials/footer", {
-  greenWaves: true,
-  extraScripts: '<script src="/js/home-motion.js?v=' + v + '" defer></script>'
-}) %>
+<%- include("partials/footer", { greenWaves: true }) %>
