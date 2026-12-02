@@ -1239,14 +1239,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 /* Shared pillar sections. Keep the hero and CTA on their existing color tokens. */
 .pillar-page {
   --pillar-approach-bg: #EAF3E2;
-  --pillar-gap: clamp(24px, 5vw, 64px);
 }
 .pillar-page.pillar-education { --pillar-approach-bg: #E5F0FA; }
 .pillar-page.pillar-basic-needs {
   --pillar-approach-bg: #FCF3D5;
 }
 .pillar-page .section { padding-block: clamp(36px, 5.5vw, 72px); }
-.pillar-intro { background: var(--sand); }
+.pillar-page .pillar-intro {
+  padding-block: clamp(28px, 4.5vw, 48px);
+  background: var(--sand);
+}
 .pillar-approach { background: var(--pillar-approach-bg); }
 .pillar-page .pillar-projects {
   padding-block: clamp(28px, 4vw, 48px);
@@ -1264,7 +1266,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .pillar-page .section-heading h2 { margin-bottom: 0; }
 
-.pillar-split { display: grid; align-items: center; gap: var(--pillar-gap); }
+.pillar-split { display: grid; align-items: center; gap: 20px; }
 .pillar-photo { overflow: hidden; border-radius: 16px; }
 .pillar-photo img {
   display: block;
@@ -1275,7 +1277,22 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .pillar-copy { max-width: 42rem; min-width: 0; overflow-wrap: anywhere; }
 .pillar-intro .pillar-split:not(.pillar-split-photo) .pillar-copy { margin-inline: auto; }
-.pillar-intro .pillar-copy { font-size: clamp(1rem, 1.6vw, 1.25rem); }
+.pillar-intro .pillar-copy {
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  text-align: left;
+}
+.pillar-intro .eyebrow { color: var(--pillar-accent-ink); }
+.pillar-intro h2 { margin-bottom: 16px; }
+.pillar-intro h2::after {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin-top: 12px;
+  background: var(--pillar-accent);
+}
+.pillar-intro-paragraph + .pillar-intro-paragraph { margin-top: 10px; }
+.pillar-intro-paragraph { margin-bottom: 0; }
 .pillar-copy > :last-child, .pillar-steps p { margin-bottom: 0; }
 
 .pillar-steps {
@@ -1340,7 +1357,11 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-updates .news-list li { grid-template-columns: minmax(0, 1fr); }
 
 @media (min-width: 700px) {
-  .pillar-split-photo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pillar-split-photo {
+    grid-template-columns: 43% minmax(0, 1fr);
+    gap: clamp(32px, 3.5vw, 40px);
+  }
+  .pillar-intro .pillar-photo img { max-height: clamp(300px, 30vw, 340px); }
   .pillar-project-with-photo { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .pillar-project-photo { min-height: clamp(240px, 24vw, 280px); aspect-ratio: auto; }
   .pillar-project:nth-child(even of .pillar-project-with-photo) {
