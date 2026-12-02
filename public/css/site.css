@@ -478,6 +478,10 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .theme-green { background: var(--green-tint); border-color: #D3E6C6; }
 .theme-green .pc-icon, .theme-green h3 { color: var(--green); }
 
+/* About page vision and mission cards: saturated fills with high-contrast text. */
+.about-goals .prow-goal.theme-teal { background: #0051BA; border-color: #0051BA; color: #fff; }
+.about-goals .prow-goal.theme-coral { background: #805B00; border-color: #805B00; color: #fff; }
+
 /* ---------- Homepage pillar section ---------- */
 
 .page-section.home-pillars {
