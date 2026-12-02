@@ -16,26 +16,28 @@
       <h2>Three pillars. One purpose.</h2>
       <p class="muted">Building stronger, more self-sustaining communities.</p>
     </div>
-    <% pillars.forEach(function (p) { %>
-      <a class="prow prow-<%= p.theme %>" href="/our-work/<%= p.slug %>" aria-labelledby="pillar-<%= p.slug %>-title">
-        <div class="prow-photo">
-          <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
-        </div>
-        <div class="prow-body">
-          <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
-          <div>
-            <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
-            <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
-            <p><%= p.summary %></p>
+    <div class="work-pillar-list">
+      <% pillars.forEach(function (p) { %>
+        <a class="prow pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>" aria-labelledby="pillar-<%= p.slug %>-title">
+          <div class="prow-photo">
+            <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
           </div>
-        </div>
-        <div class="prow-goal theme-<%= p.theme %>">
-          <strong>Our goal:</strong>
-          <p><%= p.goal_statement %></p>
-          <span class="card-link">Learn more <%- icon("arrow", 18) %></span>
-        </div>
-      </a>
-    <% }) %>
+          <div class="prow-body">
+            <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
+            <div>
+              <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+              <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
+              <p><%= p.summary %></p>
+            </div>
+          </div>
+          <div class="prow-goal theme-<%= p.theme %>">
+            <strong>Our goal:</strong>
+            <p><%= p.goal_statement %></p>
+            <span class="card-link">Learn more <%- icon("arrow", 18) %></span>
+          </div>
+        </a>
+      <% }) %>
+    </div>
   </div>
 </section>
 
