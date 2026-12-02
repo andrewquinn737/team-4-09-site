@@ -3,7 +3,7 @@
 <div class="wrap">
   <a href="/admin" class="muted">← Dashboard</a>
   <h1 class="admin-title mt8">Staff users</h1>
-  <p class="muted">Admins manage everything. Editors edit and publish content. Viewers can only look.</p>
+  <p class="muted">Admins manage everything. Editors edit and publish content. Viewers can only look. <strong>Field</strong> accounts can only sign in to the field app (<code>/field</code>) to record entries.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Name</th><th>Email</th><th>Last login</th><th>Role and access</th><th><span class="sr-only">Delete</span></th></tr></thead>
@@ -18,7 +18,7 @@
               <form method="post" action="/admin/users/<%= u.id %>/update">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
                 <label class="sr-only" for="role-<%= u.id %>">Role for <%= u.name %></label>
-                <select id="role-<%= u.id %>" name="role"><% ["admin", "editor", "viewer"].forEach(function (r) { %><option <%= r === u.role ? "selected" : "" %>><%= r %></option><% }) %></select>
+                <select id="role-<%= u.id %>" name="role"><% ["admin", "editor", "viewer", "field"].forEach(function (r) { %><option <%= r === u.role ? "selected" : "" %>><%= r %></option><% }) %></select>
                 <label><input type="checkbox" name="is_active" <%= u.is_active ? "checked" : "" %>> Active</label>
                 <button class="btn btn-small" type="submit">Save</button>
               </form>
@@ -40,7 +40,7 @@
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="field"><label for="n">Name</label><input id="n" name="name" required value="<%= form.name || "" %>"></div>
       <div class="field"><label for="e">Email</label><input id="e" name="email" type="email" required value="<%= form.email || "" %>"></div>
-      <div class="field"><label for="r">Role</label><select id="r" name="role"><% ["viewer", "editor", "admin"].forEach(function (r) { %><option <%= r === (form.role || "viewer") ? "selected" : "" %>><%= r %></option><% }) %></select></div>
+      <div class="field"><label for="r">Role</label><select id="r" name="role"><% ["viewer", "editor", "admin", "field"].forEach(function (r) { %><option <%= r === (form.role || "viewer") ? "selected" : "" %>><%= r %></option><% }) %></select></div>
       <div class="field"><label for="p">Temporary password (12+ characters)</label><input id="p" name="password" type="password" minlength="12" required autocomplete="new-password"></div>
       <button class="btn" type="submit">Add user</button>
     </form>

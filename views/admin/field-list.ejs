@@ -1,0 +1,40 @@
+<%
+  var TYPES = { visit: "Visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  var tabs = [["pending", "Waiting for review"], ["conflicts", "Conflicts"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]];
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <a href="/admin" class="muted">← Dashboard</a>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0">Field entries</h1>
+    <% if (user.role === "admin") { %><a class="btn btn-ghost btn-small" href="/admin/field/devices"><%- icon("phone", 16) %>Field phones</a><% } %>
+  </div>
+  <p class="muted">Entries recorded in the field app. Only <strong>approved</strong> entries appear on the public site (Impact, pillar pages and headline numbers).</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <nav class="field-tabs" aria-label="Filter entries">
+    <% tabs.forEach(function (t) { %>
+      <a class="chip-link <%= status === t[0] ? "is-active" : "" %>" href="/admin/field?status=<%= t[0] %>" <%- status === t[0] ? 'aria-current="page"' : "" %>><%= t[1] %> <span><%= counts[t[0]] %></span></a>
+    <% }) %>
+  </nav>
+  <div class="table-wrap mt12">
+    <table>
+      <thead><tr><th>Date</th><th>Project / business</th><th>Type</th><th>Numbers</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
+      <tbody>
+        <% entries.forEach(function (e) { %>
+          <tr>
+            <td><a href="/admin/field/<%= e.id %>"><strong><%= e.entry_date %></strong></a></td>
+            <td><a href="/admin/field/<%= e.id %>"><%= e.subject %></a><br><span class="muted"><%= e.province %></span></td>
+            <td><%= TYPES[e.entry_type] %></td>
+            <td class="muted"><%= [e.people_served != null ? e.people_served + " people" : null, e.employees != null ? e.employees + " employees" : null, e.monthly_revenue != null ? "SBD " + e.monthly_revenue.toLocaleString("en-US") + "/mo" : null].filter(Boolean).join(" · ") || "—" %></td>
+            <td><%= e.recorded_by_name || "—" %></td>
+            <td><%= e.photos %><%= e.photos_uploading ? " (" + e.photos_uploading + " uploading)" : "" %></td>
+            <td><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span><% if (e.open_conflicts) { %> <span class="tag tag-planned">conflict</span><% } %></td>
+          </tr>
+        <% }) %>
+        <% if (!entries.length) { %><tr><td colspan="7" class="muted">Nothing here.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include("../partials/admin-footer") %>

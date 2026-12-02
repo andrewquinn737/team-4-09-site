@@ -74,6 +74,37 @@ DB_HOST=localhost DB_PORT=5432 DB_NAME=srca DB_USER=postgres DB_PASSWORD=... DB_
 
 Then open http://localhost:8080.
 
+## Field app (`/field`)
+
+An offline-first web app (installable PWA) for SRCA field staff in the Solomon Islands to
+record project visits, people served, business metrics (employees, hours, monthly revenue),
+stories, photos with per-person consent, GPS location and a short note.
+
+- **Separate from the rest of the site.** Only accounts with the `field` role can sign in
+  (admins create them on Staff users), and field accounts can't use `/admin`. The field API
+  uses a per-phone token (`Authorization: Bearer`), not the admin session cookie.
+- **Offline.** Entries and photos are saved in the phone's IndexedDB first. A service worker
+  keeps the app on the phone so it opens with no signal. Sync runs when the connection
+  returns, when the app opens, every 2 minutes, and via Background Sync on Android.
+- **Nothing duplicated.** Entries and photos get UUIDs on the phone; the server upserts by
+  UUID, so retried uploads never create a second record.
+- **Resumable photos.** Photos are shrunk on the phone (max 1600 px; redrawing also strips
+  GPS from the file), then uploaded in 256 KB chunks. The server tracks which chunks
+  arrived, so an interrupted upload resumes. Finished photos go to S3
+  (`FIELD_PHOTO_BUCKET`); without a bucket, local development stores them in `.field-photos/`.
+- **Conflicts.** Each entry has a version. An edit made from an old version is stored as a
+  conflict (both versions kept) instead of overwriting; the field worker or an editor chooses.
+- **Review.** New and edited entries are `pending` until an editor approves them in
+  Admin → Field entries. Only approved entries feed the public Impact page, pillar pages
+  and headline numbers.
+
+Code: `field-app/` (the phone app), `routes/field.js` (its API), `routes/admin-field.js`
+(review pages), `lib/photoStore.js` (S3), migration `008_field_app.sql`.
+
+**Acceptance test (passed locally):** with the server unreachable, 10 entries with photos
+were recorded and the app was reopened; after reconnecting, exactly 10 entries and 10
+complete photos (with consent records) appeared in the admin site, none duplicated.
+
 ## App endpoints
 
 - `/health` load balancer health check

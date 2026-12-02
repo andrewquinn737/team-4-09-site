@@ -60,6 +60,10 @@ router.post("/login", loginLimit, csrf, page(async (req, res) => {
   if (!user) {
     return res.status(401).render("admin/login", { title: "Staff login", error: "That email and password don't match.", email, next: safeNext(req.body.next) });
   }
+  // Field staff accounts only work in the field app (/field), never here.
+  if (user.role === "field") {
+    return res.status(403).render("admin/login", { title: "Staff login", error: "Field staff accounts sign in to the field app at /field.", email, next: safeNext(req.body.next) });
+  }
   // New session id on login, so an old (possibly stolen) id can't be reused.
   req.session.regenerate((err) => {
     if (err) return res.status(500).render("error", { title: "Error", message: "Couldn't start your session." });
@@ -115,7 +119,7 @@ router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
   const list = async () => (await pool.query("select id, email, name, role, is_active, last_login_at from users order by name")).rows;
   let error = null;
   if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "Enter a name and a valid email.";
-  else if (!["admin", "editor", "viewer"].includes(role)) error = "Pick a role.";
+  else if (!["admin", "editor", "viewer", "field"].includes(role)) error = "Pick a role.";
   else if (password.length < 12) error = "Temporary password must be at least 12 characters.";
   if (!error) {
     try {
@@ -134,7 +138,7 @@ router.post("/users/:id/update", requireRole("admin"), csrf, page(async (req, re
   const { role, is_active } = req.body;
   // An admin can't demote or deactivate themselves (so there's always a way back in).
   if (id === req.session.user.id) return res.redirect("/admin/users");
-  if (["admin", "editor", "viewer"].includes(role)) {
+  if (["admin", "editor", "viewer", "field"].includes(role)) {
     await pool.query("update users set role = $1, is_active = $2 where id = $3", [role, is_active === "on", id]);
   }
   res.redirect("/admin/users");
@@ -148,5 +152,7 @@ router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, re
 
 // Admin > Database (browse/edit every table, read-only SQL, audit log): routes/admin-db.js
 router.use("/db", require("./admin-db"));
+// Admin > Field entries (review queue, conflicts, field phones): routes/admin-field.js
+router.use("/field", require("./admin-field"));
 
 module.exports = router;
