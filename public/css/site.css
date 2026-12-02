@@ -2727,6 +2727,11 @@ html { scroll-behavior: smooth; }
   outline-offset: 2px;
 }
 
+@media (max-width: 419.98px) {
+  body:has(.article-page) .site-header .lockup { min-width: 0; }
+  body:has(.article-page) .site-header .lockup-name > span { white-space: normal; }
+}
+
 @media (min-width: 720px) {
   .article-hero-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .field-update .r-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
