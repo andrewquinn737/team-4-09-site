@@ -16,9 +16,7 @@ async function siteText() {
 // Wrap async handlers so a database error shows the error page instead of hanging.
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
-// The header menu (Our Work drop-down) and footer need the pillar names and site text on
-// every page. They rarely change, so keep them for a minute instead of asking the
-// database on every page view.
+// Cache the site text and the links used by the pillar pages for a minute.
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {

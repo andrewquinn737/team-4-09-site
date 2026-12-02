@@ -1,18 +1,15 @@
 <%
-  // Main menu. Each top item can have a drop-down (a plain nested list on phones).
   var orgName = (typeof site !== "undefined" && site.org_name) || "Solomon Rise & Care Association";
-  var pillarLinks = (typeof navPillars !== "undefined" ? navPillars : []).map(function (p) { return ["/our-work/" + p.slug, p.name]; });
   var menu = [
     { href: "/", label: "Home", tab: "home" },
-    { href: "/our-work", label: "Our Work", tab: "work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
+    { href: "/our-work", label: "Our Work", tab: "work" },
     { href: "/impact", label: "Impact", tab: "impact" },
     { href: "/about", label: "About", tab: "about" },
     { href: "/get-involved", label: "Get Involved", tab: "involved" },
   ];
   function current(item) {
     if (item.href === "/") return path === "/";
-    if (path.startsWith(item.href)) return true;
-    return (item.sub || []).some(function (s) { var base = s[0].split("?")[0]; return base !== "/" && (path === base || path.startsWith(base + "/")); });
+    return path.startsWith(item.href);
   }
 %>
 <body>
@@ -29,13 +26,8 @@
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>
-          <li class="<%= m.sub ? "has-sub" : "" %>">
-            <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %><% if (m.sub) { %><%- icon("chevron", 16) %><% } %></a>
-            <% if (m.sub) { %>
-              <ul class="sub">
-                <% m.sub.forEach(function (s) { %><li><a href="<%= s[0] %>"><%= s[1] %></a></li><% }) %>
-              </ul>
-            <% } %>
+          <li>
+            <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %></a>
           </li>
         <% }) %>
         <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved">Get Involved</a></li>

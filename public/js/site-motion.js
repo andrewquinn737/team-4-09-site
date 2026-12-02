@@ -49,7 +49,7 @@
   // Observe content within sections so their backgrounds, controls and anchors stay still.
   const individual = [
     ".section-heading", ".home-impact > .wrap > :not(.istats, .section-heading)", ".home-involved-intro",
-    ".pillar-cta h2", ".pillar-approach h2", ".pillar-projects-heading",
+    ".pillar-approach h2", ".pillar-projects-heading",
     ".pillar-field h2", ".pillar-updates h2", ".pillar-nav h2",
     ".pillar-goals", ".pillar-results h2", ".pillar-results .source-note",
     ".center-items > :first-child", ".site-section > .wrap > .note",
@@ -75,7 +75,7 @@
     });
   }
 
-  main.querySelectorAll(".home-involved-cta, .pillar-cta-button").forEach((target) => {
+  main.querySelectorAll(".home-involved-cta").forEach((target) => {
     target.classList.add("motion-delay-1");
     observer.observe(target);
   });
