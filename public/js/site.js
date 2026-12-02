@@ -28,7 +28,9 @@ document.querySelectorAll(".pillar-project-photo img").forEach(function (img) {
   function showIcon() {
     var photo = img.parentElement;
     var card = photo.parentElement;
-    photo.remove();
+    var fallback = card.querySelector(".pillar-project-fallback");
+    photo.replaceWith(fallback.content);
+    fallback.remove();
     card.classList.replace("pillar-project-with-photo", "pillar-project-with-icon");
   }
   if (img.complete && img.naturalWidth === 0) showIcon();
