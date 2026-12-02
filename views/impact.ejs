@@ -34,17 +34,6 @@
   heroButtons: [{ href: "#projects-map", label: "Explore the map", sun: true }]
 }) %>
 
-<section class="site-section site-section-sand">
-  <div class="wrap">
-    <div class="section-heading">
-      <span class="eyebrow">Our Work</span>
-      <h2>Three pillars. One purpose.</h2>
-      <p class="muted">Results by pillar, from approved field reports.</p>
-    </div>
-    <%- include("partials/pillar-cards", { pillars: fullPillars }) %>
-  </div>
-</section>
-
 <%
   function n(x) { return Number(x || 0).toLocaleString("en-US"); }
   var TYPE_LABEL = { visit: "Visit", people_served: "People served", business_metrics: "Business update", story: "Story" };
