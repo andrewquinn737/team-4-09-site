@@ -1031,6 +1031,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .banner p { color: #fff; max-width: 34rem; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); margin: 0; }
 .banner-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,59,92,.75), rgba(18,59,92,.15)); }
 .work-pillar-list { display: grid; gap: 16px; }
+
+.work-approach-heading p { max-width: 46ch; }
+.work-approach-heading::after {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin-top: 12px;
+  background: var(--green);
+}
 .prow {
   display: grid;
   gap: 0;
