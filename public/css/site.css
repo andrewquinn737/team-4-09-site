@@ -507,8 +507,9 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Homepage impact strip ---------- */
 
-.home-impact {
-  background: var(--sand);
+.page-section.home-impact {
+  background: #FFFFFF;
+  border-block: 1px solid var(--line);
   padding: 28px 0;
 }
 
