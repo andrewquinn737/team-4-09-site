@@ -163,6 +163,8 @@ a.card:hover { border-color: var(--wave); transform: translateY(-2px); color: in
 /* ---------- Footer ---------- */
 .footer-waves { display: block; width: 100%; height: var(--footer-wave-height); background: var(--paper); }
 .footer-waves-green { background: var(--green-tint); }
+.form-expired,
+.form-expired + .footer-waves { background: var(--lagoon); }
 .site-footer {
   position: relative;
   overflow: clip;
@@ -1106,6 +1108,8 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   --pillar-accent-ink: var(--pillar-accent);
 }
 
+.pillar-nav-link { --pillar-tint: var(--green-tint); }
+
 .pillar-page {
   --pillar-tint: var(--green-tint);
   --pillar-hero-bg: var(--pillar-accent);
@@ -1235,13 +1239,11 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 /* Shared pillar sections. Keep the hero and CTA on their existing color tokens. */
 .pillar-page {
   --pillar-approach-bg: #EAF3E2;
-  --pillar-statement-ink: #fff;
   --pillar-gap: clamp(24px, 5vw, 64px);
 }
 .pillar-page.pillar-education { --pillar-approach-bg: #E5F0FA; }
 .pillar-page.pillar-basic-needs {
   --pillar-approach-bg: #FCF3D5;
-  --pillar-statement-ink: var(--navy);
 }
 .pillar-page .section { padding-block: clamp(36px, 5.5vw, 72px); }
 .pillar-intro { background: var(--sand); }
@@ -1337,15 +1339,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .pillar-updates .news-list { gap: 10px; }
 .pillar-updates .news-list li { grid-template-columns: minmax(0, 1fr); }
 
-.pillar-page .pillar-ahead {
-  padding-block: clamp(32px, 4vw, 52px);
-  background: var(--pillar-accent);
-  color: var(--pillar-statement-ink);
-}
-.pillar-ahead .section-heading { margin-bottom: 0; }
-.pillar-page .pillar-ahead :is(h2, .eyebrow) { color: inherit; }
-.pillar-ahead .section-heading > p:last-child { margin: 10px 0 0; font-size: 1.125rem; }
-
 @media (min-width: 700px) {
   .pillar-split-photo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pillar-project-with-photo { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
@@ -1357,33 +1350,55 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   .pillar-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.pillar-nav { border-top: 1px solid var(--line); }
-.pillar-nav .wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  padding-block: 12px;
+.pillar-nav {
+  padding-block: clamp(24px, 4vw, 44px);
+  background: var(--sand);
+  text-align: center;
 }
-.pillar-nav h2 { margin: 0; font-size: 1rem; }
+.pillar-nav .eyebrow { margin-bottom: 4px; }
+.pillar-nav h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .pillar-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-  margin: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 52rem;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
 }
 .pillar-nav-link {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 44px;
-  gap: 8px;
+  height: 100%;
+  gap: 12px;
+  padding: 12px clamp(12px, 2vw, 20px);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--pillar-tint, var(--green-tint));
   color: var(--pillar-accent-ink);
-  font-weight: 800;
+  text-align: left;
 }
-.pillar-nav-link:hover { color: var(--pillar-accent-ink); text-decoration: underline; }
+.pillar-nav-link:hover {
+  border-color: var(--pillar-accent-ink);
+  color: var(--pillar-accent-ink);
+  text-decoration: none;
+}
+.pillar-nav-link:hover strong { text-decoration: underline; }
 .pillar-nav-link:focus-visible { outline-color: var(--pillar-accent-ink); }
+.pillar-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+}
+.pillar-nav-copy { display: grid; overflow-wrap: anywhere; }
+.pillar-nav-copy > span { color: var(--muted); font-size: .9rem; }
+
+@media (min-width: 640px) {
+  .pillar-nav ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
 .gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
