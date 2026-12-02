@@ -2,43 +2,87 @@
 <%
 const isJobCreation = pillar.slug === "job-creation";
 const designs = {
-  "job-creation": {
-    headline: "Creating opportunities. Building independence.",
-    approach: "Our Approach",
-    steps: [
-      ["Create jobs", "Support local businesses and community projects that employ people close to home."],
-      ["Develop skills", "Build practical skills through hands-on work and small business training."],
-      ["Build independence", "Help people earn a steady income and build businesses that can sustain local jobs."],
-    ],
-    goal: "Our Goals",
-    cta: "Help create lasting opportunities.",
-    ctaLabel: "Partner with us",
-    ctaHref: "/contact?type=business",
-  },
   education: {
     headline: "Opening doors. Building brighter futures.",
-    approach: "Creating pathways to opportunity.",
-    steps: [
-      ["Expand access", "Help children and youth stay in school through tuition support."],
-      ["Provide resources", "Supply uniforms, books, and school essentials to families in need."],
-      ["Support learning", "Mentor students and help them pursue further education and vocational training."],
+    introTitle: "A chance to stay in school",
+    intro: [
+      "School fees and the cost of supplies can make it harder for families to keep children in school.",
+      "SRCA supports learners from nursery to Form 7 and helps students take their next steps into further education or vocational training.",
     ],
+    introPhoto: "g-education-students.jpg",
+    approach: "Creating pathways to opportunity",
+    steps: [["cap", "Expand access"], ["book", "Provide resources"], ["users", "Support learning"]],
+    goalBreaks: [1, 2],
+    features: [{
+      file: "g-education-class.jpg",
+      heading: "Classroom support",
+      description: "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training.",
+    }],
     goal: "Every child deserves a chance to learn.",
     cta: "Help build a brighter future.",
   },
   "basic-needs": {
     headline: "Meeting essential needs. Restoring dignity.",
-    approach: "Building healthier communities.",
-    steps: [
-      ["Safe homes", "Repair and reinforce homes so families have a safe place to live."],
-      ["Clean water", "Improve access to safe drinking water through water tanks."],
-      ["Better sanitation", "Provide washing sinks and promote hygiene to help prevent disease."],
+    introTitle: "A safer place to call home",
+    intro: [
+      "A safe home and clean water protect families’ health and help them prepare for natural disasters.",
+      "SRCA repairs homes for widows, older people and single parents, and improves access to water and sanitation close to home.",
+    ],
+    introPhoto: "g-home-construction.jpg",
+    approach: "Building healthier communities",
+    steps: [["home", "Safe homes"], ["drop", "Clean water"], ["shield", "Better sanitation"]],
+    goalBreaks: [2, 3],
+    features: [
+      {
+        file: "g-home-after.jpg",
+        heading: "Home repairs",
+        description: "A family’s home with failing walls was rebuilt so they had a safe place to live. SRCA’s housing program helps widows, older people and single parents with repairs and aims to make homes more resilient to natural disasters.",
+        takeaway: ["home", "A family home rebuilt"],
+      },
+      {
+        file: "g-wash-station.jpg",
+        heading: "Water, sanitation and hygiene",
+        description: "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SRCA’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness.",
+        takeaway: ["drop", "Safe water closer to home"],
+      },
     ],
     goal: "A foundation for a better life.",
     cta: "Help meet essential needs.",
   },
+  "job-creation": {
+    headline: "Creating opportunities. Building independence.",
+    introTitle: "More ways to earn a living locally",
+    intro: [
+      "SRCA hires local people on its projects so the work can provide an income as well as a service to families.",
+      "Hands-on work and small business classes help people build skills they can use to earn a living in their own communities.",
+    ],
+    introPhoto: "g-project-crew.jpg",
+    approach: "Building skills and livelihoods",
+    steps: [["briefcase", "Create jobs"], ["tools", "Develop skills"], ["leaf", "Build independence"]],
+    goalBreaks: [1, 3],
+    features: [{
+      file: "g-business-class.jpg",
+      heading: "Small business classes",
+      description: "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term.",
+    }],
+    goal: "A lasting livelihood close to home.",
+    cta: "Help create lasting opportunities.",
+    ctaLabel: "Partner with us",
+    ctaHref: "/contact?type=business",
+  },
 };
 const design = Object.hasOwn(designs, pillar.slug) ? designs[pillar.slug] : {};
+const photosByFile = new Map(photos.map((photo) => [photo.file, photo]));
+const introPhoto = photosByFile.get(design.introPhoto);
+const features = (design.features || []).flatMap((feature) => {
+  const photo = photosByFile.get(feature.file);
+  return photo ? [{ ...feature, photo }] : [];
+});
+const goals = pillar.goals.split(";").map((goal) => goal.trim()).filter(Boolean);
+// Keep the database goals in their existing order within the three program areas.
+const [firstBreak, secondBreak] = design.goalBreaks || [];
+const stepGoals = [goals.slice(0, firstBreak), goals.slice(firstBreak, secondBreak), goals.slice(secondBreak)];
+const number = new Intl.NumberFormat("en-US");
 const otherPillars = navPillars.filter((p) => p.slug !== pillar.slug && Object.hasOwn(designs, p.slug));
 function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; }
 %>
@@ -59,80 +103,126 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   </div>
 </section>
 
+<section class="section pillar-intro" aria-labelledby="pillar-intro-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <p class="eyebrow">Why It Matters</p>
+      <h2 id="pillar-intro-heading"><%= design.introTitle || pillar.name %></h2>
+    </div>
+    <div class="pillar-split<%= introPhoto ? " pillar-split-photo" : "" %>">
+      <% if (introPhoto) { %>
+        <div class="pillar-photo"><img src="/img/photos/<%= introPhoto.file %>?v=<%= v %>" alt="<%= introPhoto.alt_text %>" width="640" height="480" loading="lazy"></div>
+      <% } %>
+      <div class="pillar-copy">
+        <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+      </div>
+    </div>
+  </div>
+</section>
+
 <% if (design.steps) { %>
 <section class="section pillar-approach" aria-labelledby="pillar-approach-heading">
   <div class="wrap">
-    <h2 id="pillar-approach-heading"><%= design.approach %></h2>
-    <ol class="pillar-steps" role="list">
-      <% design.steps.forEach(function ([heading, description], index) { %>
+    <div class="section-heading">
+      <p class="eyebrow">Our Approach</p>
+      <h2 id="pillar-approach-heading"><%= design.approach %></h2>
+    </div>
+    <ul class="pillar-steps" role="list">
+      <% design.steps.forEach(([symbol, heading], index) => { %>
         <li>
-          <span aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>
+          <span class="pillar-step-icon"><%- icon(symbol, 30) %></span>
           <h3><%= heading %></h3>
-          <p><%= description %></p>
+          <p><%= stepGoals[index].map((goal) => goal.charAt(0).toUpperCase() + goal.slice(1)).join(". ").replace(/([^.!?])$/, "$1.") %></p>
         </li>
-      <% }) %>
-    </ol>
-  </div>
-</section>
-<% } %>
-
-<section class="section pillar-outcomes">
-  <div class="wrap two-col">
-    <div class="pillar-goals">
-      <h2><%= design.goal || "Our Goals" %></h2>
-      <p><%= pillar.goal_statement %></p>
-      <ul>
-        <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
-      </ul>
-    </div>
-    <div class="pillar-results">
-      <h2>Results</h2>
-      <% if (results.length) { %>
-        <ul class="link-list">
-          <% results.forEach(function (r) { %>
-            <li><span><strong><%= r.project %></strong> <span class="muted">· <%= r.province %> · <%= day(r.entry_date) %></span><br><%= r.note %></span></li>
-          <% }) %>
-        </ul>
-        <p class="source-note"><%- icon("info", 18) %>From field entries reviewed and approved by SRCA staff.</p>
-      <% } else { %>
-        <p class="muted">Results will appear here as field staff record approved entries.</p>
-      <% } %>
-    </div>
-  </div>
-</section>
-
-<section class="section pillar-projects">
-  <div class="wrap">
-    <h2 class="pillar-projects-heading">Projects</h2>
-    <div class="grid grid-2 mt16">
-      <% projects.forEach(function (p) { %>
-        <div class="card">
-          <span class="tag tag-<%= p.status %>"><%= p.status %></span>
-          <h3><%= p.name %></h3>
-          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= isJobCreation ? day(p.started_on) : new Date(p.started_on).getFullYear() %></span><% } %></div>
-          <p class="muted"><%= p.summary %></p>
-        </div>
-      <% }) %>
-      <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
-    </div>
-    <% if (isJobCreation) { %><a class="pillar-business-link" href="/our-businesses">Explore our business profiles</a><% } %>
-  </div>
-</section>
-
-<%- include("partials/pillar-gallery") %>
-
-<% if (updates.length) { %>
-<section class="section pillar-updates">
-  <div class="wrap">
-    <h2>Recent Updates</h2>
-    <ul class="news-list">
-      <% updates.forEach(function (u) { %>
-        <li><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
       <% }) %>
     </ul>
   </div>
 </section>
 <% } %>
+
+<section class="section pillar-projects" aria-labelledby="pillar-projects-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <p class="eyebrow">Projects and Results</p>
+      <h2 id="pillar-projects-heading">Our Work in Action</h2>
+    </div>
+    <div class="pillar-project-list">
+      <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
+      <% [...features, ...projects.map((project) => ({ project }))].forEach(({ photo, heading, description, takeaway, project }) => {
+        const entries = project ? results.filter((result) => result.project_id === project.id) : [];
+        const fieldPhoto = entries.find((result) => result.photo);
+        const photoSrc = photo ? "/img/photos/" + photo.file + "?v=" + v : fieldPhoto ? "/impact/photo/" + fieldPhoto.photo : "";
+      %>
+        <article class="pillar-project<%= photoSrc ? " pillar-project-with-photo" : "" %>">
+          <% if (photoSrc) { %>
+            <div class="pillar-project-photo"><img src="<%= photoSrc %>" alt="<%= photo ? photo.alt_text : "Field photo from " + project.name %>" width="640" height="480" loading="lazy"></div>
+          <% } %>
+          <div class="pillar-copy pillar-project-copy">
+            <p class="eyebrow"><%= pillar.name %></p>
+            <h3><%= project ? project.name : heading %></h3>
+            <% if (project) { %>
+              <div class="meta">
+                <span class="tag tag-<%= project.status %>"><%= project.status %></span>
+                <span><%- icon("pin", 16) %><%= project.province %> Province</span>
+                <% if (project.started_on) { %><span>Since <%= isJobCreation ? day(project.started_on) : new Date(project.started_on).getUTCFullYear() %></span><% } %>
+              </div>
+              <p><%= project.summary %></p>
+              <% if (entries.length) { %>
+                <h4>Approved results</h4>
+                <ul class="pillar-result-list" role="list">
+                  <% entries.forEach((result) => { %>
+                    <li>
+                      <a href="/impact/updates/<%= result.id %>">Field update, <%= day(result.entry_date) %></a>
+                      <% if (result.note) { %><p><%= result.note %></p><% } %>
+                      <% if (result.people_served || result.employees) { %>
+                        <ul class="pillar-result-stats" role="list">
+                          <% if (result.people_served) { %><li><strong data-count="<%= result.people_served %>"><%= number.format(result.people_served) %></strong> <%= result.people_served === 1 ? "person" : "people" %> served</li><% } %>
+                          <% if (result.employees) { %><li><strong data-count="<%= result.employees %>"><%= number.format(result.employees) %></strong> <%= result.employees === 1 ? "local job" : "local jobs" %></li><% } %>
+                        </ul>
+                      <% } %>
+                    </li>
+                  <% }) %>
+                </ul>
+              <% } %>
+            <% } else { %>
+              <p><%= description %></p>
+              <% if (takeaway) { %>
+                <p class="pillar-project-takeaway"><%- icon(takeaway[0], 18) %><%= takeaway[1] %></p>
+              <% } %>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+    <% if (!projects.length && !features.length) { %><p class="muted">No projects listed yet.</p><% } %>
+    <% if (results.length) { %><p class="source-note"><%- icon("info", 18) %>Field results are reviewed and approved by SRCA staff.</p><% } %>
+    <% if (isJobCreation) { %><a class="pillar-business-link" href="/our-businesses">Explore our business profiles</a><% } %>
+
+    <% if (updates.length) { %>
+      <div class="pillar-updates">
+        <h3>Recent Updates</h3>
+        <ul class="news-list">
+          <% updates.forEach((update) => { %>
+            <li><span><strong><%= update.title %></strong><span><%= update.summary %></span></span></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<% if (pillar.goal_statement) { %>
+<section class="section pillar-ahead" aria-labelledby="pillar-ahead-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <p class="eyebrow">Looking Ahead</p>
+      <h2 id="pillar-ahead-heading"><%= design.goal || "Our Goals" %></h2>
+      <p><%= pillar.goal_statement %></p>
+    </div>
+  </div>
+</section>
+<% } %>
+
 <% if (design.cta) { %>
 <% if (otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">

@@ -1,4 +1,14 @@
+<% var staffArea = typeof path !== "undefined" && /^\/admin/.test(path); %>
 <%- include("partials/head") %>
+<% if (staffArea) { %>
+<%- include("partials/admin-header") %>
+<div class="wrap"><div class="card auth-card">
+  <h1 class="admin-title-sm"><%= title %></h1>
+  <p class="muted"><%= message %></p>
+  <p><a class="btn" href="<%= user ? "/admin" : "/admin/login" %>"><%= user ? "Back to the admin site" : "Go to staff login" %></a></p>
+</div></div>
+<%- include("partials/admin-footer") %>
+<% } else { %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroTitle: title,
@@ -6,3 +16,4 @@
   heroButtons: [{ href: "/", label: "Go to the home page", sun: true }, { href: "/contact", label: "Contact us" }]
 }) %>
 <%- include("partials/footer") %>
+<% } %>

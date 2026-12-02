@@ -12,6 +12,8 @@
   var metaDesc = typeof pageDescription !== "undefined" && pageDescription ? pageDescription
     : "Local Solomon Islanders building clean water, safe homes, schooling and local jobs, one family at a time. See the results and help fund the next project.";
   var img = typeof ogImage !== "undefined" && ogImage ? ogImage : "/img/og-default.jpg";
+  // Facebook shows the photo on a link's first share only if the size is given.
+  var imgDims = img.charAt(0) === "/" && /\.(jpe?g|png)$/i.test(img) ? imgSize(img) : null;
   if (img.charAt(0) === "/") img = base + img;
   var isAdmin = typeof path !== "undefined" && /^\/(admin|field)/.test(path);
 %>
@@ -24,7 +26,8 @@
   <meta property="og:description" content="<%= metaDesc %>">
   <meta property="og:url" content="<%= base + (typeof path !== "undefined" ? path : "/") %>">
   <meta property="og:image" content="<%= img %>">
-  <% if (img.indexOf("og-default") > -1) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <% if (imgDims) { %><meta property="og:image:width" content="<%= imgDims.width %>"><meta property="og:image:height" content="<%= imgDims.height %>"><% } %>
+  <% if (img.indexOf("og-default") > -1) { %>
   <meta property="og:image:alt" content="Solomon Rise &amp; Care Association's local crew at a finished water tank"><% } %>
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
