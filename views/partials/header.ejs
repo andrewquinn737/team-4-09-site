@@ -6,10 +6,10 @@
     { href: "/", label: "Home", tab: "home" },
     { href: "/our-work", label: "Our Work", tab: "work", sub: pillarLinks.concat([["/our-work", "All our work"]]) },
     { href: "/impact", label: "Impact", tab: "impact" },
-    { href: "/about", label: "About", tab: "about", sub: [["/about", "About us"], ["/our-businesses", "Our businesses"], ["/accountability", "Accountability"]] },
-    { href: "/get-involved", label: "Get Involved", tab: "involved", sub: [["/contact?type=donor", "Donors"], ["/contact?type=university", "Universities"], ["/contact?type=business", "Businesses"], ["/contact", "Contact us"]] },
+    { href: "/about", label: "About", tab: "about" },
+    { href: "/get-involved", label: "Get Involved", tab: "involved" },
   ];
-  function current(item) {
+  function current(item) {ab
     if (item.href === "/") return path === "/";
     if (path.startsWith(item.href)) return true;
     return (item.sub || []).some(function (s) { var base = s[0].split("?")[0]; return base !== "/" && (path === base || path.startsWith(base + "/")); });
