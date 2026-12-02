@@ -9,6 +9,7 @@
   --lagoon: #0051BA;       /* teal: links, buttons, Education */
   --wave: #55C2FF;
   --sun: #FCD116;
+  --sun-pattern: #FFE681;
   --coral: #C2412D;        /* Basic Needs, outline buttons */
   --coral-ink: #A3361F;    /* coral text on the coral tint */
   --green: #007A3D;        /* Job Creation */
@@ -1468,8 +1469,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   --pillar-accent: var(--sun);
   --pillar-hero-bg: var(--sun);
   --pillar-hero-ink: var(--navy);
-  --pillar-hero-pattern: var(--navy);
+  --pillar-hero-pattern: var(--sun-pattern);
 }
+.site-hero-sun::before { opacity: 1; }
 .site-hero-sun .eyebrow { color: var(--navy); }
 .site-hero-sun .eyebrow::before { background: var(--navy); }
 .site-hero-sun .btn-sun { background: var(--navy); color: #fff; }   /* a yellow button would vanish on yellow */
