@@ -91,10 +91,12 @@
         <h3>Our projects on the map</h3>
         <p class="muted m0 map-hint">Scroll or pinch to zoom · drag to move</p>
       </div>
-      <div id="map" class="map impact-map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
-      <ul class="map-legend" aria-label="Map key">
-        <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
-      </ul>
+      <div class="impact-map-frame">
+        <div id="map" class="map impact-map" role="region" aria-label="Satellite map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
+        <ul class="map-legend" aria-label="Map key">
+          <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
+        </ul>
+      </div>
       <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
       <div class="results-wrap" id="results">
       <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">

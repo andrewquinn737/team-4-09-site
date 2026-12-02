@@ -1583,7 +1583,9 @@ a.stat { text-decoration: none; color: inherit; }
 .pillar-select { min-height: 44px; padding: 0 40px 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; max-width: 100%; cursor: pointer; }
 .pillar-select:hover { border-color: var(--navy); }
 .pillar-select:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-.map-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; font-size: .85rem; color: var(--muted); }
+/* Map key: a small box on the satellite map, one category per line. */
+.impact-map-frame { position: relative; }
+.map-legend { position: absolute; top: 12px; right: 12px; z-index: 2; list-style: none; display: grid; gap: 6px; margin: 0; padding: 10px 12px; font-size: .82rem; font-weight: 700; color: var(--ink); background: rgba(255, 255, 255, .94); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .map-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .r-tip { font-size: .85rem; }
 .r-pill-inline { display: none; }

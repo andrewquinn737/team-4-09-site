@@ -24,10 +24,15 @@
 
   // Mouse wheel / trackpad zoom on, a bit gentler than Leaflet's default step.
   var map = L.map(el, { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, zoomSnap: 0.5 }).setView([-8.9, 159.6], 6);
-  // OpenStreetMap's current tile address (the old a/b/c subdomains are deprecated).
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 12,
-    attribution: "&copy; OpenStreetMap contributors",
+  // Satellite imagery (Esri World Imagery, free with attribution) plus a transparent
+  // layer of island and town names on top, so places are still easy to find.
+  var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 14, maxNativeZoom: 17,
+    attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+  }).addTo(map);
+  L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 14, maxNativeZoom: 17, attribution: "Labels &copy; Esri",
   }).addTo(map);
 
   // Escape text before it goes into popup HTML (summaries are typed by staff).
