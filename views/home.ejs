@@ -33,7 +33,30 @@
       </p>
     </div>
 
-    <%- include("partials/pillar-cards", { pillars: pillars }) %>
+    <%# Match the existing homepage photos by slug so editorial ordering stays dynamic. %>
+    <% const pillarPhotos = new Map([
+      ["education", "pillar-education.jpg"],
+      ["basic-needs", "pillar-basic-needs.jpg"],
+      ["job-creation", "pillar-job-creation.jpg"]
+    ]); %>
+    <div class="pillar-cards">
+      <% pillars.forEach(function (p) { %>
+        <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
+          <% if (pillarPhotos.has(p.slug)) { %>
+            <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
+                 alt="" width="800" height="600" loading="lazy">
+          <% } %>
+          <div class="home-pillar-body">
+            <span class="pc-icon" aria-hidden="true"><%- icon(p.icon, 26) %></span>
+            <div class="home-pillar-copy">
+              <h3><%= p.name %></h3>
+              <p><%= p.summary %></p>
+              <span class="home-pillar-explore">Explore <%= p.name %> <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
   </div>
 </section>
 
