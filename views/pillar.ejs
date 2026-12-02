@@ -1,7 +1,48 @@
+<% const isJobCreation = pillar.slug === "job-creation"; %>
 <% function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; } %>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 
+<%# Keep this layout scoped to Job Creation while sharing the field data markup. %>
+<% if (isJobCreation) { %>
+<div class="job-creation">
+<section class="job-hero" aria-labelledby="job-hero-title">
+  <div class="wrap">
+    <div class="job-hero-copy">
+      <a href="/our-work" class="on-dark">← Our Work</a>
+      <p class="eyebrow"><%= pillar.name %></p>
+      <h1 id="job-hero-title">Creating opportunities. Building independence.</h1>
+      <p class="m0"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+    </div>
+  </div>
+  <div class="job-hero-photo">
+    <img src="/img/photos/banner-job-creation.jpg?v=<%= v %>" alt="" width="1600" height="600">
+  </div>
+</section>
+
+<section class="section job-approach" aria-labelledby="job-approach-heading">
+  <div class="wrap">
+    <h2 id="job-approach-heading">Our Approach</h2>
+    <ol class="job-steps" role="list">
+      <li>
+        <span aria-hidden="true">01</span>
+        <h3>Create jobs</h3>
+        <p>Support local businesses and community projects that employ people close to home.</p>
+      </li>
+      <li>
+        <span aria-hidden="true">02</span>
+        <h3>Develop skills</h3>
+        <p>Build practical skills through hands-on work and small business training.</p>
+      </li>
+      <li>
+        <span aria-hidden="true">03</span>
+        <h3>Build independence</h3>
+        <p>Help people earn a steady income and build businesses that can sustain local jobs.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<% } else { %>
 <section class="banner">
   <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
   <div class="banner-shade" aria-hidden="true"></div>
@@ -12,17 +53,23 @@
   </div>
 </section>
 
-<section class="page-section">
+<% } %>
+
+<section class="<%= isJobCreation ? 'section job-outcomes' : 'page-section' %>">
   <div class="wrap two-col">
-    <div class="prow-goal theme-<%= pillar.theme %> m0">
-      <strong>Our goal:</strong>
+    <div class="<%= isJobCreation ? 'job-goals' : 'prow-goal theme-' + pillar.theme + ' m0' %>">
+      <% if (isJobCreation) { %><h2>Our Goals</h2><% } else { %><strong>Our goal:</strong><% } %>
       <p><%= pillar.goal_statement %></p>
       <ul>
         <% pillar.goals.split(";").map(function (g) { return g.trim(); }).filter(Boolean).forEach(function (g) { %><li><%= g %></li><% }) %>
       </ul>
     </div>
-    <div class="panel-card">
-      <div class="section-head"><%- icon("chart", 22) %><h2>Results</h2></div>
+    <div class="<%= isJobCreation ? 'job-results' : 'panel-card' %>">
+      <% if (isJobCreation) { %>
+        <h2>Results</h2>
+      <% } else { %>
+        <div class="section-head"><%- icon("chart", 22) %><h2>Results</h2></div>
+      <% } %>
       <% if (results.length) { %>
         <ul class="link-list">
           <% results.forEach(function (r) { %>
@@ -37,43 +84,36 @@
   </div>
 </section>
 
-<% if (photos.length) { %>
-<section class="page-section">
-  <div class="wrap">
-    <h2 class="underline-coral">In the field</h2>
-    <div class="gallery mt16">
-      <% photos.forEach(function (ph) { %>
-        <figure>
-          <img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="640" height="480" loading="lazy">
-          <% if (ph.caption) { %><figcaption><%= ph.caption %></figcaption><% } %>
-        </figure>
-      <% }) %>
-    </div>
-  </div>
-</section>
-<% } %>
+<% if (!isJobCreation) { %><%- include("partials/pillar-gallery", { isJobCreation }) %><% } %>
 
-<section class="page-section">
+<section class="<%= isJobCreation ? 'section job-projects' : 'page-section' %>">
   <div class="wrap">
-    <h2 class="underline-coral">Projects</h2>
+    <h2 class="<%= isJobCreation ? 'job-projects-heading' : 'underline-coral' %>">Projects</h2>
     <div class="grid grid-2 mt16">
       <% projects.forEach(function (p) { %>
         <div class="card">
           <span class="tag tag-<%= p.status %>"><%= p.status %></span>
           <h3><%= p.name %></h3>
-          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= new Date(p.started_on).getFullYear() %></span><% } %></div>
+          <div class="meta"><span><%- icon("pin", 16) %><%= p.province %> Province</span><% if (p.started_on) { %><span>Since <%= isJobCreation ? day(p.started_on) : new Date(p.started_on).getFullYear() %></span><% } %></div>
           <p class="muted"><%= p.summary %></p>
         </div>
       <% }) %>
       <% if (!projects.length) { %><p class="muted">No projects listed yet.</p><% } %>
     </div>
+    <% if (isJobCreation) { %><a class="job-business-link" href="/our-businesses">Explore our business profiles</a><% } %>
   </div>
 </section>
 
+<% if (isJobCreation) { %><%- include("partials/pillar-gallery", { isJobCreation }) %><% } %>
+
 <% if (updates.length) { %>
-<section class="page-section">
-  <div class="wrap panel-card">
-    <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
+<section class="<%= isJobCreation ? 'section job-updates' : 'page-section' %>">
+  <div class="<%= isJobCreation ? 'wrap' : 'wrap panel-card' %>">
+    <% if (isJobCreation) { %>
+      <h2>Recent Updates</h2>
+    <% } else { %>
+      <div class="section-head"><%- icon("news", 22) %><h2>Recent Updates</h2></div>
+    <% } %>
     <ul class="news-list">
       <% updates.forEach(function (u) { %>
         <li><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" width="84" height="64" loading="lazy"><span><strong><%= u.title %></strong><span><%= u.summary %></span></span></li>
@@ -82,4 +122,13 @@
   </div>
 </section>
 <% } %>
-<%- include("partials/footer") %>
+<% if (isJobCreation) { %>
+<section class="job-partner" aria-labelledby="job-partner-heading">
+  <div class="wrap">
+    <h2 id="job-partner-heading">Help create lasting opportunities.</h2>
+    <a class="btn home-involved-cta" href="/contact?type=business">Partner with us</a>
+  </div>
+</section>
+</div>
+<% } %>
+<%- include("partials/footer", { hideFooterWaves: isJobCreation }) %>
