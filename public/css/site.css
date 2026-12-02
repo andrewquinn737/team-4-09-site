@@ -1355,7 +1355,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   background: var(--sand);
   text-align: center;
 }
-.pillar-nav .eyebrow { margin-bottom: 4px; }
 .pillar-nav h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .pillar-nav ul {
   display: grid;
@@ -1377,13 +1376,13 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   background: var(--pillar-tint, var(--green-tint));
   color: var(--pillar-accent-ink);
   text-align: left;
+  text-decoration: none;
 }
-.pillar-nav-link:hover {
+.pillar-nav-link:is(:hover, :focus-visible) {
   border-color: var(--pillar-accent-ink);
   color: var(--pillar-accent-ink);
   text-decoration: none;
 }
-.pillar-nav-link:hover strong { text-decoration: underline; }
 .pillar-nav-link:focus-visible { outline-color: var(--pillar-accent-ink); }
 .pillar-nav-icon {
   display: grid;
