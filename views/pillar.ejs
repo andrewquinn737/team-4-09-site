@@ -77,11 +77,26 @@ const designs = {
 const design = Object.hasOwn(designs, pillar.slug) ? designs[pillar.slug] : {};
 const photosByFile = new Map(photos.map((photo) => [photo.file, photo]));
 const projectIcons = {
-  education: [[/\b(mentor\w*|teachers?)\b/i, "users"], [/\b(books?|supplies|learning)\b/i, "book"]],
-  "basic-needs": [[/\b(water|wash|wells?)\b/i, "drop"], [/\b(homes?|housing|shelters?)\b/i, "home"], [/\b(sanitation|hygiene)\b/i, "shield"]],
-  "job-creation": [[/\b(trades?|carpentry|repair|vocational)\b/i, "tools"], [/\b(farms?|farming|gardens?|agriculture)\b/i, "leaf"], [/\b(business\w*|enterprise\w*)\b/i, "briefcase"]],
+  education: [
+    [/\b(mentor\w*|teachers?)\b/i, "users"],
+    [/\b(books?|supplies|learning|literacy)\b/i, "book"],
+    [/\b(scholarships?|tuition|school fees)\b/i, "cap"],
+  ],
+  "basic-needs": [
+    [/\b(water|wash|wells?)\b/i, "drop"],
+    [/\b(homes?|housing|shelters?)\b/i, "home"],
+    [/\b(sanitation|hygiene|toilets?|bathrooms?)\b/i, "shield"],
+    [/\b(health|first aid)\b/i, "heart"],
+  ],
+  "job-creation": [
+    [/\b(trades?|carpentry|repairs?|vocational|construction)\b/i, "tools"],
+    [/\b(farms?|farming|gardens?|agriculture)\b/i, "leaf"],
+    [/\b(shops?|markets?|retail)\b/i, "storefront"],
+    [/\b(business(?:es)?|enterprises?|employment|jobs?)\b/i, "briefcase"],
+  ],
 };
 const introPhoto = photosByFile.get(design.introPhoto);
+const businessPhoto = isJobCreation && photosByFile.get("g-business-class.jpg");
 const features = (design.features || []).flatMap((feature) => {
   const photo = photosByFile.get(feature.file);
   return photo ? [{ ...feature, photo }] : [];
@@ -152,27 +167,26 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     <div class="section-heading">
       <p class="eyebrow">Projects and Results</p>
       <h2 id="pillar-projects-heading">Our Work in Action</h2>
-      <% if (isJobCreation) { %>
-        <a class="btn pillar-business-button" href="/our-businesses">Explore our business profiles <%- icon("arrow", 18) %></a>
-      <% } %>
     </div>
     <div class="pillar-project-list">
       <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
       <% [...features, ...projects.map((project) => ({ project }))].forEach(({ photo, heading, description, takeaway, project }) => {
         const entries = project ? results.filter((result) => result.project_id === project.id) : [];
         const photoSrc = photo ? "/img/photos/" + photo.file + "?v=" + v : project?.photo ? "/impact/photo/" + project.photo : "";
-        const iconRules = projectIcons[pillar.slug] || [];
-        const projectIcon = project && (
-          iconRules.find(([pattern]) => pattern.test(project.name)) ||
-          iconRules.find(([pattern]) => pattern.test(project.summary || ""))
-        );
-        const symbol = projectIcon?.[1] || takeaway?.[0] || pillar.icon;
       %>
         <article class="pillar-project <%= photoSrc ? "pillar-project-with-photo" : "pillar-project-with-icon" %>">
           <% if (photoSrc) { %>
             <div class="pillar-project-photo"><img src="<%= photoSrc %>" alt="<%= photo ? photo.alt_text : "Field photo from " + project.name %>" width="640" height="480" loading="lazy"></div>
+          <% } else {
+            const iconRules = projectIcons[pillar.slug] || [];
+            const projectIcon = project && (
+              iconRules.find(([pattern]) => pattern.test(project.name)) ||
+              iconRules.find(([pattern]) => pattern.test(project.summary || ""))
+            );
+            const symbol = projectIcon?.[1] || takeaway?.[0] || pillar.icon;
+          %>
+            <div class="pillar-project-graphic" aria-hidden="true"><span><%- icon(symbol, 110) %></span></div>
           <% } %>
-          <div class="pillar-project-graphic" aria-hidden="true"><span><%- icon(symbol, 40) %></span></div>
           <div class="pillar-copy pillar-project-copy">
             <p class="eyebrow"><%= pillar.name %></p>
             <h3><%= project ? project.name : heading %></h3>
@@ -228,6 +242,27 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     <% } %>
   </div>
 </section>
+
+<% if (isJobCreation) { %>
+<section class="pillar-business-feature" aria-labelledby="pillar-business-heading">
+  <div class="wrap">
+    <div class="pillar-business-banner<%= businessPhoto ? " pillar-business-with-photo" : "" %>">
+      <div class="pillar-business-copy">
+        <span class="pillar-business-icon"><%- icon("storefront", 26) %></span>
+        <div>
+          <p class="eyebrow">LOCAL BUSINESSES. LASTING IMPACT.</p>
+          <h2 id="pillar-business-heading">Building sustainable businesses.</h2>
+          <p>Creating opportunities for local people to gain practical skills, earn a living, and build businesses that can thrive independently.</p>
+          <a class="btn btn-sun" href="/our-businesses">Explore our businesses <span class="motion-arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <% if (businessPhoto) { %>
+        <div class="pillar-business-photo"><img src="/img/photos/<%= businessPhoto.file %>?v=<%= v %>" alt="<%= businessPhoto.alt_text %>" width="640" height="480" loading="lazy"></div>
+      <% } %>
+    </div>
+  </div>
+</section>
+<% } %>
 
 <% if (design.ctaTitle && otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
