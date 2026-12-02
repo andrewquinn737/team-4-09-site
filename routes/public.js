@@ -148,27 +148,51 @@ async function mapData() {
 }
 
 // Latest approved results for the "Recent Project Results" table.
+// Projects and SRCA businesses both appear; businesses have no pillar. Each row includes
+// the first finished photo (if any), served by /impact/photo/:uuid.
 async function recentResults(limit = 6, pillarId = null) {
   const { rows } = await pool.query(`
-    select pr.name as project, pr.province, fe.note, fe.people_served, fe.entry_date, p.slug as pillar_slug
+    select coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
+           fe.note, fe.entry_type, fe.people_served, fe.employees, fe.monthly_revenue::float8 as monthly_revenue,
+           fe.entry_date, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme,
+           ph.client_uuid as photo, ph.n as photo_count
     from field_entries fe
-    join projects pr on pr.id = fe.project_id
-    join pillars p on p.id = pr.pillar_id
+    left join projects pr on pr.id = fe.project_id
+    left join pillars p on p.id = pr.pillar_id
+    left join businesses b on b.id = fe.business_id
+    left join lateral (
+      select (array_agg(x.client_uuid order by x.id))[1] as client_uuid, count(*)::int as n
+      from field_photos x where x.entry_uuid = fe.client_uuid and x.complete
+    ) ph on true
     where fe.review_status = 'approved' and ($2::int is null or p.id = $2)
     order by fe.entry_date desc, fe.id desc
     limit $1`, [limit, pillarId]);
   return rows;
 }
 
+// Photos from APPROVED field entries only. Consent was recorded for every person shown
+// when the photo was taken (children need a guardian's consent), and a photo disappears
+// here as soon as its entry is no longer approved.
+router.get("/impact/photo/:uuid", page(async (req, res, next) => {
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.uuid)) return next();
+  const { rows } = await pool.query(`
+    select p.storage_key, p.mime from field_photos p join field_entries e on e.client_uuid = p.entry_uuid
+    where p.client_uuid = $1::uuid and p.complete and e.review_status = 'approved'`, [req.params.uuid]);
+  if (!rows[0]) return next();
+  const data = await require("../lib/photoStore").get(rows[0].storage_key);
+  if (!data) return next();
+  res.set({ "Content-Type": rows[0].mime, "Cache-Control": "public, max-age=3600" }).send(data);
+}));
+
 router.get("/impact", page(async (req, res) => {
   const [map, results, docs, text, fullPillars] = await Promise.all([
     mapData(),
-    recentResults(6),
+    recentResults(12),
     pool.query("select title, category, year, url from documents order by sort_order"),
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
   ]);
-  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, fullPillars: fullPillars.rows });
+  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, fullPillars: fullPillars.rows, stats: await headline() });
 }));
 
 // The map now lives on the Impact page.

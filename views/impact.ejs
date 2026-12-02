@@ -42,6 +42,17 @@
   </div>
 </section>
 
+<%
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  var TYPE_LABEL = { visit: "Visit", people_served: "People served", business_metrics: "Business update", story: "Story" };
+  function numbers(r) {
+    var out = [];
+    if (r.people_served != null) out.push(n(r.people_served) + " people served");
+    if (r.employees != null) out.push(n(r.employees) + " employees");
+    if (r.monthly_revenue != null) out.push("SBD " + n(r.monthly_revenue) + "/month");
+    return out.join(" · ") || "—";
+  }
+%>
 <section class="site-section" id="projects-map">
   <div class="wrap">
     <div class="section-heading">
@@ -49,62 +60,87 @@
       <h2>Projects across the Solomon Islands.</h2>
       <p class="muted">Tap a marker, or filter by pillar, to see what each team is doing.</p>
     </div>
-  </div>
-  <div class="wrap impact-grid">
-    <div class="panel-card">
-      <h2>Our Projects in the Solomon Islands</h2>
-      <div class="map-filters" role="group" aria-label="Filter the map">
-        <button type="button" class="map-filter is-active" data-cat="all" aria-pressed="true">All <span class="map-count"><%= points.length %></span></button>
-        <% filters.forEach(function (f) { var cnt = points.filter(function (p) { return p.cat === f.cat; }).length; %>
-          <button type="button" class="map-filter" data-cat="<%= f.cat %>" aria-pressed="false">
-            <span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %> <span class="map-count"><%= cnt %></span>
-          </button>
-        <% }) %>
+
+    <div class="impact-stats" aria-label="Headline results">
+      <div class="impact-stat"><%- icon("gear", 26) %><strong><%= n(stats.projects) %></strong><span>Projects with results</span></div>
+      <div class="impact-stat"><%- icon("people", 26) %><strong><%= n(stats.people_served) %></strong><span>People served</span></div>
+      <div class="impact-stat"><%- icon("bag", 26) %><strong><%= n(stats.jobs) %></strong><span>Local jobs</span></div>
+      <div class="impact-stat"><%- icon("pin", 26) %><strong><%= n(points.length) %></strong><span>Places on the map</span></div>
+    </div>
+
+    <div class="impact-card">
+      <div class="impact-card-head">
+        <h3>Our projects on the map</h3>
+        <div class="map-filters" role="group" aria-label="Filter the map">
+          <button type="button" class="map-filter is-active" data-cat="all" aria-pressed="true">All <span class="map-count"><%= points.length %></span></button>
+          <% filters.forEach(function (f) { var cnt = points.filter(function (p) { return p.cat === f.cat; }).length; %>
+            <button type="button" class="map-filter" data-cat="<%= f.cat %>" aria-pressed="false">
+              <span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %> <span class="map-count"><%= cnt %></span>
+            </button>
+          <% }) %>
+        </div>
       </div>
-      <div id="map" class="map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
+      <div id="map" class="map impact-map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
       <p class="muted map-note" id="map-note">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
-    </div>
-
-    <div class="panel-card">
-      <h2>Recent Project Results</h2>
-      <div class="table-scroll">
-        <table class="results-table">
-          <thead><tr><th scope="col">Project</th><th scope="col">Location</th><th scope="col">Result</th><th scope="col">Updated</th></tr></thead>
-          <tbody>
-            <% results.forEach(function (r) { %>
-              <tr><td><%= r.project %></td><td><%= r.province %></td><td><%= r.note %></td><td><%= day(r.entry_date) %></td></tr>
-            <% }) %>
-            <% if (!results.length) { %><tr><td colspan="4">No approved results yet.</td></tr><% } %>
-          </tbody>
-        </table>
-      </div>
-      <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff.</p>
+      <details class="impact-locations">
+        <summary>All locations (<%= points.length %>)</summary>
+        <ul class="list" id="map-list">
+          <% points.forEach(function (p) { %>
+            <li data-cat="<%= p.cat %>">
+              <span><strong><%= p.name %></strong><br><span class="muted"><%= p.label %><%= p.detail ? " · " + p.detail : "" %></span></span>
+              <span class="map-list-actions">
+                <span class="tag <%= p.kind === "business" ? "tag-planned" : (p.status === "completed" ? "tag-completed" : (p.status === "planned" ? "tag-planned" : "")) %>"><%= p.kind === "business" ? "business" : p.status %></span>
+                <button type="button" class="btn btn-ghost btn-small map-show" data-id="<%= p.id %>">Show on map</button>
+              </span>
+            </li>
+          <% }) %>
+          <% if (!points.length) { %><li>No approved field entries to show yet.</li><% } %>
+        </ul>
+      </details>
     </div>
   </div>
 </section>
 
-<section class="site-section site-section-tight">
+<section class="site-section site-section-sand" id="results">
   <div class="wrap">
-    <h2 class="sr-only">All locations</h2>
-    <details class="panel-card">
-      <summary><strong>All locations (<%= points.length %>)</strong></summary>
-      <ul class="list mt12" id="map-list">
-        <% points.forEach(function (p) { %>
-          <li data-cat="<%= p.cat %>">
-            <span><strong><%= p.name %></strong><br><span class="muted"><%= p.label %><%= p.detail ? " · " + p.detail : "" %></span></span>
-            <span class="map-list-actions">
-              <span class="tag <%= p.kind === "business" ? "tag-planned" : (p.status === "completed" ? "tag-completed" : (p.status === "planned" ? "tag-planned" : "")) %>"><%= p.kind === "business" ? "business" : p.status %></span>
-              <button type="button" class="btn btn-ghost btn-small map-show" data-id="<%= p.id %>">Show on map</button>
-            </span>
-          </li>
-        <% }) %>
-        <% if (!points.length) { %><li>No approved field entries to show yet.</li><% } %>
-      </ul>
-    </details>
+    <div class="section-heading">
+      <span class="eyebrow">Recent project results</span>
+      <h2>What our teams reported.</h2>
+      <p class="muted">The latest field reports, each reviewed and approved by SRCA staff before it appears here.</p>
+    </div>
+    <div class="impact-card results-card">
+      <table class="rtable">
+        <thead>
+          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Location</th><th scope="col">Result</th><th scope="col">Numbers</th><th scope="col">Updated</th></tr>
+        </thead>
+        <tbody>
+          <% results.forEach(function (r) { %>
+            <tr>
+              <td class="r-photo" data-label="Photo">
+                <% if (r.photo) { %>
+                  <img src="/impact/photo/<%= r.photo %>" alt="Field photo from <%= r.project %>" width="96" height="72" loading="lazy">
+                  <% if (r.photo_count > 1) { %><span class="r-more">+<%= r.photo_count - 1 %></span><% } %>
+                <% } else { %>
+                  <span class="r-nophoto theme-<%= r.pillar_theme || "green" %>" aria-label="No photo"><%- icon(r.pillar_slug === "education" ? "book" : r.pillar_slug === "basic-needs" ? "home" : r.pillar_slug ? "users" : "briefcase", 22) %></span>
+                <% } %>
+              </td>
+              <td class="r-project" data-label="Project"><strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %></span></td>
+              <td data-label="Pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
+              <td data-label="Location"><%= r.province %></td>
+              <td class="r-result" data-label="Result"><%= r.note || "—" %></td>
+              <td class="r-numbers" data-label="Numbers"><%= numbers(r) %></td>
+              <td class="r-date" data-label="Updated"><%= day(r.entry_date) %></td>
+            </tr>
+          <% }) %>
+          <% if (!results.length) { %><tr><td colspan="7" class="muted">No approved results yet.</td></tr><% } %>
+        </tbody>
+      </table>
+      <p class="source-note"><%- icon("info", 18) %>Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.</p>
+    </div>
   </div>
 </section>
 
-<section class="site-section site-section-sand" id="reports">
+<section class="site-section" id="reports">
   <div class="wrap reports">
     <div>
       <span class="eyebrow">Accountability</span>

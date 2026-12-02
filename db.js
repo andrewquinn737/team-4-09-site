@@ -46,4 +46,9 @@ const pool = configured
     })
   : null;
 
+// A dropped idle connection (for example during RDS maintenance) emits an "error" event.
+// Without a handler Node crashes the whole app, and visitors see 502 errors while it
+// restarts. Log it instead; the pool opens a fresh connection on the next query.
+if (pool) pool.on("error", (err) => console.error("PostgreSQL idle connection error:", err.message));
+
 module.exports = { pool, configured };
