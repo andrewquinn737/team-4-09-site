@@ -184,13 +184,11 @@ router.get("/impact/photo/:uuid", page(async (req, res, next) => {
 }));
 
 router.get("/impact", page(async (req, res) => {
-  const [map, results, docs, text] = await Promise.all([
+  const [map, results] = await Promise.all([
     mapData(),
     recentResults(null), // The Impact page filters and reveals all approved results client-side.
-    pool.query("select title, category, year, url from documents order by sort_order"),
-    siteText(),
   ]);
-  res.render("impact", { title: "Our Impact", ...map, results, documents: docs.rows, text, stats: await headline() });
+  res.render("impact", { title: "Our Impact", ...map, results, stats: await headline() });
 }));
 
 // The map now lives on the Impact page.
