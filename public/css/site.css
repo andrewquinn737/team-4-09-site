@@ -925,19 +925,31 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 :is(.home-involved, .pillar-cta)::after {
   content: "";
   position: absolute;
-  inset-block: 0;
+  inset-block: 0 calc(-1 * var(--cta-wave-overlap, 0px));
   width: var(--cta-pattern-width, 40px);
   background: var(--cta-pattern-fill, var(--pillar-accent-ink, var(--green)));
-  mask:
-    var(--hero-diamonds) var(--cta-pattern-offset, 0px) center / var(--cta-pattern-size, 100%) auto repeat-y,
-    linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
-  mask-composite: intersect;
+  mask: var(--hero-diamonds) var(--cta-pattern-offset, 0px)
+    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto repeat-y;
   opacity: var(--cta-pattern-opacity, .38);
   pointer-events: none;
 }
 
 :is(.home-involved, .pillar-cta)::before { left: 0; }
 :is(.home-involved, .pillar-cta)::after { right: 0; transform: scaleX(-1); }
+
+/* Continue the backdrop and pattern under the transparent crest of the waves. */
+main:has(+ .footer-waves-green) > .home-involved:last-child,
+.pillar-cta:has(+ .footer-waves) {
+  --cta-wave-overlap: var(--footer-wave-height);
+  box-shadow: 0 var(--cta-wave-overlap) var(--pillar-tint, var(--green-tint));
+}
+
+main:has(> .home-involved:last-child) + .footer-waves-green,
+.pillar-cta + .footer-waves {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
 
 /* The homepage uses the wider pattern when there is room beside the copy. */
 .home-involved:not(.page-cta) { --cta-pattern-width: 0px; }
@@ -947,16 +959,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 @media (min-width: 1000px) {
-  main:has(> .home-involved) {
-    /* Carry the green backdrop behind the transparent part of the waves. */
-    box-shadow: 0 var(--footer-wave-height) var(--green-tint);
-  }
-
-  main:has(> .home-involved) + .footer-waves-green {
-    position: relative;
-    background: transparent;
-  }
-
   .home-involved:not(.page-cta) {
     --cta-pattern-width: min(220px, calc((100% - 820px) / 2));
     --cta-pattern-fill: linear-gradient(to right, var(--green), transparent);
@@ -1114,16 +1116,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 .pillar-cta + .footer-waves {
   --footer-wave-ink: var(--navy);
-  background: var(--pillar-tint);
-}
-
-@media (min-width: 1000px) {
-  .pillar-cta { box-shadow: 0 var(--footer-wave-height) var(--pillar-tint); }
-
-  .pillar-cta + .footer-waves {
-    position: relative;
-    background: transparent;
-  }
 }
 
 .pillar-hero {
