@@ -49,9 +49,8 @@
   // Observe content within sections so their backgrounds, controls and anchors stay still.
   const individual = [
     ".section-heading", ".home-impact > .wrap > :not(.istats, .section-heading)", ".home-involved-intro",
-    ".pillar-approach h2", ".pillar-projects-heading",
-    ".pillar-field h2", ".pillar-updates h2", ".pillar-nav h2",
-    ".pillar-goals", ".pillar-results h2", ".pillar-results .source-note",
+    ".pillar-intro .pillar-split", ".pillar-updates h3", ".pillar-nav h2",
+    ".pillar-projects .source-note",
     ".center-items > :first-child", ".site-section > .wrap > .note",
     "[data-count]"
   ];
@@ -61,7 +60,7 @@
     ".pcard", ".home-update-card", ".card", ".panel-card:not(.contact-form-card)",
     ".two-col > .prow-goal", ".prow", ".pillar-steps > li",
     ".gallery > figure", ".gallery-one", ".news-list > li",
-    ".panel-card .link-list > li, .pillar-results .link-list > li",
+    ".panel-card .link-list > li", ".pillar-project",
     ".site-section .list > li", ".pillar-nav li"
   ];
   for (const selector of groups) {
