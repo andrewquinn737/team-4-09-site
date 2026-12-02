@@ -2,6 +2,8 @@
 // Every page reads its content from the database, so staff can change it without a developer.
 const express = require("express");
 const { pool } = require("../db");
+const { csrf, sessionSecret } = require("../lib/auth");
+const inq = require("../lib/inquiries");
 
 const router = express.Router();
 
@@ -189,11 +191,61 @@ router.get("/get-involved", (req, res) => {
   res.render("get-involved", { title: "Get Involved", paths: INQUIRY_PATHS });
 });
 
+// ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
+// The IP hash key is the app's session secret, so hashed addresses can't be reversed.
+let ipKey;
+const ipHashKey = async () => ipKey || (ipKey = await sessionSecret());
+
+async function renderContact(req, res, { values = {}, errors = {}, formError = "", status = 200 } = {}) {
+  const [contacts, pillars, text] = await Promise.all([
+    pool.query("select name, title, email from people where group_name = 'contact' order by sort_order"),
+    pool.query("select id, name from pillars order by sort_order"),
+    siteText(),
+  ]);
+  // Where the visitor came from (only paths on this site), saved as the inquiry's source page.
+  let source = values.source_page || "";
+  if (!source) {
+    try { const ref = new URL(req.get("referer") || ""); if (ref.host === req.get("host")) source = ref.pathname + ref.search; } catch (e) { /* no referer */ }
+  }
+  res.status(status).render("contact", {
+    title: "Contact", contacts: contacts.rows, pillars: pillars.rows, text, inq,
+    values: { source_page: source || "/contact", ...values }, errors, formError,
+    // After a failed submit the visitor has already spent time on the form, so don't let the
+    // "too fast" bot check trip when they fix one field and resend.
+    started: Date.now() - (Object.keys(errors).length || formError ? inq.MIN_FILL_MS : 0),
+  });
+}
+
 router.get("/contact", page(async (req, res) => {
-  const { rows } = await pool.query("select name, title, email from people where group_name = 'contact' order by sort_order");
-  // ?type=donor (from Get Involved) pre-selects the inquiry type. The form itself arrives in Phase 2.
-  const type = INQUIRY_PATHS.some((p) => p.type === req.query.type) ? req.query.type : "";
-  res.render("contact", { title: "Contact", contacts: rows, type, text: await siteText() });
+  // ?type=donor (from Get Involved and the menu) pre-selects the inquiry type.
+  const type = inq.keys(inq.TYPES).includes(req.query.type) ? req.query.type : "";
+  await renderContact(req, res, { values: { inquiry_type: type } });
 }));
+
+router.post("/contact", csrf, page(async (req, res) => {
+  // Bots: answer exactly like a success so they learn nothing, but save nothing.
+  const spam = inq.spamReason(req.body);
+  if (spam) { console.log(`inquiry: dropped a submission as spam (${spam})`); return res.redirect(303, "/contact/thanks"); }
+
+  const ipHash = inq.hashIp(req.ip, await ipHashKey());
+  if (await inq.isRateLimited(ipHash)) {
+    return renderContact(req, res, { values: req.body, status: 429,
+      formError: "We've received several messages from your network in the last hour. Please wait a little and try again, or email us directly." });
+  }
+
+  const pillarIds = (await pool.query("select id from pillars")).rows.map((r) => r.id);
+  const { values, errors } = inq.validate(req.body, pillarIds);
+  if (Object.keys(errors).length) return renderContact(req, res, { values, errors, status: 422 });
+
+  const text = await siteText();
+  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email });
+  req.session.inquiryFirstName = values.name.split(" ")[0];
+  res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
+}));
+
+router.get("/contact/thanks", (req, res) => {
+  const firstName = req.session?.inquiryFirstName || "";
+  res.render("contact-thanks", { title: "Thank you", firstName });
+});
 
 module.exports = router;

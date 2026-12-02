@@ -1,0 +1,64 @@
+<%
+  var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : ""; };
+  var sel = function (a, b) { return String(a || "") === String(b) ? "selected" : ""; };
+  var filtered = ["type", "status", "pillar", "owner", "overdue"].some(function (k) { return filters[k]; });
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin">← Dashboard</a></p>
+  <div class="report-head">
+    <div>
+      <h1 class="admin-title m0">Inquiries</h1>
+      <p class="muted mt8">Everyone who has used the contact form, one row per person. Repeat messages from the same email are grouped together.</p>
+    </div>
+    <% if (user.role === "admin") { %>
+      <a class="btn btn-ghost btn-small" href="/admin/inquiries/export.csv"><%- icon("download", 16) %>Export CSV</a>
+    <% } %>
+  </div>
+
+  <div class="report-kpis mt16">
+    <div class="stat"><strong><%= summary.new_contacts %></strong><span>New, not yet contacted</span></div>
+    <a class="stat <%= summary.overdue ? "stat-alert" : "" %>" href="/admin/inquiries?overdue=1"><strong><%= summary.overdue %></strong><span>No reply in 5+ business days</span></a>
+    <div class="stat"><strong><%= contacts.length %></strong><span><%= filtered ? "Matching these filters" : "Contacts in total" %></span></div>
+    <div class="stat"><strong><%= summary.queued_emails %></strong><span>Emails waiting to send</span></div>
+  </div>
+
+  <form method="get" action="/admin/inquiries" class="crm-filters mt20" aria-label="Filter inquiries">
+    <div class="field"><label for="f-type">Type</label>
+      <select id="f-type" name="type"><option value="">All types</option><% inq.TYPES.forEach(function (t) { %><option value="<%= t[0] %>" <%= sel(filters.type, t[0]) %>><%= t[1] %></option><% }) %></select></div>
+    <div class="field"><label for="f-status">Status</label>
+      <select id="f-status" name="status"><option value="">All statuses</option><% inq.STATUSES.forEach(function (s) { %><option value="<%= s[0] %>" <%= sel(filters.status, s[0]) %>><%= s[1] %></option><% }) %></select></div>
+    <div class="field"><label for="f-pillar">Pillar</label>
+      <select id="f-pillar" name="pillar"><option value="">All pillars</option><% pillars.forEach(function (p) { %><option value="<%= p.id %>" <%= sel(filters.pillar, p.id) %>><%= p.name %></option><% }) %></select></div>
+    <div class="field"><label for="f-owner">Owner</label>
+      <select id="f-owner" name="owner"><option value="">Anyone</option><option value="none" <%= sel(filters.owner, "none") %>>No owner yet</option><% staff.forEach(function (u) { %><option value="<%= u.id %>" <%= sel(filters.owner, u.id) %>><%= u.name %></option><% }) %></select></div>
+    <label class="check crm-overdue"><input type="checkbox" name="overdue" value="1" <%= filters.overdue === "1" ? "checked" : "" %>> Only waiting 5+ business days</label>
+    <div class="crm-filter-actions">
+      <button class="btn btn-small" type="submit">Filter</button>
+      <% if (filtered) { %><a class="btn btn-ghost btn-small" href="/admin/inquiries">Clear</a><% } %>
+    </div>
+  </form>
+
+  <div class="table-wrap mt16">
+    <table>
+      <thead><tr><th scope="col">Contact</th><th scope="col">Type</th><th scope="col">Pillars</th><th scope="col">Status</th><th scope="col">Owner</th><th scope="col">Latest message</th></tr></thead>
+      <tbody>
+        <% contacts.forEach(function (c) { %>
+          <tr class="<%= c.overdue_since ? "row-alert" : "" %>">
+            <td><a href="/admin/inquiries/<%= c.id %>"><strong><%= c.name %></strong></a><br><small class="muted"><%= c.organization || c.email %></small>
+              <% if (c.inquiry_count > 1) { %><br><small class="muted"><%= c.inquiry_count %> messages</small><% } %></td>
+            <td><%= inq.labelOf(inq.TYPES, c.inquiry_type) %></td>
+            <td><%= c.pillars || "—" %></td>
+            <td><span class="tag status-<%= c.status %>"><%= inq.labelOf(inq.STATUSES, c.status) %></span>
+              <% if (c.overdue_since) { %><br><small class="overdue-flag"><%- icon("info", 14) %>No reply since <%= fmtDate(c.overdue_since) %></small><% } %></td>
+            <td><%= c.owner_name || "—" %></td>
+            <td><%= fmtDate(c.submitted_at) %></td>
+          </tr>
+        <% }) %>
+        <% if (!contacts.length) { %><tr><td colspan="6"><%= filtered ? "No inquiries match these filters." : "No inquiries yet. They appear here when someone uses the contact form." %></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include("../partials/admin-footer") %>

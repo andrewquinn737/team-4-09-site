@@ -1,0 +1,11 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<%- include("partials/page-hero", {
+  heroEyebrow: "Message sent",
+  heroTitle: firstName ? "Thank you, " + firstName + "." : "Thank you.",
+  heroLead: "We've received your message. A member of our team will reply within 5 business days.",
+  heroTheme: "navy",
+  heroWave: false,
+  heroButtons: [{ href: "/impact", label: "See our impact", sun: true }, { href: "/", label: "Back to home" }]
+}) %>
+<%- include("partials/footer") %>

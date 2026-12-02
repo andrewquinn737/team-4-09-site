@@ -12,7 +12,7 @@
   function current(item) {
     if (item.href === "/") return path === "/";
     if (path.startsWith(item.href)) return true;
-    return (item.sub || []).some(function (s) { return s[0].split("?")[0] !== "/" && path === s[0].split("?")[0]; });
+    return (item.sub || []).some(function (s) { var base = s[0].split("?")[0]; return base !== "/" && (path === base || path.startsWith(base + "/")); });
   }
 %>
 <body>
