@@ -97,33 +97,48 @@
       <h2>Explore our work and accountability.</h2>
       <div class="btn-row" style="justify-content:center">
         <a class="btn" href="/our-businesses">Our Businesses</a>
-        <a class="btn btn-ghost" href="/accountability">Accountability</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="site-section site-section-sand">
+<section class="site-section site-section-sand home-pillars">
   <div class="wrap">
     <div class="section-heading">
       <span class="eyebrow">Accountability</span>
       <h2>Registered and supported.</h2>
     </div>
-  </div>
-  <div class="wrap two-col">
-    <div class="panel-card">
-      <div class="section-head"><%- icon("shield", 22) %><h2>Legal status</h2></div>
-      <p><%= text.legal_status %></p>
-      <p class="muted m0"><%= text.contact_postal %></p>
-    </div>
-    <div class="panel-card">
-      <div class="section-head"><%- icon("heart", 22) %><h2>Partners &amp; supporters</h2></div>
-      <ul class="link-list">
-        <% partners.forEach(function (p) { %>
-          <li><span><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><strong><%= p.name %></strong><% } %></span></li>
-        <% }) %>
-      </ul>
-      <p class="muted m0">With thanks to local Church leaders, Relief Society sisters, volunteers, and the families and community members who contribute their talents and faith.</p>
+    <div class="pillar-cards">
+      <div class="pcard theme-teal">
+        <div class="home-pillar-body">
+          <span class="pc-icon" aria-hidden="true"><%- icon("shield", 26) %></span>
+          <div class="home-pillar-copy">
+            <h3>Legal status</h3>
+            <p><%= text.legal_status %></p>
+            <p class="muted"><%= text.contact_postal %></p>
+          </div>
+        </div>
+      </div>
+      <div class="pcard theme-coral">
+        <div class="home-pillar-body">
+          <span class="pc-icon" aria-hidden="true"><%- icon("heart", 26) %></span>
+          <div class="home-pillar-copy">
+            <h3>Partners &amp; supporters</h3>
+            <p><% partners.forEach(function (p, i) { %><% if (i) { %>, <% } %><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><%= p.name %><% } %><% }) %></p>
+            <p>With thanks to local Church leaders, volunteers, families, and community members.</p>
+          </div>
+        </div>
+      </div>
+      <a class="pcard theme-green" href="/accountability">
+        <div class="home-pillar-body">
+          <span class="pc-icon" aria-hidden="true"><%- icon("doc", 26) %></span>
+          <div class="home-pillar-copy">
+            <h3>Documents</h3>
+            <p>View annual reports, financial statements, and governance documents.</p>
+            <span class="home-pillar-explore">View documents <span class="motion-arrow" aria-hidden="true">→</span></span>
+          </div>
+        </div>
+      </a>
     </div>
   </div>
 </section>
