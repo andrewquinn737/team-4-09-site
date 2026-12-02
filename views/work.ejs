@@ -54,21 +54,24 @@
     </div>
     <ul class="work-updates" aria-label="Latest Updates">
       <% updates.forEach(function (u, index) { %>
-        <li class="card work-update<%= index === 0 ? " work-update-featured" : "" %><%= u.pillar_slug ? " pillar-" + u.pillar_slug : "" %>">
-          <div class="work-update-photo">
-            <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
-          </div>
-          <div class="work-update-copy">
-            <% if (index === 0) { %><span class="tag work-update-latest">Latest Update</span><% } %>
-            <% if (u.pillar_name) { %>
-              <span class="work-update-category"><%= u.pillar_name %></span>
-            <% } %>
-            <h3><%= u.title %></h3>
-            <p class="muted"><%= u.summary %></p>
-            <% if (u.storyUrl) { %>
-              <a class="work-update-link" href="<%= u.storyUrl %>" aria-label="Read More: <%= u.title %>">Read More</a>
-            <% } %>
-          </div>
+        <li<% if (index === 0) { %> class="work-update-lead"<% } %>>
+          <% const tag = u.storyUrl ? "a" : "div"; %>
+          <<%= tag %> class="card work-update<%= index === 0 ? " work-update-featured" : "" %><%= u.pillar_slug ? " pillar-" + u.pillar_slug : "" %><%= u.storyUrl ? " news-card" : "" %>"<% if (u.storyUrl) { %> href="<%= u.storyUrl %>" aria-labelledby="work-story-<%= index %>"<% } %>>
+            <div class="work-update-photo">
+              <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
+            </div>
+            <div class="work-update-copy">
+              <% if (index === 0) { %><span class="tag work-update-latest">Latest Update</span><% } %>
+              <% if (u.pillar_name) { %>
+                <span class="work-update-category"><%= u.pillar_name %></span>
+              <% } %>
+              <h3 id="work-story-<%= index %>"><%= u.title %></h3>
+              <p class="muted"><%= u.summary %></p>
+              <% if (u.storyUrl) { %>
+                <span class="news-card-label">Read story →</span>
+              <% } %>
+            </div>
+          </<%= tag %>>
         </li>
       <% }) %>
     </ul>
