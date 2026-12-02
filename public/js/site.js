@@ -22,3 +22,15 @@
     if (getComputedStyle(btn).display === "none") setOpen(false); else fit();
   });
 })();
+
+// Use the card's icon if a published photograph can no longer be loaded.
+document.querySelectorAll(".pillar-project-photo img").forEach(function (img) {
+  function showIcon() {
+    var photo = img.parentElement;
+    var card = photo.parentElement;
+    photo.remove();
+    card.classList.replace("pillar-project-with-photo", "pillar-project-with-icon");
+  }
+  if (img.complete && img.naturalWidth === 0) showIcon();
+  else img.addEventListener("error", showIcon, { once: true });
+});
