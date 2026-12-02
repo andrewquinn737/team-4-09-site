@@ -63,7 +63,7 @@ p { margin: 0 0 1em; }
 .site-nav.open { display: block; position: absolute; left: 0; right: 0; top: 100%; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
 .site-nav ul { list-style: none; margin: 0; padding: 8px 16px 16px; }
 .site-nav a { display: block; padding: 12px 4px; text-decoration: none; color: var(--ink); font-weight: 700; border-bottom: 1px solid var(--line); }
-.site-nav a[aria-current="page"] { color: var(--lagoon); }
+.site-nav a:not([data-tab])[aria-current="page"] { color: var(--lagoon); }
 .site-nav .nav-cta { margin-top: 12px; border: 0; }
 
 @media (min-width: 900px) {
@@ -306,10 +306,16 @@ body { background: var(--paper); }
   .site-header .lockup-abbr { font-size: 1.65rem; }
   .site-nav > ul { gap: 2px; }
   .site-nav > ul > li > a { display: flex; align-items: center; min-height: 87px; font-weight: 700; padding: 3px 12px 0; border-radius: 0; border-bottom: 3px solid transparent; }
-  .site-nav > ul > li > a:hover { background: none; color: var(--lagoon); }
-  .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
+  .site-nav > ul > li > a:hover { background: none; }
+  .site-nav > ul > li > a:not([data-tab]):hover { color: var(--lagoon); }
+  .site-nav > ul > li > a:not([data-tab])[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
   .site-nav .nav-cta { display: none; }
 }
+
+.site-nav a[data-tab] { --nav-underline: var(--lagoon); color: var(--navy); }
+.site-nav a:is([data-tab="work"], [data-tab="involved"]) { --nav-underline: var(--green); }
+.site-nav a[data-tab="impact"] { --nav-underline: var(--sun); }
+.site-nav a[data-tab]:is(:hover, [aria-current="page"]) { border-bottom-color: var(--nav-underline); }
 
 /* ---------- Buttons ---------- */
 .btn-outline { background: var(--paper); color: var(--coral); border: 2px solid var(--coral); }
@@ -1676,9 +1682,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   }
 
   @media (min-width: 900px) {
-    body:has(.home-hero) .site-nav > ul > li > a { transition: border-bottom-color .18s ease-out; }
-    body:has(.home-hero) .site-nav > ul > li > a:is(:hover, :focus-visible) {
-      border-bottom-color: var(--lagoon);
+    .site-nav a[data-tab] { transition: border-bottom-color .18s ease-out; }
+    body:has(.home-hero) .site-nav a[data-tab]:focus-visible {
+      border-bottom-color: var(--nav-underline);
     }
   }
 }
@@ -1875,23 +1881,6 @@ a.news-card:focus-visible {
 .site-hero-sun .site-hero-badge { background: rgb(255 255 255 / .55); border-color: rgb(16 42 67 / .25); }
 .site-hero-coral { --pillar-accent: var(--coral); --pillar-hero-bg: var(--coral); --pillar-hero-pattern: var(--coral-tint); }
 .site-hero-navy  { --pillar-accent: var(--navy);  --pillar-hero-bg: var(--navy); --pillar-hero-pattern: #fff; }
-
-/* Menu: the current tab's underline (and hover) takes that tab's color. */
-.site-nav a[data-tab="work"][aria-current="page"] { color: var(--green); }
-.site-nav a[data-tab="impact"][aria-current="page"] { color: #805B00; }
-.site-nav a[data-tab="about"][aria-current="page"] { color: var(--coral-ink); }
-.site-nav a[data-tab="involved"][aria-current="page"] { color: var(--navy); }
-@media (min-width: 900px) {
-  .site-nav > ul > li > a[data-tab][aria-current="page"] { color: var(--navy); }
-  .site-nav > ul > li > a[data-tab="work"][aria-current="page"] { border-bottom-color: var(--green); }
-  .site-nav > ul > li > a[data-tab="impact"][aria-current="page"] { border-bottom-color: var(--sun); }
-  .site-nav > ul > li > a[data-tab="about"][aria-current="page"] { border-bottom-color: var(--coral); }
-  .site-nav > ul > li > a[data-tab="involved"][aria-current="page"] { border-bottom-color: var(--navy); }
-  .site-nav > ul > li > a[data-tab="work"]:hover { color: var(--green); }
-  .site-nav > ul > li > a[data-tab="impact"]:hover { color: #805B00; }
-  .site-nav > ul > li > a[data-tab="about"]:hover { color: var(--coral-ink); }
-  .site-nav > ul > li > a[data-tab="involved"]:hover { color: var(--navy); }
-}
 
 /* ---------- Contact form ---------- */
 .contact-layout { display: grid; gap: 20px; align-items: start; }
