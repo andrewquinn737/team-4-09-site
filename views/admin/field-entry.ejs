@@ -77,6 +77,52 @@
     </section>
   </div>
 
+  <% if (draft) { %>
+  <section class="panel-card mt16" id="post">
+    <div class="db-head">
+      <h2 class="m0">Ready to post</h2>
+      <% if (e.posted_at) { %><span class="tag tag-approved">Posted <%= new Date(e.posted_at).toLocaleDateString("en-US", { day: "numeric", month: "short" }) %><%= e.posted_by_name ? " by " + e.posted_by_name : "" %></span><% } %>
+    </div>
+    <p class="muted">Copy a caption, save a photo, and post it from SRCA's Facebook Page or Instagram account. Edit the caption freely; it's only a starting point. The links carry a tracking ending, so visits and inquiries from the post show up in Social media.</p>
+    <div class="draft-grid">
+      <div class="draft">
+        <h3><%- icon("facebook", 18) %>Facebook</h3>
+        <label class="sr-only" for="cap-fb">Facebook caption</label>
+        <textarea id="cap-fb" rows="9"><%= draft.captions.facebook %></textarea>
+        <div class="draft-links"><button class="btn btn-small" type="button" data-copy-from="#cap-fb">Copy caption</button></div>
+      </div>
+      <div class="draft">
+        <h3><%- icon("instagram", 18) %>Instagram</h3>
+        <label class="sr-only" for="cap-ig">Instagram caption</label>
+        <textarea id="cap-ig" rows="9"><%= draft.captions.instagram %></textarea>
+        <div class="draft-links">
+          <button class="btn btn-small" type="button" data-copy-from="#cap-ig">Copy caption</button>
+          <button class="btn btn-small btn-ghost" type="button" data-copy="<%= draft.links.instagram %>">Copy link for bio/story</button>
+        </div>
+      </div>
+    </div>
+    <div class="draft-links">
+      <a class="btn btn-small btn-ghost" href="<%= draft.links.page %>" target="_blank" rel="noopener">Open public page ↗</a>
+      <button class="btn btn-small btn-ghost" type="button" data-copy="<%= draft.links.facebook %>">Copy Facebook link</button>
+    </div>
+    <% if (draft.photos.length) { %>
+      <p class="mt12 m0"><strong>Photos</strong> <span class="muted">(consent recorded; click to save)</span></p>
+      <div class="draft-photos">
+        <% draft.photos.forEach(function (u) { %><a href="/admin/field/photo/<%= u %>?download=1"><img src="/admin/field/photo/<%= u %>" alt="Save this photo" width="120" height="90" loading="lazy"></a><% }) %>
+      </div>
+    <% } else { %>
+      <p class="muted mt12 m0">No photos on this entry. Posts with a photo or short video reach far more people; add one of SRCA's own photos when you post.</p>
+    <% } %>
+    <% if (canReview) { %>
+      <form method="post" action="/admin/field/<%= e.id %>/posted" class="mt12">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="posted" value="<%= e.posted_at ? "0" : "1" %>">
+        <button class="btn btn-small <%= e.posted_at ? "btn-ghost" : "" %>" type="submit"><%= e.posted_at ? "Undo: not posted yet" : "Mark as posted" %></button>
+      </form>
+    <% } %>
+  </section>
+  <% } %>
+
   <section class="mt16">
     <h2 class="underline-coral">Photos (<%= photos.length %>)</h2>
     <div class="gallery mt12">
@@ -97,4 +143,5 @@
     </div>
   </section>
 </div>
+<script src="/js/share.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>

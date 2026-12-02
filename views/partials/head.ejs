@@ -4,7 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title ? title + " · SRCA" : "SRCA · Community-led change across the Solomon Islands" %></title>
-  <meta name="description" content="SRCA partners with communities across the Solomon Islands in education, health and water, livelihoods and the environment.">
+<%
+  // Link previews on Facebook, Instagram DMs, WhatsApp, iMessage, LinkedIn and X (Open Graph).
+  // Pages can pass pageDescription, ogImage (a path or full URL) and ogType.
+  var base = typeof siteUrl !== "undefined" && siteUrl ? siteUrl : "";
+  var metaTitle = title ? title + " · Solomon Rise & Care" : "Solomon Rise & Care Association · Community-led change in the Solomon Islands";
+  var metaDesc = typeof pageDescription !== "undefined" && pageDescription ? pageDescription
+    : "Local Solomon Islanders building clean water, safe homes, schooling and local jobs, one family at a time. See the results and help fund the next project.";
+  var img = typeof ogImage !== "undefined" && ogImage ? ogImage : "/img/og-default.jpg";
+  if (img.charAt(0) === "/") img = base + img;
+  var isAdmin = typeof path !== "undefined" && /^\/(admin|field)/.test(path);
+%>
+  <meta name="description" content="<%= metaDesc %>">
+  <% if (isAdmin) { %><meta name="robots" content="noindex"><% } else { %>
+  <link rel="canonical" href="<%= base + (typeof path !== "undefined" ? path : "/") %>">
+  <meta property="og:site_name" content="Solomon Rise & Care Association">
+  <meta property="og:type" content="<%= typeof ogType !== "undefined" && ogType ? ogType : "website" %>">
+  <meta property="og:title" content="<%= metaTitle %>">
+  <meta property="og:description" content="<%= metaDesc %>">
+  <meta property="og:url" content="<%= base + (typeof path !== "undefined" ? path : "/") %>">
+  <meta property="og:image" content="<%= img %>">
+  <% if (img.indexOf("og-default") > -1) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Solomon Rise &amp; Care Association's local crew at a finished water tank"><% } %>
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <% } %>
   <meta name="theme-color" content="#0B3954">
   <link rel="icon" href="/img/logo-icon.png?v=<%= v %>" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
