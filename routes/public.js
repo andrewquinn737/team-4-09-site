@@ -144,13 +144,35 @@ function withStoryUrls(updates) {
     return { ...update, storyUrl };
   });
 }
+async function publishedStories() {
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.published_on,
+      p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
+    from updates u left join pillars p on p.id = u.pillar_id
+    where u.published_on <= current_date
+    order by u.published_on desc, u.id desc`);
+
+  // Each slug belongs to the newest published article with that title.
+  const seen = new Set();
+  return rows.flatMap((row) => {
+    const slug = slugify(row.title);
+    if (!slug || seen.has(slug)) return [];
+    seen.add(slug);
+    return [{ ...row, slug }];
+  });
+}
+
+function relatedStories(stories, article) {
+  const others = stories.filter((story) => story !== article);
+  const samePillar = (story) => article.pillar_slug && story.pillar_slug === article.pillar_slug;
+  return [...others.filter(samePillar), ...others.filter((story) => !samePillar(story))].slice(0, 3);
+}
+
 router.get("/stories/:slug", page(async (req, res, next) => {
-  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.art, u.published_on, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
-    from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`);
-  const story = rows.find((r) => slugify(r.title) === req.params.slug);
+  const stories = await publishedStories();
+  const story = stories.find((r) => r.slug === req.params.slug);
   if (!story) return next();
   res.render("story", {
-    title: story.title, story, req_slug: req.params.slug, more: withStoryUrls(rows).filter((r) => r.storyUrl && r.id !== story.id).slice(0, 3),
+    title: story.title, story, more: relatedStories(stories, story),
     pageDescription: story.summary, ogImage: STORY_OG[story.photo] || (story.photo ? `/img/photos/${story.photo}` : null), ogType: "article",
   });
 }));
@@ -414,9 +436,9 @@ router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), 
 router.get("/impact/updates/:id", page(async (req, res, next) => {
   const e = await share.approvedEntry(req.params.id);
   if (!e) return next();
-  const [more, campaign] = await Promise.all([share.moreResults(e), activeCampaign()]);
+  const stories = await publishedStories();
   res.render("update", {
-    title: share.title(e), e, more, campaign, headlineText: share.headline(e),
+    title: share.title(e), e, more: relatedStories(stories, e), headlineText: share.headline(e),
     pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
     ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
     ogType: "article",
