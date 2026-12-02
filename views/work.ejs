@@ -29,9 +29,11 @@
             <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
           </div>
           <div class="prow-body">
-            <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
             <div>
-              <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+              <div class="prow-heading">
+                <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
+                <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+              </div>
               <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
               <p><%= overviewDescriptions[p.slug] || [p.summary, p.goal_statement].filter(Boolean).join(" ") %></p>
               <span class="card-link">Explore <%= p.name.toLowerCase() %> <%- icon("arrow", 18) %></span>
