@@ -1,16 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 80" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 104" preserveAspectRatio="none">
   <defs>
-    <path id="wave" d="M0 31C135 46 212 72 355 71S625 49 808 47C1060 44 1213 16 1440 11V80H0Z"/>
+    <path id="wave" d="M0 49C132 58 180 94 355 94C725 94 897 14 1440 5V104H0Z"/>
     <clipPath id="curve"><use href="#wave"/></clipPath>
-    <pattern id="weave" width="66" height="42" viewBox="0 0 44 28" patternUnits="userSpaceOnUse">
-      <path d="m-11 14 22-14 22 14 22-14M-11 28l22-14 22 14 22-14M0 0l22 14L44 0M0 14l22 14 22-14" fill="none" stroke="#B58B3F" stroke-width="1.5"/>
+    <pattern id="diamonds" x="850" y="17" width="104" height="72" patternUnits="userSpaceOnUse" viewBox="0 0 104 72">
+      <path d="M52 1 102 36 52 71 2 36Z
+                           M52 11 88 36 52 61 16 36Z
+                           M52 21 74 36 52 51 30 36Z
+                           M52 30 60 36 52 42 44 36Z"
+            fill="none" stroke="#007A3D" stroke-width="3" stroke-linejoin="round"/>
     </pattern>
     <linearGradient id="fade">
       <stop stop-color="#fff" stop-opacity="0"/>
       <stop offset="1" stop-color="#fff"/>
     </linearGradient>
-    <mask id="edge"><rect x="910" width="530" height="80" fill="url(#fade)"/></mask>
+    <linearGradient id="bottom-fade" x2="0%" y2="100%">
+      <stop offset=".65" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="edge"><rect x="850" width="590" height="104" fill="url(#fade)"/></mask>
+    <mask id="bottom"><rect x="850" width="590" height="104" fill="url(#bottom-fade)"/></mask>
   </defs>
   <use href="#wave" fill="#F9F5E8"/>
-  <rect x="910" width="530" height="80" fill="url(#weave)" opacity=".42" clip-path="url(#curve)" mask="url(#edge)"/>
+  <g clip-path="url(#curve)" mask="url(#edge)">
+    <rect x="850" width="590" height="104" fill="url(#diamonds)" opacity=".26" mask="url(#bottom)"/>
+  </g>
 </svg>
