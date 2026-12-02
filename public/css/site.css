@@ -1502,3 +1502,9 @@ a.stat { text-decoration: none; color: inherit; }
 .btn-danger { background: var(--coral); color: #fff; }
 .btn-danger:hover { background: var(--coral-ink); color: #fff; }
 .tile-alert { border-color: var(--sun); background: #FFF8E8; }
+
+/* ---------- Admin > Database diagram (ERD) ---------- */
+.erd-wrap { overflow: auto; max-height: 78vh; background: #FAFBFC; border: 1px solid var(--line); border-radius: 14px; margin-top: 12px; }
+.erd-wrap svg { display: block; }
+.erd-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: .88rem; margin-top: 8px; }
+.erd-legend span { display: inline-flex; align-items: center; gap: 6px; }

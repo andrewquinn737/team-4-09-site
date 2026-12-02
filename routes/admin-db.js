@@ -17,6 +17,15 @@ router.get("/", page(async (req, res) => {
   res.render("admin/db-index", { title: "Database", tables: await db.listTables() });
 }));
 
+// ---- ERD: diagram of every table and relationship, built from the live catalog --------
+router.get("/erd", page(async (req, res) => {
+  const { svg, tables, relationships, schema } = await require("../lib/erd").buildSvg();
+  res.render("admin/db-erd", { title: "Database diagram (ERD)", svg, tables, relationships, schema });
+}));
+router.get("/erd.css", (req, res) => {
+  res.type("text/css").set("Cache-Control", "private, max-age=300").send(require("../lib/erd").ERD_CSS);
+});
+
 // ---- SQL box (admins only, read-only) -------------------------------------------------
 router.get("/sql", requireRole("admin"), (req, res) => {
   res.render("admin/db-sql", { title: "SQL query", sql: "select * from projects limit 20", result: null, error: null });

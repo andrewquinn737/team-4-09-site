@@ -6,6 +6,7 @@
   <p class="muted">Every table in the SRCA database. <%= user.role === "viewer" ? "You can browse and search." : user.role === "editor" ? "You can browse, add and edit rows." : "You can browse, add, edit and delete rows, and run read-only SQL." %> All changes are recorded in the audit log.</p>
   <div class="btn-row mt12">
     <% if (user.role === "admin") { %><a class="btn btn-small" href="/admin/db/sql"><%- icon("list", 18) %>SQL query (read-only)</a><% } %>
+    <a class="btn btn-small" href="/admin/db/erd"><%- icon("map", 18) %>Diagram (ERD)</a>
     <a class="btn btn-ghost btn-small" href="/admin/db/t/audit_log"><%- icon("shield", 18) %>Audit log</a>
   </div>
   <div class="table-wrap mt16">
