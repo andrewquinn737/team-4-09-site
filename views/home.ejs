@@ -109,32 +109,10 @@
   </div>
 </section>
 
-<% if (latestNews?.storyUrl) { %>
-  <section class="page-section home-updates" aria-labelledby="home-news-title">
-    <div class="wrap">
-      <a class="news-card home-update-card home-news<%= latestNews.pillar_slug ? " pillar-" + latestNews.pillar_slug : "" %>" href="<%= latestNews.storyUrl %>" aria-labelledby="home-news-title">
-        <div class="home-news-photo">
-          <img src="<%= latestNews.photo ? "/img/photos/" + latestNews.photo : "/img/art-" + latestNews.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
-        </div>
-        <div class="home-update-copy">
-          <header>
-            <span class="eyebrow">Latest News</span>
-            <h2 id="home-news-title"><%= latestNews.title %></h2>
-          </header>
-          <div class="home-update-details">
-            <p><%= latestNews.summary %></p>
-            <span class="news-card-label">Read story →</span>
-          </div>
-        </div>
-      </a>
-    </div>
-  </section>
-<% } %>
-
 <%# Success stories: one summary of the work (editable in Admin > Site content) and a
     collage of consent-checked project photos, then the team. Separate sections because
     they answer different questions: "what does the work look like?" and "who does it?" %>
-<section class="page-section home-updates home-stories" aria-labelledby="home-stories-heading">
+<section class="page-section home-stories" aria-labelledby="home-stories-heading">
   <div class="wrap home-stories-grid">
     <div class="home-stories-copy">
       <span class="eyebrow">Success stories</span>
