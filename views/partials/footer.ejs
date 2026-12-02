@@ -1,18 +1,18 @@
 <% var s = (typeof site !== "undefined" && site) || {}; %>
 </main>
-<svg class="footer-waves<%= typeof greenWaves !== "undefined" && greenWaves ? " footer-waves-green" : "" %>" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18c120-16 240-16 360 0s240 16 360 0 240-16 360 0 240 16 360 0v18H0z" fill="#2E9A93"/><path d="M0 26c120-12 240-12 360 0s240 12 360 0 240-12 360 0 240 12 360 0v10H0z" fill="#123B5C"/></svg>
+<svg class="footer-waves<%= typeof greenWaves !== "undefined" && greenWaves ? " footer-waves-green" : "" %>" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18c120-16 240-16 360 0s240 16 360 0 240-16 360 0 240 16 360 0v18H0z" fill="var(--wave)"/><path d="M0 26c120-12 240-12 360 0s240 12 360 0 240-12 360 0 240 12 360 0v10H0z" fill="#123B5C"/></svg>
 <footer class="site-footer">
   <div class="wrap">
     <div class="footer-columns">
       <div>
-        <h2 class="footer-heading">
+        <h2 class="footer-heading footer-brand-heading">
           <a class="footer-brand" href="/">
             <img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145">
             <span><strong>SR&amp;C</strong><%= s.org_name || "Solomon Rise & Care Association" %></span>
           </a>
         </h2>
         <p class="footer-tagline"><%= s.footer_tagline || "People. Opportunity. Stronger Solomon Islands." %></p>
-        <p><%= s.footer_blurb || "A community-focused nonprofit working with people across the Solomon Islands." %></p>
+        <p>Supporting stronger Solomon Islands communities through education, basic needs, and sustainable employment.</p>
       </div>
       <nav aria-labelledby="footer-explore">
         <h2 class="footer-heading" id="footer-explore">Explore</h2>
