@@ -68,7 +68,7 @@ router.get("/about", page(async (req, res) => {
     pool.query("select name, kind, website, since_year from partners order by name"),
     pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' order by sort_order"),
   ]);
-  res.render("about", { title: "About", ogImage: "/img/photos/about-office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
+  res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
 router.get("/our-work", page(async (req, res) => {
@@ -80,7 +80,7 @@ router.get("/our-work", page(async (req, res) => {
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
     pool.query("select title, summary, art, photo, published_on from updates order by published_on desc limit 3"),
   ]);
-  res.render("work", { title: "Our Work", ogImage: "/img/photos/banner-village.jpg", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
+  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates: updates.rows });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
@@ -98,7 +98,9 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
-const PILLAR_OG = { "basic-needs": "/img/photos/g-new-bathroom.jpg", "job-creation": "/img/photos/pillar-job-creation.jpg" };
+const PILLAR_OG = { "basic-needs": "/img/og/home-repair.jpg", "job-creation": "/img/og/business-class.jpg" };
+// 1200x630 link-preview crops (public/img/og) for the story photos, which are small.
+const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-home-repair.jpg": "/img/og/home-repair.jpg", "update-business-class.jpg": "/img/og/business-class.jpg" };
 
 // ---- Stories: one shareable page per news story (the "updates" table) ----------------------
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -109,7 +111,7 @@ router.get("/stories/:slug", page(async (req, res, next) => {
   if (!story) return next();
   res.render("story", {
     title: story.title, story, req_slug: req.params.slug, more: rows.filter((r) => r !== story).slice(0, 3).map((r) => ({ ...r, slug: slugify(r.title) })),
-    pageDescription: story.summary, ogImage: story.photo ? `/img/photos/${story.photo}` : null, ogType: "article",
+    pageDescription: story.summary, ogImage: STORY_OG[story.photo] || (story.photo ? `/img/photos/${story.photo}` : null), ogType: "article",
   });
 }));
 
@@ -214,7 +216,7 @@ router.get("/impact-map", (req, res) => res.redirect(301, "/impact#projects-map"
 
 router.get("/our-businesses", page(async (req, res) => {
   const { rows } = await pool.query("select * from businesses order by started_on");
-  res.render("businesses", { title: "Our Businesses", ogImage: "/img/photos/update-business-class.jpg", businesses: rows });
+  res.render("businesses", { title: "Our Businesses", ogImage: "/img/og/business-class.jpg", businesses: rows });
 }));
 
 router.get("/accountability", page(async (req, res) => {
@@ -222,11 +224,11 @@ router.get("/accountability", page(async (req, res) => {
     siteText(),
     pool.query("select title, category, year, url from documents order by sort_order"),
   ]);
-  res.render("accountability", { title: "Accountability", ogImage: "/img/photos/about-field-officers.jpg", text, documents: docs.rows });
+  res.render("accountability", { title: "Accountability", ogImage: "/img/og/field-officers.jpg", text, documents: docs.rows });
 }));
 
 router.get("/get-involved", (req, res) => {
-  res.render("get-involved", { title: "Get Involved", ogImage: "/img/photos/g-project-crew.jpg", paths: INQUIRY_PATHS });
+  res.render("get-involved", { title: "Get Involved", ogImage: "/img/og/work-in-progress.jpg", paths: INQUIRY_PATHS });
 });
 
 // ---- Give: what a gift does, the current goal, and how to give ----------------------------
@@ -250,7 +252,7 @@ router.get("/give", page(async (req, res) => {
     recentResults(3),
   ]);
   res.render("give", {
-    title: "Give", ogImage: "/img/photos/g-wash-station.jpg", levels: levels.rows, campaign, text, stats, latest,
+    title: "Give", ogImage: "/img/og/wash-station.jpg", levels: levels.rows, campaign, text, stats, latest,
     pageDescription: "Fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
