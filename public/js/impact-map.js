@@ -66,7 +66,6 @@
 
   var note = document.getElementById("map-note");
   var noteSuffix = note ? note.textContent.replace(/^Showing \d+ locations/, "") : "";
-  var current = "all";
 
   // Headline numbers: the server's totals for "All", otherwise added up from the pins shown.
   var statsGroup = document.querySelector(".impact-stats");
@@ -149,7 +148,6 @@
   });
 
   function applyFilter(cat) {
-    current = cat;
     var shown = 0;
     Object.keys(markers).forEach(function (id) {
       var m = markers[id];
