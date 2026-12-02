@@ -1639,3 +1639,11 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   .site-nav .nav-cta { margin: 16px 0 6px; }
   .site-nav .nav-cta a { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 28px; border-radius: 999px; font-size: 1rem; font-weight: 800; color: var(--navy); border: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
 }
+/* Phones: the hero photo gets a frame close to its own shape (4:3 photos were squeezed
+   into a thin strip), and the fade from the colored band only touches the top edge. */
+@media (max-width: 759.98px) {
+  .site-hero { --pillar-mobile-photo-height: clamp(220px, 68vw, 340px); }
+  .site-hero:has(.pillar-hero-photo.is-wide) { --pillar-mobile-photo-height: clamp(170px, 42vw, 260px); }
+  .site-hero .pillar-hero-photo::after { background: linear-gradient(to bottom, var(--pillar-hero-bg), transparent 22%); }
+  .site-hero .pillar-hero-photo img { object-position: center 40%; }
+}
