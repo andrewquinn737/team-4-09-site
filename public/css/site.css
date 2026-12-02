@@ -1632,3 +1632,10 @@ html.menu-open, html.menu-open body { overflow: hidden; }
 .pillar-select { -webkit-appearance: none; appearance: none; padding: 0 42px 0 16px; width: auto; }
 .pillar-select-wrap .icon { position: absolute; right: 14px; pointer-events: none; color: var(--navy); }
 @media (max-width: 560px) { .rtable tr.r-detail td { padding: 10px; } }
+/* Phone menu: sub-links line up with the main links, and Get Involved is a proper button. */
+@media (max-width: 899.98px) {
+  .site-nav .sub { padding: 0 0 6px 0; }
+  .site-nav .sub a { padding: 9px 4px; }
+  .site-nav .nav-cta { margin: 16px 0 6px; }
+  .site-nav .nav-cta a { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 28px; border-radius: 999px; font-size: 1rem; font-weight: 800; color: var(--navy); border: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
+}
