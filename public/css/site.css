@@ -1625,6 +1625,10 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 
+.site-section.business-profiles .section-heading { margin-bottom: 30px; }
+.business-profiles .section-heading .eyebrow { display: block; margin-bottom: 10px; }
+.business-profiles .section-heading h2 { margin-bottom: 14px; }
+
 .about-goals .section-heading { margin-bottom: 28px; }
 
 .about-goal {
@@ -2717,6 +2721,10 @@ html { scroll-behavior: smooth; }
 }
 
 .article-related-grid > li { display: grid; min-width: 0; }
+.article-related-grid .article-related-card .work-update-photo {
+  flex-shrink: 0;
+  aspect-ratio: 3 / 2;
+}
 .article-related-card .work-update-copy { flex: 1; }
 .article-related-card .work-update-link {
   margin-top: auto;
@@ -2729,6 +2737,7 @@ html { scroll-behavior: smooth; }
 
 @media (max-width: 419.98px) {
   body:has(.article-page) .site-header .lockup { min-width: 0; }
+  body:has(.article-page) .site-header .lockup-name { min-width: 0; overflow-wrap: anywhere; }
   body:has(.article-page) .site-header .lockup-name > span { white-space: normal; }
 }
 
