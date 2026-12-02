@@ -42,27 +42,17 @@
     return out.join(" · ") || "—";
   }
 %>
-<%
-  // One filter for the whole middle of the page: stats, map, location list and results table.
-  function filterBar(id) { %>
-        <span class="pillar-select-wrap">
-        <select class="pillar-select" id="<%= id %>" data-filter>
-          <option value="all">All pillars (<%= points.length %>)</option>
-          <% filters.forEach(function (f) { %><option value="<%= f.cat %>"><%= f.name %> (<%= catCount(f.cat) %>)</option><% }) %>
-        </select><%- icon("chevron", 18) %>
-        </span>
-<% } %>
 <section class="site-section site-section-sand" id="projects-map">
   <div class="wrap">
     <div class="section-heading">
       <span class="eyebrow">Where we work</span>
       <h2>Projects across the Solomon Islands.</h2>
-      <p class="muted">Choose a pillar to filter the numbers, the map and the results table together. Tap a marker to jump to its latest results in the table below the map.</p>
+      <p class="muted">Choose a pillar to filter the numbers, the map and the results together. Tap a marker to jump to its latest result.</p>
     </div>
 
-    <div class="impact-filterbar">
-      <label class="impact-filter-label" for="filter-top">Show</label>
-      <% filterBar("filter-top") %>
+    <div class="pillar-tabs" role="group" aria-label="Filter the numbers, map and results by pillar">
+      <button type="button" class="pillar-tab is-active" data-filter-btn="all" aria-pressed="true"><span class="pillar-tab-name">All pillars</span><span class="pillar-tab-n"><%= points.length %></span></button>
+      <% filters.forEach(function (f) { %><button type="button" class="pillar-tab" data-filter-btn="<%= f.cat %>" aria-pressed="false"><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><span class="pillar-tab-name"><%= f.name %></span><span class="pillar-tab-n"><%= catCount(f.cat) %></span></button><% }) %>
     </div>
 
     <div class="impact-stats" role="group" aria-label="Headline results" aria-live="polite">
@@ -83,13 +73,26 @@
           <% filters.forEach(function (f) { %><li><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><%= f.name %></li><% }) %>
         </ul>
       </div>
-      <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
-      <p class="map-credit">Satellite imagery &copy; Esri, Maxar, Earthstar Geographics · Map: Leaflet</p>
-      <div class="results-wrap" id="results">
+      <div class="impact-map-foot">
+        <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
+        <p class="map-credit">Satellite imagery &copy; Esri, Maxar, Earthstar Geographics · Map: Leaflet</p>
+      </div>
+    </div>
+
+    <div class="impact-card results-card" id="results">
+      <div class="results-card-head">
+        <div>
+          <span class="eyebrow">From the field</span>
+          <h3>Latest results</h3>
+          <p class="muted m0">Approved field entries, newest first. Select one to read the full update.</p>
+        </div>
+        <span class="results-total" id="results-total"><strong><%= results.length %></strong> entries</span>
+      </div>
+      <div class="results-wrap">
       <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">
-        <caption class="sr-only">Recent approved field results. Select an entry to show its details.</caption>
+        <caption class="sr-only">Recent approved field results. Each one links to its full update.</caption>
         <thead>
-          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col"><span class="sr-only">Details</span></th></tr>
+          <tr><th scope="col">Photo</th><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col"><span class="sr-only">Open</span></th></tr>
         </thead>
         <tbody>
           <% results.forEach(function (r, i) {
@@ -105,26 +108,13 @@
                 <% } %>
               </td>
               <td class="r-project">
-                <button type="button" class="r-toggle" aria-expanded="false" aria-controls="detail-<%= r.id %>">
+                <a class="r-link" href="/impact/updates/<%= r.id %>">
                   <strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %> · <%= day(r.entry_date) %></span>
                   <span class="pill r-pill-inline theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span>
-                </button>
+                </a>
               </td>
               <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
-              <td class="r-chev" aria-hidden="true"><%- icon("chevron", 20) %></td>
-            </tr>
-            <tr class="r-detail" id="detail-<%= r.id %>" data-for="result-<%= r.id %>" hidden>
-              <td colspan="4">
-                <dl class="r-facts">
-                  <div class="r-fact-wide"><dt>Result</dt><dd><%= r.note || "—" %></dd></div>
-                  <div><dt>Location</dt><dd><%= r.province %></dd></div>
-                  <div><dt>Numbers</dt><dd><%= numbers(r) %></dd></div>
-                  <div><dt>Type</dt><dd><%= TYPE_LABEL[r.entry_type] || "—" %></dd></div>
-                  <div><dt>Updated</dt><dd><%= day(r.entry_date) %></dd></div>
-                  <% if (r.photo_count) { %><div><dt>Photos</dt><dd><%= r.photo_count %> with recorded consent</dd></div><% } %>
-                </dl>
-                <p class="r-share"><a href="/impact/updates/<%= r.id %>">Open and share this result <%- icon("arrow", 16) %></a></p>
-              </td>
+              <td class="r-chev" aria-hidden="true"><%- icon("arrow", 18) %></td>
             </tr>
           <% }) %>
           <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted">No approved results for this pillar yet.</td></tr>
