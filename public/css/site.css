@@ -238,7 +238,7 @@ body { background: var(--paper); }
   .site-nav > ul > li { position: relative; }
   .site-nav > ul > li > a { font-weight: 700; padding: 22px 12px; border-radius: 0; border-bottom: 3px solid transparent; }
   .site-nav > ul > li > a:hover { background: none; color: var(--lagoon); }
-  .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--coral); }
+  .site-nav > ul > li > a[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
   .site-nav .sub { display: none; position: absolute; top: 100%; left: 0; min-width: 220px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; z-index: 30; }
   .site-nav .has-sub:hover .sub, .site-nav .has-sub:focus-within .sub { display: block; }
   .site-nav .sub a { padding: 9px 12px; border-radius: 8px; color: var(--ink); }
@@ -265,7 +265,7 @@ body { background: var(--paper); }
   height: clamp(220px, 58vw, 380px);
   object-fit: cover;
   object-position: center 56%;
-  mask-image: linear-gradient(#000 84%, transparent);
+  mask-image: linear-gradient(#000 82%, rgba(0, 0, 0, .92) 87%, rgba(0, 0, 0, .48) 94%, transparent);
 }
 
 .home-hero .wrap {
@@ -332,7 +332,7 @@ body { background: var(--paper); }
     display: grid;
     align-items: center;
     min-height: 448px;
-    background: linear-gradient(90deg, rgba(10, 32, 54, .93), #0a2036 48%),
+    background: linear-gradient(90deg, rgba(10, 32, 54, .96), #0a2036 52%),
       url("/img/hero-community.png") center 54% / cover no-repeat var(--navy);
   }
 
@@ -344,7 +344,7 @@ body { background: var(--paper); }
     width: clamp(490px, 61%, 740px);
     height: 100%;
     object-position: center 54%;
-    mask-image: linear-gradient(90deg, transparent, #000 28%);
+    mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, .12) 10%, rgba(0, 0, 0, .52) 21%, rgba(0, 0, 0, .88) 33%, #000 44%);
   }
 
   .home-hero .wrap {
@@ -354,6 +354,7 @@ body { background: var(--paper); }
 
   .home-hero-copy {
     max-width: min(48%, 32rem);
+    transform: translateX(-8px);
   }
 
   .home-hero-wave {
@@ -368,12 +369,17 @@ body { background: var(--paper); }
     inset: 0 auto 0 0;
     width: 115px;
     background: url("/img/home-hero-diamonds.svg") left center / 115px auto repeat-y;
-    opacity: .26;
+    mask-image: linear-gradient(90deg, #000 76%, transparent);
+    opacity: .48;
     pointer-events: none;
   }
 
   .home-hero .wrap {
     padding-left: max(132px, 9vw - (100vw - 1120px) / 2);
+  }
+
+  .home-hero-copy {
+    transform: translateX(-40px);
   }
 }
 
