@@ -52,41 +52,50 @@
       <h2 id="work-activity-title">Change in action.</h2>
       <p class="muted">See what our teams are accomplishing across the Solomon Islands.</p>
     </div>
-    <div class="work-activity-grid">
-      <div>
-        <h3>Latest Updates</h3>
-        <ul class="work-updates">
-          <% updates.forEach(function (u, index) { %>
-            <li class="card work-update<%= index === 0 ? " work-update-featured" : "" %>">
-              <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
-              <div class="work-update-copy">
-                <h4><%= u.title %></h4>
-                <p class="muted"><%= u.summary %></p>
-              </div>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-      <div>
-        <h3>Our Projects</h3>
-        <% if (projects.length) { %>
-          <ul class="card work-projects">
-            <% projects.forEach(function (pr) { %>
-              <li>
-                <a class="work-project-link" href="/our-work/<%= pr.pillar_slug %>">
-                  <span class="card-icon"><%- icon("pin", 18) %></span>
-                  <span>
-                    <strong><%= pr.name %></strong>
-                    <span class="muted"><%= pr.province %></span>
-                  </span>
-                  <%- icon("arrow", 18) %>
-                </a>
-              </li>
-            <% }) %>
-          </ul>
-        <% } %>
-        <a class="card-link work-impact-link" href="/impact">Explore our impact <%- icon("arrow", 18) %></a>
-      </div>
+    <ul class="work-updates" aria-label="Latest Updates">
+      <% updates.forEach(function (u) { %>
+        <li class="card work-update">
+          <div class="work-update-photo">
+            <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
+          </div>
+          <div class="work-update-copy">
+            <h3><%= u.title %></h3>
+            <p class="muted"><%= u.summary %></p>
+            <% if (u.pillar_name) { %>
+              <span class="tag work-update-category pillar-<%= u.pillar_slug %>"><%= u.pillar_name %></span>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="site-section work-project-section" aria-labelledby="work-project-title">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">OUR PROJECTS</span>
+      <h2 id="work-project-title">Working across the islands.</h2>
+      <p class="muted">Explore our community initiatives.</p>
+    </div>
+    <% if (projects.length) { %>
+      <ul class="work-projects">
+        <% projects.forEach(function (pr) { %>
+          <li>
+            <a class="card work-project-link" href="/our-work/<%= pr.pillar_slug %>">
+              <span class="card-icon"><%- icon("pin", 18) %></span>
+              <span>
+                <strong><%= pr.name %></strong>
+                <span class="muted"><%= pr.province %></span>
+              </span>
+              <%- icon("arrow", 18) %>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <div class="work-impact-action">
+      <a class="btn" href="/impact">Explore our impact</a>
     </div>
   </div>
 </section>
