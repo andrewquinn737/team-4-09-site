@@ -1,13 +1,12 @@
 <%
   var isAdmin = user.role === "admin";
   var canSend = user.role === "admin" || user.role === "editor";
-  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test" };
+  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test", donation_receipt: "Gift thank-you" };
   var when = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"; };
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <p class="mb6"><a href="/admin">← Dashboard</a></p>
   <h1 class="admin-title m0">Email</h1>
   <p class="muted mt8">The website emails every person who sends an inquiry (an instant thank-you), tells staff about new inquiries, and sends update emails to people who asked for them.</p>
   <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>

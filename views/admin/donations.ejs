@@ -1,0 +1,63 @@
+<%
+  var when = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—"; };
+  var money = function (c) { return dollars(Number(c || 0)); };
+  var LABEL = { paid: "Paid", pending: "Not finished", failed: "Failed", refunded: "Refunded", canceled: "Abandoned" };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <h1 class="admin-title m0">Donations</h1>
+  <p class="muted mt8">Gifts made on the website's <a href="/give/donate">Give online</a> page. Donors pay on Stripe's secure page; the website records each gift, adds the donor to Inquiries as a donor, counts it toward a goal, and emails a thank-you.</p>
+
+  <section class="panel-card mt16">
+    <p class="mail-status m0"><span class="mail-dot <%= online ? "on" : "" %>" aria-hidden="true"></span>
+      <strong><%= !online ? "Online giving is not switched on yet" : testMode ? "Test mode: no real money moves" : "Online giving is on" %></strong>
+      <% if (online && !webhook) { %><span class="muted"> · webhook secret missing, so monthly renewals and refunds aren't recorded yet</span><% } %></p>
+    <div class="mail-kpis mt12">
+      <div class="stat"><strong><%= money(totals.month_cents) %></strong><span>this month</span></div>
+      <div class="stat"><strong><%= money(totals.year_cents) %></strong><span>this year</span></div>
+      <div class="stat"><strong><%= totals.donors %></strong><span>donor<%= totals.donors === 1 ? "" : "s" %> · <%= totals.gifts %> gift<%= totals.gifts === 1 ? "" : "s" %></span></div>
+      <div class="stat"><strong><%= totals.monthly_donors %></strong><span>monthly donor<%= totals.monthly_donors === 1 ? "" : "s" %></span></div>
+    </div>
+    <p class="muted mt8"><%= testMode ? "Totals show test gifts only." : "Totals show real gifts only (test gifts are left out)." %> Amounts are the gifts themselves; extra added for card fees isn't counted.</p>
+    <% if (!online || testMode) { %>
+      <details class="mt12" <%= online ? "" : "open" %>>
+        <summary><strong>How to switch on online giving (Stripe)</strong></summary>
+        <ol class="mail-steps">
+          <li>Create a Stripe account for SRCA at <strong>dashboard.stripe.com/register</strong>. It starts in <em>test mode</em>, which needs no bank account.</li>
+          <li><strong>Developers → API keys</strong>: copy the <em>Secret key</em> (<code>sk_test_…</code>).</li>
+          <li><strong>Developers → Webhooks → Add endpoint</strong>: URL <code><%= siteUrl %>/give/stripe-webhook</code>, events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>invoice.paid</code>, <code>customer.subscription.deleted</code>, <code>charge.refunded</code>. Copy its <em>Signing secret</em> (<code>whsec_…</code>).</li>
+          <li>Elastic Beanstalk → Configuration → Environment properties: add <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code>.</li>
+          <li>Later, to take real gifts: activate the account in Stripe (organization details and the bank account), then swap in the <em>live</em> keys and add the same webhook in live mode.</li>
+        </ol>
+        <p class="muted">Full steps: <code>docs/payments-setup.md</code>.</p>
+      </details>
+    <% } %>
+  </section>
+
+  <div class="db-head mt28">
+    <h2 class="admin-subtitle m0">Gifts</h2>
+    <div class="btn-row">
+      <a class="chip-link<%= !status ? " is-active" : "" %>" href="/admin/donations">All</a>
+      <% statuses.forEach(function (s) { %><a class="chip-link<%= status === s ? " is-active" : "" %>" href="/admin/donations?status=<%= s %>"><%= LABEL[s] %></a><% }) %>
+      <% if (user.role === "admin") { %><a class="btn btn-small btn-ghost" href="/admin/donations/export.csv">Download CSV</a><% } %>
+    </div>
+  </div>
+  <div class="table-wrap mt12"><table>
+    <thead><tr><th>Date</th><th>Donor</th><th>Gift</th><th>For</th><th>Status</th></tr></thead>
+    <tbody>
+      <% if (!list.length) { %><tr><td colspan="5" class="muted">No gifts yet.</td></tr><% } %>
+      <% list.forEach(function (d) { %>
+        <tr>
+          <td class="nowrap"><%= when(d.paid_at || d.created_at) %></td>
+          <td><% if (d.contact_id) { %><a href="/admin/inquiries/<%= d.contact_id %>"><%= d.donor_name %></a><% } else { %><%= d.donor_name %><% } %><br><span class="muted"><%= d.donor_email %><%= d.donor_country ? " · " + d.donor_country : "" %></span></td>
+          <td class="nowrap"><strong><%= money(d.amount_cents) %></strong><%= d.frequency === "monthly" ? (d.parent_id ? " monthly (renewal)" : " monthly") : "" %><% if (d.fee_cover_cents) { %><br><span class="muted">+ <%= money(d.fee_cover_cents) %> for fees</span><% } %><% if (d.livemode === false) { %><br><span class="pill">test</span><% } %></td>
+          <td><%= d.level || d.campaign || "Where it's needed most" %><% if (d.subscription_ended_at) { %><br><span class="muted">monthly gift ended</span><% } %></td>
+          <td><%= LABEL[d.status] || d.status %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <p class="muted mt8">To refund a gift or stop a monthly gift, do it in the Stripe dashboard; this page updates automatically.</p>
+</div>
+<%- include("../partials/admin-footer") %>

@@ -6,6 +6,7 @@ const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
+const payments = require("../lib/payments");
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
     const [pillars, text] = await Promise.all([
-      pool.query("select slug, name, icon from pillars order by sort_order"),
+      pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
     ]);
     chrome = { at: Date.now(), pillars: pillars.rows, text };
@@ -51,14 +52,34 @@ async function headline() {
   return rows[0];
 }
 
+// Photos for Home's "Success stories" collage and "Our team" section. Only photos whose
+// consent is recorded and still published are used, so a withdrawn photo disappears from
+// Home too. The preferred photos come first; if one is withdrawn, another takes its place.
+const STORY_PHOTOS = ["g-water-tank-team.jpg", "g-home-after.jpg", "g-business-class.jpg"];
+const TEAM_PHOTOS = ["about-office-team.jpg", "about-field-officers.jpg"];
+const publishedPhotos = (preferred, placement, count) => pool.query(
+  `select file, alt_text from photos
+   where status = 'published' and placement = $2
+   order by array_position($1::text[], file) nulls last, sort_order
+   limit $3`, [preferred, placement, count]);
+
+async function newsUpdates(limit) {
+  const { rows } = await pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
+    from updates u left join pillars p on p.id = u.pillar_id
+    order by u.published_on desc, u.id desc limit $1`, [limit]);
+  return withStoryUrls(rows);
+}
+
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, update] = await Promise.all([
+  const [text, pillars, stats, storyPhotos, teamPhotos, updates] = await Promise.all([
     siteText(),
     pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
     headline(),
-    pool.query("select title, summary, art, published_on from updates order by published_on desc limit 1"),
+    publishedPhotos(STORY_PHOTOS, "gallery", 3),
+    publishedPhotos(TEAM_PHOTOS, "about", 2),
+    newsUpdates(1),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, update: update.rows[0] });
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestNews: updates[0] });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -78,33 +99,32 @@ router.get("/our-work", page(async (req, res) => {
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
-    pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
-                from updates u left join pillars p on p.id = u.pillar_id
-                order by u.published_on desc, u.id desc limit 3`),
+    newsUpdates(3),
   ]);
-  const storySlugs = new Set();
-  const stories = updates.rows.map((update) => {
-    const slug = slugify(update.title);
-    // The story route resolves a shared slug to the newest matching update.
-    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
-    storySlugs.add(slug);
-    return { ...update, storyUrl };
-  });
-  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates: stories });
+  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, updates, photos] = await Promise.all([
-    pool.query("select id, name, province, summary, status, started_on from projects where pillar_id = $1 order by status, name", [pillar.id]),
+  const [projects, results, photos] = await Promise.all([
+    pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
+                from projects pr
+                left join lateral (
+                  select ph.client_uuid
+                  from field_entries fe join field_photos ph on ph.entry_uuid = fe.client_uuid
+                  where fe.project_id = pr.id and fe.review_status = 'approved'
+                    and ph.complete and nullif(btrim(ph.storage_key), '') is not null
+                  order by fe.entry_date desc, fe.id desc, ph.id
+                  limit 1
+                ) photo on true
+                where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
-    pool.query("select title, summary, art, photo, published_on from updates where pillar_id = $1 order by published_on desc limit 3", [pillar.id]),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, updates: updates.rows, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -114,13 +134,45 @@ const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-h
 
 // ---- Stories: one shareable page per news story (the "updates" table) ----------------------
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function withStoryUrls(updates) {
+  const storySlugs = new Set();
+  return updates.map((update) => {
+    const slug = slugify(update.title);
+    // The story route resolves a shared slug to the newest matching update.
+    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
+    storySlugs.add(slug);
+    return { ...update, storyUrl };
+  });
+}
+async function publishedStories() {
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.published_on,
+      p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
+    from updates u left join pillars p on p.id = u.pillar_id
+    where u.published_on <= current_date
+    order by u.published_on desc, u.id desc`);
+
+  // Each slug belongs to the newest published article with that title.
+  const seen = new Set();
+  return rows.flatMap((row) => {
+    const slug = slugify(row.title);
+    if (!slug || seen.has(slug)) return [];
+    seen.add(slug);
+    return [{ ...row, slug }];
+  });
+}
+
+function relatedStories(stories, article) {
+  const others = stories.filter((story) => story !== article);
+  const samePillar = (story) => article.pillar_slug && story.pillar_slug === article.pillar_slug;
+  return [...others.filter(samePillar), ...others.filter((story) => !samePillar(story))].slice(0, 3);
+}
+
 router.get("/stories/:slug", page(async (req, res, next) => {
-  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.art, u.published_on, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
-    from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`);
-  const story = rows.find((r) => slugify(r.title) === req.params.slug);
+  const stories = await publishedStories();
+  const story = stories.find((r) => r.slug === req.params.slug);
   if (!story) return next();
   res.render("story", {
-    title: story.title, story, req_slug: req.params.slug, more: rows.filter((r) => r !== story).slice(0, 3).map((r) => ({ ...r, slug: slugify(r.title) })),
+    title: story.title, story, more: relatedStories(stories, story),
     pageDescription: story.summary, ogImage: STORY_OG[story.photo] || (story.photo ? `/img/photos/${story.photo}` : null), ogType: "article",
   });
 }));
@@ -180,12 +232,21 @@ async function mapData() {
 // the first finished photo (if any), served by /impact/photo/:uuid.
 async function recentResults(limit = 6, pillarId = null) {
   const { rows } = await pool.query(`
+    with ranked_entries as (
+      select fe.*, row_number() over (
+        partition by case when $2::int is not null then fe.project_id end
+        order by fe.entry_date desc, fe.id desc
+      ) as result_rank
+      from field_entries fe
+      left join projects pr on pr.id = fe.project_id
+      where fe.review_status = 'approved' and ($2::int is null or pr.pillar_id = $2)
+    )
     select fe.id, fe.project_id, fe.business_id,
            coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
            fe.note, fe.entry_type, fe.people_served, fe.employees, fe.monthly_revenue::float8 as monthly_revenue,
            fe.entry_date, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme,
            ph.client_uuid as photo, ph.n as photo_count
-    from field_entries fe
+    from ranked_entries fe
     left join projects pr on pr.id = fe.project_id
     left join pillars p on p.id = pr.pillar_id
     left join businesses b on b.id = fe.business_id
@@ -193,9 +254,8 @@ async function recentResults(limit = 6, pillarId = null) {
       select (array_agg(x.client_uuid order by x.id))[1] as client_uuid, count(*)::int as n
       from field_photos x where x.entry_uuid = fe.client_uuid and x.complete
     ) ph on true
-    where fe.review_status = 'approved' and ($2::int is null or p.id = $2)
-    order by fe.entry_date desc, fe.id desc
-    limit $1`, [limit, pillarId]);
+    where ($1::int is null or fe.result_rank <= $1) -- null = no limit: the Impact page shows them all
+    order by fe.entry_date desc, fe.id desc`, [limit, pillarId]);
   return rows;
 }
 
@@ -267,13 +327,118 @@ router.get("/give", page(async (req, res) => {
   });
 }));
 
+// ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
+async function donateOptions() {
+  const [levels, campaign] = await Promise.all([
+    pool.query("select id, amount, title from giving_levels where active order by sort_order, amount"),
+    activeCampaign(),
+  ]);
+  return { levels: levels.rows, campaign };
+}
+
+function renderDonate(res, opts, values, errors, status = 200) {
+  res.status(status).render("donate", {
+    title: "Give online", ...opts, values, errors,
+    online: payments.configured(), testMode: payments.testMode(),
+    min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
+    pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
+    ogImage: "/img/og/wash-station.jpg",
+  });
+}
+
+router.get("/give/donate", page(async (req, res) => {
+  const opts = await donateOptions();
+  const level = opts.levels.find((l) => String(l.id) === String(req.query.level));
+  const toGoal = opts.campaign && String(req.query.campaign) === String(opts.campaign.id);
+  renderDonate(res, { ...opts, canceled: req.query.canceled === "1" }, {
+    amount: level ? String(level.amount) : req.query.amount === "other" ? "other"
+      : (toGoal || !opts.levels.length ? "" : String(opts.levels[Math.min(1, opts.levels.length - 1)].amount)),
+    custom: "", campaign: toGoal ? String(opts.campaign.id) : "",
+    frequency: req.query.frequency === "monthly" ? "monthly" : "one_time", cover: "yes",
+  }, {});
+}));
+
+// At most 8 payment pages per visitor per 10 minutes (slows down stolen-card testing).
+const checkoutTries = new Map();
+function checkoutLimit(req) {
+  const now = Date.now();
+  const recent = (checkoutTries.get(req.ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (recent.length >= 8) return false;
+  recent.push(now);
+  checkoutTries.set(req.ip, recent);
+  return true;
+}
+
+router.post("/give/donate", csrf, page(async (req, res) => {
+  const opts = await donateOptions();
+  const b = req.body;
+  const values = {
+    amount: String(b.amount || ""), custom: String(b.custom || "").trim(), campaign: String(b.campaign || ""),
+    frequency: b.frequency === "monthly" ? "monthly" : "one_time", cover: b.cover === "yes" ? "yes" : "",
+    name: String(b.name || "").trim(), email: String(b.email || "").trim(), newsletter: b.newsletter === "yes" ? "yes" : "",
+  };
+  const errors = {};
+  const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
+  const dollarsIn = Number(raw);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollarsIn < payments.MIN_DOLLARS || dollarsIn > payments.MAX_DOLLARS) {
+    errors.amount = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
+  }
+  if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) errors.email = "Enter a valid email so we can send your receipt.";
+  if (!payments.configured()) errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
+  if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
+  if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
+
+  // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
+  const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
+  const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
+  const amountCents = Math.round(dollarsIn * 100);
+  try {
+    const url = await payments.startCheckout({
+      amountCents, feeCoverCents: values.cover ? payments.feeCover(amountCents) : 0, frequency: values.frequency,
+      name: values.name, email: values.email, newsletter: !!values.newsletter,
+      levelId: level ? level.id : null, campaignId: campaign ? campaign.id : null,
+      purpose: level ? level.title : campaign ? campaign.title : "where it's needed most",
+      referral: ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null,
+    }, { siteUrl: res.locals.siteUrl });
+    res.redirect(303, url);
+  } catch (err) {
+    console.error("Stripe checkout failed:", err.message);
+    renderDonate(res, opts, values, { form: "We couldn't open the payment page just now. Nothing was charged. Please try again in a minute." }, 502);
+  }
+}));
+
+router.get("/give/thanks", page(async (req, res) => {
+  const text = await siteText();
+  const id = String(req.query.session_id || "");
+  const d = /^cs_[A-Za-z0-9_]+$/.test(id) ? await payments.confirmSession(id, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl }) : null;
+  res.render("donate-thanks", { title: "Thank you", d, dollars: payments.dollars });
+}));
+
+// Stripe's report of each payment. Signed with STRIPE_WEBHOOK_SECRET; needs the raw body.
+router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), async (req, res) => {
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+  if (!payments.verifySignature(raw, req.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) {
+    return res.status(400).send("Bad signature");
+  }
+  try {
+    const event = JSON.parse(raw);
+    const text = await siteText();
+    const result = await payments.handleEvent(event, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl });
+    res.json({ received: true, result });
+  } catch (err) {
+    console.error("Stripe webhook failed:", err.message);
+    res.status(500).send("Error"); // Stripe retries for up to 3 days
+  }
+});
+
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {
   const e = await share.approvedEntry(req.params.id);
   if (!e) return next();
-  const [more, campaign] = await Promise.all([share.moreResults(e), activeCampaign()]);
+  const stories = await publishedStories();
   res.render("update", {
-    title: share.title(e), e, more, campaign, headlineText: share.headline(e),
+    title: share.title(e), e, more: relatedStories(stories, e), headlineText: share.headline(e),
     pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
     ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
     ogType: "article",

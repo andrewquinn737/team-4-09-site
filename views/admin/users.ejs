@@ -1,18 +1,25 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin" class="muted">← Dashboard</a>
   <h1 class="admin-title mt8">Staff users</h1>
+  <% if (typeof query !== "undefined" && query.reset) { %><p class="notice" role="status">Two-step sign-in reset. They'll set it up again next time they sign in.</p><% } %>
   <p class="muted">Admins manage everything. Editors edit and publish content. Viewers can only look. <strong>Field</strong> accounts can only sign in to the field app (<code>/field</code>) to record entries.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Last login</th><th>Role and access</th><th><span class="sr-only">Delete</span></th></tr></thead>
+      <thead><tr><th>Name</th><th>Email</th><th>Last login</th><th>Two-step sign-in</th><th>Role and access</th><th><span class="sr-only">Delete</span></th></tr></thead>
       <tbody>
         <% users.forEach(function (u) { var me = user.id === u.id; %>
           <tr>
             <td><strong><%= u.name %></strong><%= me ? " (you)" : "" %></td>
             <td><%= u.email %></td>
             <td class="muted"><%= u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "Never" %></td>
+            <td>
+              <% var ways = []; if (u.passkeys) ways.push(u.passkeys === 1 ? "passkey" : u.passkeys + " passkeys"); if (u.has_totp) ways.push("app"); %>
+              <% if (u.role === "field") { %><span class="muted">n/a (field app)</span>
+              <% } else if (ways.length) { %><span class="pill pill-green">On</span> <span class="muted"><%= ways.join(" + ") %></span>
+                <% if (!me) { %><form method="post" action="/admin/users/<%= u.id %>/reset-2fa" class="mt8" data-confirm="Reset <%= u.name %>'s two-step sign-in? They'll set it up again next time they sign in."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Reset<span class="sr-only"> for <%= u.name %></span></button></form><% } %>
+              <% } else { %><span class="muted">Not set up yet</span><% } %>
+            </td>
             <td>
               <% if (me) { %><%= u.role %><% } else { %>
               <form method="post" action="/admin/users/<%= u.id %>/update">
@@ -46,4 +53,5 @@
     </form>
   </div>
 </div>
+<script src="/js/mfa.js?v=<%= v %>"></script>
 <%- include("../partials/admin-footer") %>

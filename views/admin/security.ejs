@@ -1,0 +1,95 @@
+<%
+  var MSG = {
+    "passkey-added": "Passkey added. Next time you sign in, just use your fingerprint, face or device PIN.",
+    "passkey-removed": "Passkey removed.",
+    "totp-added": "Authenticator app connected.",
+    "totp-removed": "Authenticator app removed.",
+    "recovery-used": "You signed in with a recovery code, and that code no longer works. If you lost your phone or key, remove it below and add a new one."
+  };
+  var ERR = { "totp-code": "That code didn't match. Make sure your phone's clock is set automatically and type the newest code." };
+  var when = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "never"; };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap narrow-wide">
+  <h1 class="admin-title m0">Sign-in security</h1>
+  <p class="muted mt8">After your password, the admin site asks for a second step, so a stolen password alone can't get in. Set up at least one way below. Setting up two (for example a passkey on your laptop <em>and</em> an authenticator app on your phone) means you're never locked out.</p>
+
+  <% if (setup) { %><p class="alert mt16" role="alert">Before you can use the admin site, add a second step: a passkey or an authenticator app.</p><% } %>
+  <% if (msg && MSG[msg]) { %><p class="notice mt16" role="status"><%= MSG[msg] %></p><% } %>
+  <% if (error && ERR[error]) { %><p class="alert mt16" role="alert"><%= ERR[error] %></p><% } %>
+
+  <% if (newCodes) { %>
+  <section class="panel-card mt16 codes-card" id="codes">
+    <h2 class="admin-subtitle m0">Your recovery codes</h2>
+    <p class="mt8">If you lose your phone or passkey, each of these codes signs you in <strong>once</strong>. Save them somewhere safe now (a password manager, or printed and kept at home). <strong>They won't be shown again.</strong></p>
+    <ol class="recovery-codes"><% newCodes.forEach(function (c) { %><li><code><%= c %></code></li><% }) %></ol>
+    <p class="mt8"><button class="btn btn-ghost btn-small" type="button" data-copy-codes="<%= newCodes.join("\n") %>">Copy all</button> <button class="btn btn-ghost btn-small" type="button" data-print>Print</button></p>
+  </section>
+  <% } %>
+
+  <section class="panel-card mt16" id="passkey">
+    <div class="db-head">
+      <h2 class="admin-subtitle m0"><%- icon("shield", 20) %> Fingerprint, face or passkey</h2>
+      <% if (passkeys.length) { %><span class="pill pill-green">On</span><% } %>
+    </div>
+    <p class="muted mt8">The fastest way: your laptop or phone checks your fingerprint, face or screen-lock PIN (Touch ID, Face ID, Windows Hello, Android), or you tap a security key. Nothing to type. Add one for each device you use.</p>
+    <% if (passkeys.length) { %>
+      <div class="table-wrap mt12"><table>
+        <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody><% passkeys.forEach(function (p) { %>
+          <tr>
+            <td><strong><%= p.name %></strong><%= p.backed_up ? " · synced" : "" %></td>
+            <td class="nowrap"><%= when(p.created_at) %></td>
+            <td class="nowrap"><%= when(p.last_used_at) %></td>
+            <td><form method="post" action="/admin/security/passkey/<%= p.id %>/delete" data-confirm="Remove the passkey “<%= p.name %>”?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Remove<span class="sr-only"> <%= p.name %></span></button></form></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+    <% } %>
+    <form class="form passkey-add mt12" id="passkey-add" data-csrf="<%= csrf %>">
+      <div class="field"><label for="pk-name">Name this device</label><input id="pk-name" name="name" maxlength="60" placeholder="e.g. My MacBook, Work phone" required></div>
+      <button class="btn" type="submit"><%- icon("shield", 16) %>Add a passkey</button>
+      <p class="alert mt8" id="passkey-error" role="alert" hidden></p>
+      <p class="muted mt8" id="passkey-unsupported" hidden>This browser can't use passkeys. Use the authenticator app option instead, or try Chrome, Safari or Edge.</p>
+    </form>
+  </section>
+
+  <section class="panel-card mt16" id="app">
+    <div class="db-head">
+      <h2 class="admin-subtitle m0"><%- icon("phone", 20) %> Authenticator app</h2>
+      <% if (methods.totp) { %><span class="pill pill-green">On</span><% } %>
+    </div>
+    <p class="muted mt8">A free app on your phone (Google Authenticator, Microsoft Authenticator, Authy, 1Password and others) shows a new 6-digit code every 30 seconds. Works without signal.</p>
+    <% if (methods.totp) { %>
+      <form method="post" action="/admin/security/totp/delete" class="mt12" data-confirm="Remove the authenticator app? Codes from it will stop working."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Remove authenticator app</button></form>
+    <% } else if (totpSetup) { %>
+      <ol class="setup-steps mt12">
+        <li>Open your authenticator app and choose <strong>Add</strong> or <strong>+</strong>, then <strong>Scan a QR code</strong>.</li>
+        <li>Scan this code:<br><img class="totp-qr" src="<%= totpSetup.qr %>" width="200" height="200" alt="QR code for your authenticator app">
+          <br><span class="muted">Can't scan? Choose “Enter a setup key” and type:</span> <code class="totp-key"><%= totpSetup.grouped %></code></li>
+        <li>Type the 6-digit code the app now shows:</li>
+      </ol>
+      <form method="post" action="/admin/security/totp/confirm" class="form totp-confirm">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="totp-code" class="sr-only">6-digit code</label><input id="totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456" required autofocus></div>
+        <button class="btn" type="submit">Turn on</button>
+      </form>
+      <form method="post" action="/admin/security/totp/cancel" class="mt8"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Cancel</button></form>
+    <% } else { %>
+      <form method="post" action="/admin/security/totp/start" class="mt12"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn" type="submit"><%- icon("phone", 16) %>Set up an authenticator app</button></form>
+    <% } %>
+  </section>
+
+  <% if (methods.any) { %>
+  <section class="panel-card mt16">
+    <h2 class="admin-subtitle m0"><%- icon("list", 20) %> Recovery codes</h2>
+    <p class="muted mt8"><%= methods.recovery_left %> of <%= methods.recovery_total %> unused. Each signs you in once if you lose your phone or passkey. Making new ones cancels the old ones.</p>
+    <form method="post" action="/admin/security/recovery" class="mt12" data-confirm="Make new recovery codes? Your old ones will stop working."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Make new recovery codes</button></form>
+  </section>
+  <% } %>
+  <p class="muted mt16">Locked out completely? Ask an admin to reset your sign-in security from Staff users.</p>
+</div>
+<script src="/vendor/simplewebauthn/index.umd.min.js?v=<%= v %>"></script>
+<script src="/js/mfa.js?v=<%= v %>"></script>
+<%- include("../partials/admin-footer") %>

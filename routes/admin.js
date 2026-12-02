@@ -6,6 +6,7 @@ const { requireLogin, requireRole, hashPassword, verifyLogin, csrf, csrfOk } = r
 const { RANGES, pickRange, getReport, getExportRows, toCsv, csvCell } = require("../lib/reports");
 const inq = require("../lib/inquiries");
 const { audit } = require("../lib/dbadmin");
+const mfa = require("../lib/mfa");
 
 const router = express.Router();
 // Staff pages are personal and carry one-time form tokens: never let a browser reuse an old copy
@@ -25,6 +26,25 @@ function loginLimit(req, res, next) {
   attempts.set(req.ip, recent);
   next();
 }
+
+// Sidebar badges (views/partials/admin-header.ejs): new inquiries, entries waiting for review,
+// failed emails. One small query per staff page; a failure just hides the badges.
+router.use(async (req, res, next) => {
+  const u = req.session && req.session.user;
+  if (!u || u.role === "field" || req.method !== "GET") return next();
+  try {
+    const { rows } = await pool.query(`select
+        (select count(*) from contacts where status = 'new')::int as inquiries,
+        (select count(distinct contact_id) from inquiries where first_response_at is null
+           and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue,
+        (select count(*) from field_entries where review_status = 'pending')::int as pending,
+        (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed"`);
+    res.locals.navCounts = rows[0];
+  } catch (err) {
+    res.locals.navCounts = {};
+  }
+  next();
+});
 
 const userCount = async () => (await pool.query("select count(*)::int as n from users")).rows[0].n;
 const safeNext = (url) => (typeof url === "string" && url.startsWith("/admin") && !url.startsWith("//") ? url : "/admin");
@@ -49,6 +69,8 @@ router.post("/setup", csrf, page(async (req, res) => {
   req.session.regenerate((err) => {
     if (err) throw err;
     req.session.user = rows[0];
+    if (mfa.required()) { req.session.mfaSetup = true; return res.redirect("/admin/security?setup=1"); }
+    req.session.mfaChecked = true;
     res.redirect("/admin");
   });
 }));
@@ -56,6 +78,7 @@ router.post("/setup", csrf, page(async (req, res) => {
 router.get("/login", page(async (req, res) => {
   if (!(await userCount())) return res.redirect("/admin/setup");
   if (req.session.user) return res.redirect("/admin");
+  delete req.session.mfaPending;
   res.render("admin/login", { title: "Staff login", error: null, email: "", next: safeNext(req.query.next) });
 }));
 
@@ -74,40 +97,147 @@ router.post("/login", loginLimit, page(async (req, res) => {
   if (user.role === "field") {
     return res.status(403).render("admin/login", { title: "Staff login", error: "Field staff accounts sign in to the field app at /field.", email, next: safeNext(req.body.next) });
   }
+  // Second step. Someone with a passkey or authenticator app confirms it on the next page;
+  // someone with neither is signed in but can only use Sign-in security until they add one.
+  const methods = await mfa.summary(user.id);
+  const nextUrl = safeNext(req.body.next);
   // New session id on login, so an old (possibly stolen) id can't be reused.
   req.session.regenerate((err) => {
     if (err) return res.status(500).render("error", { title: "Error", message: "Couldn't start your session." });
+    if (methods.any) {
+      req.session.mfaPending = { user, next: nextUrl, at: Date.now(), tries: 0 };
+      return res.redirect("/admin/login/verify");
+    }
     req.session.user = user;
-    res.redirect(safeNext(req.body.next));
+    if (mfa.required()) {
+      req.session.mfaSetup = true;
+      return res.redirect("/admin/security?setup=1");
+    }
+    req.session.mfaChecked = true;
+    res.redirect(nextUrl);
   });
+}));
+
+// ---- Second step of signing in ---------------------------------------------------------
+const PENDING_MS = 10 * 60 * 1000;
+const MAX_TRIES = 8;
+// The half-signed-in person (password correct, second step not done yet), or null if too old.
+function pending(req) {
+  const p = req.session.mfaPending;
+  if (!p || Date.now() - p.at > PENDING_MS || p.tries >= MAX_TRIES) return null;
+  return p;
+}
+const origin = (req) => `${req.protocol}://${req.get("host")}`;
+function finishLogin(req, res, p, how) {
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).render("error", { title: "Error", message: "Couldn't start your session." });
+    req.session.user = p.user;
+    req.session.mfaChecked = true;
+    req.session.save(() => {
+      if (how === "json") return res.json({ ok: true, redirect: p.next });
+      res.redirect(p.next);
+    });
+  });
+}
+const verifyPage = async (req, res, p, error, status = 200) => {
+  const methods = await mfa.summary(p.user.id);
+  res.status(status).render("admin/login-verify", {
+    title: "Confirm it's you", error, methods, name: p.user.name.split(" ")[0],
+    show: req.query.use || (methods.passkeys ? "passkey" : "totp"),
+  });
+};
+const expired = (res) => res.status(401).render("admin/login", { title: "Staff login", error: "That sign-in took too long or had too many wrong codes. Please enter your password again.", email: "", next: "/admin" });
+
+router.get("/login/verify", page(async (req, res) => {
+  const p = pending(req);
+  if (!p) { delete req.session.mfaPending; return req.session.user ? res.redirect("/admin") : expired(res); }
+  await verifyPage(req, res, p, null);
+}));
+
+router.post("/login/verify", page(async (req, res) => {
+  const p = pending(req);
+  if (!p) { delete req.session.mfaPending; return expired(res); }
+  if (!csrfOk(req)) return verifyPage(req, res, p, "This page had expired. Please try again.", 403);
+  p.tries += 1;
+  const code = String(req.body.code || "").trim();
+  const ok = req.body.method === "recovery" ? await mfa.useRecoveryCode(p.user.id, code) : await mfa.verifyTotp(p.user.id, code);
+  if (ok) {
+    if (req.body.method === "recovery") p.next = "/admin/security?recovery=used";
+    return finishLogin(req, res, p, "html");
+  }
+  req.query.use = req.body.method === "recovery" ? "recovery" : "totp";
+  const left = MAX_TRIES - p.tries;
+  await verifyPage(req, res, p, req.body.method === "recovery"
+    ? "That recovery code isn't right, or it has already been used."
+    : `That code isn't right. Check the time on your phone is set automatically, then try the newest code.${left <= 3 ? ` ${left} tries left.` : ""}`, 401);
+}));
+
+// Passkey: the browser asks for a challenge, then sends back the signed answer.
+const json = express.json({ limit: "64kb" });
+router.post("/login/verify/passkey-options", json, page(async (req, res) => {
+  const p = pending(req);
+  if (!p || !csrfOk(req)) return res.status(401).json({ error: "Your sign-in expired. Reload the page and start again." });
+  const options = await mfa.authenticationOptions(p.user.id, origin(req));
+  req.session.mfaChallenge = options.challenge;
+  res.json(options);
+}));
+router.post("/login/verify/passkey", json, page(async (req, res) => {
+  const p = pending(req);
+  const challenge = req.session.mfaChallenge;
+  delete req.session.mfaChallenge;
+  if (!p || !csrfOk(req) || !challenge) return res.status(401).json({ error: "Your sign-in expired. Reload the page and start again." });
+  p.tries += 1;
+  let ok = false;
+  try { ok = await mfa.verifyPasskey(p.user.id, req.body.response, challenge, origin(req)); } catch (err) { ok = false; }
+  if (!ok) return res.status(401).json({ error: "That passkey didn't work. Try again, or use another way below." });
+  finishLogin(req, res, p, "json");
 }));
 
 router.post("/logout", csrf, (req, res) => {
   req.session.destroy(() => res.redirect("/admin/login"));
 });
 
-// Dashboard: tiles for each admin area (from the team's sketches).
+// Every other admin page: sessions from before two-step sign-in must sign in again, and
+// someone who still has to add a second step can only use Sign-in security (and log out).
+router.use((req, res, next) => {
+  const s = req.session;
+  if (!s || !s.user || s.user.role === "field") return next();
+  if (s.mfaSetup) {
+    if (!mfa.required()) { delete s.mfaSetup; s.mfaChecked = true; return next(); }
+    if (req.path === "/security" || req.path.startsWith("/security/")) return next();
+    return res.redirect("/admin/security?setup=1");
+  }
+  if (!s.mfaChecked && mfa.required()) {
+    return s.regenerate(() => res.redirect(`/admin/login?next=${encodeURIComponent(req.originalUrl)}`));
+  }
+  next();
+});
+router.use("/security", require("./admin-security"));
+
+// Overview: what needs attention, plus a few key numbers. Every section is in the sidebar.
 router.get("/", requireLogin, page(async (req, res) => {
+  const payments = require("../lib/payments");
+  const live = payments.configured() && !payments.testMode(); // count test gifts only while testing
   const { rows } = await pool.query(`select
-      (select count(*) from projects)::int as projects,
-      (select count(*) from businesses)::int as businesses,
-      (select count(*) from partners)::int as partners,
-      (select count(*) from updates)::int as stories,
-      (select count(*) from social_accounts)::int as social_accounts,
-      (select count(*) from inquiries where referral_source is not null and submitted_at > now() - interval '28 days')::int as social_inquiries,
-      (select count(*) from users)::int as users,
-      (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
-      (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
-      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
-      (select count(*) from field_entries where review_status = 'approved' and posted_at is null and entry_date > current_date - 60)::int as ready_to_post,
-      (select count(*) from giving_levels where active)::int as giving_levels,
-      (select count(*) from campaigns where active)::int as campaigns,
-      (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
-      (select count(*) from field_entries where review_status = 'pending')::int as pending,
       (select count(*) from contacts where status = 'new')::int as new_contacts,
       (select count(distinct contact_id) from inquiries where first_response_at is null
-         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
-  res.render("admin/dashboard", { title: "Dashboard", stats: rows[0], mailOn: require("../lib/mailer").configured() });
+         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries,
+      (select count(*) from field_entries where review_status = 'pending')::int as pending,
+      (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
+      (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
+      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
+      (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and livemode is not distinct from $1
+         and paid_at >= date_trunc('month', now()))::bigint as gifts_month_cents,
+      (select count(distinct subscription_id) from donations where status = 'paid' and livemode is not distinct from $1
+         and subscription_id is not null and subscription_ended_at is null)::int as monthly_donors,
+      (select count(*) from inquiries where submitted_at > now() - interval '28 days')::int as inquiries_28,
+      (select count(*) from field_entries where review_status = 'approved' and entry_date > current_date - 28)::int as results_28,
+      (select count(*) from campaigns where active)::int as campaigns,
+      (select count(*) from social_accounts)::int as social_accounts`, [live]);
+  res.render("admin/dashboard", {
+    title: "Overview", stats: rows[0], mailOn: require("../lib/mailer").configured(),
+    payOn: payments.configured(), payTest: payments.testMode(),
+  });
 }));
 
 // ---- Pages & stories: the news stories and the editable page text, in one place -------
@@ -118,11 +248,26 @@ router.get("/content", requireLogin, page(async (req, res) => {
                 from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
     pool.query("select key, value, updated_at from site_text order by key"),
   ]);
-  const [levels, campaigns] = await Promise.all([
-    pool.query("select g.id, g.amount, g.title, g.active, p.name as pillar from giving_levels g left join pillars p on p.id = g.pillar_id order by g.sort_order, g.amount"),
-    pool.query("select id, title, goal_amount, raised_amount, active, ends_on from campaigns order by active desc, updated_at desc"),
+  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows.filter((t) => !t.key.startsWith("give_")) });
+}));
+
+// ---- Give page: gift options, goals and the Give page's own wording -----------------------
+// (Online gifts themselves are under Donations: routes/admin-donations.js.)
+// Retired keys from before online giving: the donate page replaced the external link.
+const RETIRED_GIVE_KEYS = ["give_online_url", "give_online_label"];
+router.get("/give", requireLogin, page(async (req, res) => {
+  const [levels, campaigns, text, totals] = await Promise.all([
+    pool.query(`select g.id, g.amount, g.title, g.description, g.active, p.name as pillar,
+                  (select count(*) from donations d where d.giving_level_id = g.id and d.status = 'paid')::int as gifts
+                from giving_levels g left join pillars p on p.id = g.pillar_id order by g.sort_order, g.amount`),
+    pool.query("select id, title, goal_amount, raised_amount, donor_count, active, ends_on from campaigns order by active desc, updated_at desc"),
+    pool.query("select key, value, updated_at from site_text where key like 'give\\_%' order by key"),
+    pool.query("select count(*)::int as n from giving_levels where active"),
   ]);
-  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows, levels: levels.rows, campaigns: campaigns.rows });
+  res.render("admin/give", {
+    title: "Give page", levels: levels.rows, campaigns: campaigns.rows,
+    text: text.rows.filter((t) => !RETIRED_GIVE_KEYS.includes(t.key)), online: require("../lib/payments").configured(),
+  });
 }));
 
 // ---- Reports (any staff role can view; only admins can export) -------------------------
@@ -240,13 +385,19 @@ router.post("/inquiries/:id/delete", requireRole("admin"), csrf, page(async (req
 
 // ---- Users (admins only) ------------------------------------------------------------
 router.get("/users", requireRole("admin"), page(async (req, res) => {
-  const { rows } = await pool.query("select id, email, name, role, is_active, last_login_at from users order by name");
-  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {} });
+  const { rows } = await pool.query(`select id, email, name, role, is_active, last_login_at,
+       totp_enabled_at is not null as has_totp,
+       (select count(*) from user_passkeys p where p.user_id = users.id)::int as passkeys
+     from users order by name`);
+  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {}, query: req.query });
 }));
 
 router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
   const { name = "", email = "", role = "viewer", password = "" } = req.body;
-  const list = async () => (await pool.query("select id, email, name, role, is_active, last_login_at from users order by name")).rows;
+  const list = async () => (await pool.query(`select id, email, name, role, is_active, last_login_at,
+       totp_enabled_at is not null as has_totp,
+       (select count(*) from user_passkeys p where p.user_id = users.id)::int as passkeys
+     from users order by name`)).rows;
   let error = null;
   if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "Enter a name and a valid email.";
   else if (!["admin", "editor", "viewer", "field"].includes(role)) error = "Pick a role.";
@@ -274,6 +425,16 @@ router.post("/users/:id/update", requireRole("admin"), csrf, page(async (req, re
   res.redirect("/admin/users");
 }));
 
+// Lost phone or passkey: clear someone's second step. They add a new one at their next sign-in.
+router.post("/users/:id/reset-2fa", requireRole("admin"), csrf, page(async (req, res) => {
+  const id = Number(req.params.id);
+  if (id && id !== req.session.user.id) {
+    await mfa.resetAll(id);
+    await audit(req, "reset_2fa", "users", id);
+  }
+  res.redirect("/admin/users?reset=1");
+}));
+
 router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, res) => {
   const id = Number(req.params.id);
   if (id !== req.session.user.id) await pool.query("delete from users where id = $1", [id]);
@@ -286,5 +447,6 @@ router.use("/db", require("./admin-db"));
 router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
 router.use("/email", require("./admin-email"));
+router.use("/donations", require("./admin-donations"));
 
 module.exports = router;

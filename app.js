@@ -42,7 +42,7 @@ app.use(helmet({
       "img-src": ["'self'", "data:", "blob:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://server.arcgisonline.com", "https://unpkg.com", "https://*.fbcdn.net", "https://*.cdninstagram.com"],
       "connect-src": ["'self'"],
       "frame-ancestors": ["'none'"],
-      "form-action": ["'self'"],
+      "form-action": ["'self'", "https://checkout.stripe.com"], // Give online -> Stripe Checkout
     },
   },
   strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
@@ -54,6 +54,8 @@ app.use(helmet({
 
 app.use(compression()); // gzip pages: matters on slow, expensive connections
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
+// Passkey helper for the admin sign-in pages (public/js/mfa.js), served from the npm package.
+app.use("/vendor/simplewebauthn", express.static(path.join(__dirname, "node_modules/@simplewebauthn/browser/dist/bundle"), { maxAge: "7d" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
 // Everything below needs the session key, which may come from the database, so it is

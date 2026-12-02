@@ -1,0 +1,77 @@
+<%
+  const published = articleDate ? new Date(articleDate) : null;
+  const dateLabel = published?.toLocaleDateString("en-US", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+  });
+  const category = article.pillar || (fieldUpdate ? "SRCA business" : "Story");
+%>
+<%- include("head") %>
+<%- include("header") %>
+<article class="article-page pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
+  <header class="article-hero<%= articlePhoto ? " article-hero-split" : "" %>">
+    <div class="article-hero-copy">
+      <a class="article-back" href="/our-work"><%- icon("arrow", 16) %> Back to Our Work</a>
+      <span class="article-badge"><%= category %></span>
+      <h1 id="article-title"><%= articleTitle %></h1>
+      <% if (articleSummary) { %><p class="article-summary"><%= articleSummary %></p><% } %>
+      <% if (published) { %>
+        <time datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
+      <% } %>
+    </div>
+    <% if (articlePhoto) { %>
+      <div class="article-hero-photo"><img src="<%= articlePhoto %>" alt="<%= articlePhotoAlt %>" fetchpriority="high"></div>
+    <% } %>
+  </header>
+  <div class="article-pattern" aria-hidden="true"></div>
+
+  <div class="wrap article-flow">
+    <% if (fieldUpdate) { %>
+      <%- include("article-result", { e: fieldUpdate, dateLabel }) %>
+    <% } %>
+    <% if (article.pillar_slug) { %>
+      <a class="article-feature" href="/our-work/<%= article.pillar_slug %>">
+        <span class="article-feature-icon"><%- icon(article.pillar_icon, 26) %></span>
+        <div>
+          <h2>Part of a bigger purpose.</h2>
+          <% if (article.pillar_summary) { %><p><%= article.pillar_summary %></p><% } %>
+          <span class="card-link">Explore <%= article.pillar %> <%- icon("arrow", 18) %></span>
+        </div>
+      </a>
+    <% } %>
+    <%- include("share-follow", {
+      shareUrl: articleUrl, shareText: articleTitle, shareHeading: "Share this story.", articleShare: true
+    }) %>
+  </div>
+</article>
+
+<% if (more.length) { %>
+  <section class="article-related" aria-labelledby="article-related-title">
+    <div class="wrap">
+      <div class="section-heading article-related-heading">
+        <div>
+          <span class="eyebrow">More from the islands</span>
+          <h2 id="article-related-title">More stories of change.</h2>
+        </div>
+        <a class="card-link" href="/our-work#stories">View all <%- icon("arrow", 18) %></a>
+      </div>
+      <ul class="article-related-grid">
+        <% more.forEach(function (story) { %>
+          <li>
+            <a class="card work-update article-related-card pillar-<%= story.pillar_slug || "general" %>" href="/stories/<%= story.slug %>" aria-labelledby="related-story-<%= story.id %>">
+              <% if (story.photo) { %>
+                <div class="work-update-photo"><img src="/img/photos/<%= story.photo %>?v=<%= v %>" alt="" loading="lazy"></div>
+              <% } %>
+              <div class="work-update-copy">
+                <span class="work-update-category"><%= story.pillar || "Story" %></span>
+                <h3 id="related-story-<%= story.id %>"><%= story.title %></h3>
+                <span class="work-update-link card-link">Read Story <%- icon("arrow", 16) %></span>
+              </div>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </section>
+<% } %>
+<%- include("page-cta") %>
+<%- include("footer", { greenWaves: true, extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>

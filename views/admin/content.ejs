@@ -6,9 +6,8 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <p class="mb6"><a href="/admin">← Dashboard</a></p>
   <h1 class="admin-title m0">Pages &amp; stories</h1>
-  <p class="muted mt8">Stories show on the Home, Our Work and pillar pages (newest first). Page text fills the About, Contact and other public pages. Every change is saved to the audit log.</p>
+  <p class="muted mt8">Stories show on the Home, Our Work and pillar pages (newest first). Page text fills the About, Contact and other public pages. The Give page's wording, gift options and goals are under <a href="/admin/give">Give page</a>. Every change is saved to the audit log.</p>
 
   <div class="db-head mt16">
     <h2 class="m0">Stories</h2>
@@ -52,28 +51,6 @@
     </table>
   </div>
 
-  <div class="db-head mt28" id="give">
-    <h2 class="m0">Give page</h2>
-    <a class="btn btn-ghost btn-small" href="/give" target="_blank">Open the Give page ↗</a>
-  </div>
-  <p class="muted mt8">Gift options are the cards on the Give page. A <strong>goal</strong> shows a progress bar on the Give page and on every shared result page while it is switched on (<em>active</em>); update its raised amount as gifts arrive. How people pay is set in page text: <strong>Give online url</strong> (a donation link, e.g. PayPal or a US partner charity) and <strong>Give bank details</strong>. While both are empty, the buttons open the contact form with the gift filled in.</p>
-  <div class="two-col mt12">
-    <div class="table-wrap"><table>
-      <thead><tr><th>Gift option</th><th>Area</th><th>Showing</th><% if (canEdit) { %><th></th><% } %></tr></thead>
-      <tbody>
-        <% levels.forEach(function (g) { %><tr><td><strong>$<%= g.amount.toLocaleString("en-US") %></strong> <%= g.title %></td><td><%= g.pillar || "—" %></td><td><%= g.active ? "Yes" : "No" %></td><% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/giving_levels/edit?pk=<%= g.id %>">Edit</a></td><% } %></tr><% }) %>
-        <% if (canEdit) { %><tr><td colspan="4"><a href="/admin/db/t/giving_levels/new">+ Add a gift option</a></td></tr><% } %>
-      </tbody>
-    </table></div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Goal</th><th>Raised</th><th>Showing</th><% if (canEdit) { %><th></th><% } %></tr></thead>
-      <tbody>
-        <% campaigns.forEach(function (c) { %><tr><td><strong><%= c.title %></strong></td><td class="nowrap">$<%= c.raised_amount.toLocaleString("en-US") %> of $<%= c.goal_amount.toLocaleString("en-US") %></td><td><%= c.active ? "Yes" : "No" %></td><% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/campaigns/edit?pk=<%= c.id %>">Edit</a></td><% } %></tr><% }) %>
-        <% if (canEdit) { %><tr><td colspan="4"><a href="/admin/db/t/campaigns/new">+ Add a goal</a></td></tr><% } %>
-      </tbody>
-    </table></div>
-  </div>
-
-  <p class="muted mt16">Also editable: <a href="/admin/db/t/projects">Projects</a> · <a href="/admin/db/t/businesses">Businesses</a> · <a href="/admin/db/t/partners">Partners</a> · <a href="/admin/db/t/people">Board &amp; leadership</a> · <a href="/admin/db/t/documents">Reports &amp; documents</a> · <a href="/admin/db/t/photos">Photos</a></p>
+  <p class="muted mt16">Also editable: <a href="/admin/db/t/people">Board &amp; leadership</a> · <a href="/admin/db/t/documents">Reports &amp; documents</a> · <a href="/admin/db/t/photos">Photos</a></p>
 </div>
 <%- include("../partials/admin-footer") %>

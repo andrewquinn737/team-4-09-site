@@ -30,6 +30,7 @@
       <p class="campaign-numbers"><strong>$<%= n(campaign.raised_amount) %></strong> raised of $<%= n(campaign.goal_amount) %></p>
       <progress class="progress" max="<%= campaign.goal_amount %>" value="<%= campaign.raised_amount %>" aria-label="<%= pct %>% of the goal raised"><%= pct %>%</progress>
       <p class="muted m0"><%= pct %>% of the goal<%= campaign.donor_count ? " · " + n(campaign.donor_count) + " donor" + (campaign.donor_count === 1 ? "" : "s") : "" %><%= campaign.ends_on ? " · until " + day(campaign.ends_on) : "" %></p>
+      <a class="btn btn-sun mt12" href="/give/donate?campaign=<%= campaign.id %>">Give to this goal <%- icon("arrow", 18) %></a>
     </div>
   </div>
 </div></section>
@@ -49,7 +50,7 @@
         <h3><%= g.title %></h3>
         <p class="muted"><%= g.description %></p>
         <% if (g.pillar) { %><p><span class="pill theme-<%= g.pillar_theme || "green" %>"><%= g.pillar %></span></p><% } %>
-        <a class="btn" href="<%= online || "/contact?give=" + g.id %>" <%- online ? 'target="_blank" rel="noopener"' : "" %>>Give $<%= n(g.amount) %> <%- icon("arrow", 18) %></a>
+        <a class="btn" href="/give/donate?level=<%= g.id %>">Give $<%= n(g.amount) %> <%- icon("arrow", 18) %></a>
       </div>
     <% }) %>
     <div class="card give-level give-level-any">
@@ -57,7 +58,7 @@
       <p class="give-amount">Any amount</p>
       <h3>Where it's needed most</h3>
       <p class="muted">Lets our local team put your gift wherever families need it most right now.</p>
-      <a class="btn btn-sun" href="<%= online || "/contact?type=donor" %>" <%- online ? 'target="_blank" rel="noopener"' : "" %>>Give any amount <%- icon("arrow", 18) %></a>
+      <a class="btn btn-sun" href="/give/donate?amount=other">Give any amount <%- icon("arrow", 18) %></a>
     </div>
   </div>
 </div></section>
@@ -70,14 +71,9 @@
   <div class="grid grid-3 give-ways">
     <div class="card">
       <span class="card-icon"><%- icon("heart", 24) %></span>
-      <h3><%= online ? onlineLabel : "Tell us your gift" %></h3>
-      <% if (online) { %>
-        <p class="muted">Give securely online by card in a couple of minutes.</p>
-        <a class="btn" href="<%= online %>" target="_blank" rel="noopener"><%= onlineLabel %> <%- icon("arrow", 18) %></a>
-      <% } else { %>
-        <p class="muted">Send us a short note with the amount you have in mind. A named person on our team replies within 5 business days with the simplest way to give from your country.</p>
-        <a class="btn" href="/contact?type=donor">Start as a donor <%- icon("arrow", 18) %></a>
-      <% } %>
+      <h3>Give online</h3>
+      <p class="muted">Give securely in about two minutes by card, Apple Pay or Google Pay. Your receipt arrives by email.</p>
+      <a class="btn" href="/give/donate">Give online <%- icon("arrow", 18) %></a>
     </div>
     <div class="card">
       <span class="card-icon"><%- icon("home", 24) %></span>
@@ -85,8 +81,8 @@
       <% if (bank) { %>
         <p class="give-bank"><%= bank %></p>
       <% } else { %>
-        <p class="muted">A monthly gift lets families plan ahead: a student stays in school all year, a crew keeps working. Tell us and we'll set it up with you.</p>
-        <a class="btn btn-ghost" href="/contact?type=donor">Give monthly</a>
+        <p class="muted">A monthly gift lets families plan ahead: a student stays in school all year, a crew keeps working. Change or stop it any time.</p>
+        <a class="btn btn-ghost" href="/give/donate?frequency=monthly">Give monthly</a>
       <% } %>
     </div>
     <div class="card">
