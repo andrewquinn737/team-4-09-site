@@ -1,0 +1,57 @@
+<%
+  var canEdit = user.role !== "viewer";
+  var short = function (s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+  var label = function (k) { return k.replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }); };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <p class="mb6"><a href="/admin">← Dashboard</a></p>
+  <h1 class="admin-title m0">Pages &amp; stories</h1>
+  <p class="muted mt8">Stories show on the Home, Our Work and pillar pages (newest first). Page text fills the About, Contact and other public pages. Every change is saved to the audit log.</p>
+
+  <div class="db-head mt16">
+    <h2 class="m0">Stories</h2>
+    <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/updates/new"><%- icon("edit", 16) %>New story</a><% } %>
+  </div>
+  <div class="table-wrap mt12">
+    <table>
+      <thead><tr><th>Published</th><th>Title</th><th>Pillar</th><th>Summary</th><% if (canEdit) { %><th></th><% } %></tr></thead>
+      <tbody>
+        <% if (!stories.length) { %><tr><td colspan="5" class="muted">No stories yet.</td></tr><% } %>
+        <% stories.forEach(function (s) { %>
+          <tr>
+            <td class="nowrap"><%= s.published_on %></td>
+            <td><strong><%= s.title %></strong></td>
+            <td><%= s.pillar || "—" %></td>
+            <td class="muted"><%= short(s.summary, 120) %></td>
+            <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/updates/edit?pk=<%= s.id %>">Edit</a></td><% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="db-head mt28">
+    <h2 class="m0">Page text</h2>
+    <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/admin/db/t/site_text">Open as table</a><% } %>
+  </div>
+  <div class="table-wrap mt12">
+    <table>
+      <thead><tr><th>Section</th><th>Current text</th><th>Last changed</th><% if (canEdit) { %><th></th><% } %></tr></thead>
+      <tbody>
+        <% text.forEach(function (t) { %>
+          <tr>
+            <td class="nowrap"><strong><%= label(t.key) %></strong></td>
+            <td class="muted"><%= short(t.value, 160) %></td>
+            <td class="nowrap"><%= new Date(t.updated_at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) %></td>
+            <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/site_text/edit?pk=<%= encodeURIComponent(t.key) %>">Edit</a></td><% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted mt16">Also editable: <a href="/admin/db/t/projects">Projects</a> · <a href="/admin/db/t/businesses">Businesses</a> · <a href="/admin/db/t/partners">Partners</a> · <a href="/admin/db/t/people">Board &amp; leadership</a> · <a href="/admin/db/t/documents">Reports &amp; documents</a> · <a href="/admin/db/t/photos">Photos</a></p>
+</div>
+<%- include("../partials/admin-footer") %>

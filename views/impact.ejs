@@ -27,7 +27,6 @@
   heroLead: "See the progress our community teams are making. Every figure comes from field entries our staff reviewed and approved.",
   heroPhoto: "g-water-tank-team.jpg",
   heroTheme: "sun",
-  heroBadge: asOf ? "Data current as of " + day(asOf) : null,
   heroButtons: [{ href: "#projects-map", label: "Explore the map", sun: true }]
 }) %>
 
@@ -81,7 +80,7 @@
         </div>
       </div>
       <div id="map" class="map impact-map" role="region" aria-label="Map of projects and businesses" data-points="<%= JSON.stringify(points) %>"></div>
-      <p class="muted map-note" id="map-note">Showing <%= points.length %> locations<%= asOf ? " · from approved field entries as of " + asOf.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "" %></p>
+      <p class="muted map-note" id="map-note">Showing <%= points.length %> locations from approved field entries</p>
       <details class="impact-locations">
         <summary>All locations (<%= points.length %>)</summary>
         <ul class="list" id="map-list">

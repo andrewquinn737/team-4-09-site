@@ -51,3 +51,11 @@ textarea { min-height: 100px; }
 .person, .diff { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; margin: 0; }
 .person legend, .diff legend { font-weight: 800; padding: 0 4px; }
 .toast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 20; background: var(--navy); color: #fff; padding: 12px 14px; border-radius: 12px; font-weight: 700; text-align: center; }
+
+/* iPhone Safari gives date inputs a built-in minimum width, so the Date box poked out
+   past the other fields and made the whole page scroll sideways. Pin it to the column. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
+html, body { max-width: 100%; overflow-x: hidden; }
+.stack > * { min-width: 0; max-width: 100%; }

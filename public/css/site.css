@@ -1568,3 +1568,4 @@ a.stat { text-decoration: none; color: inherit; }
 .rtable .r-numbers { white-space: normal; min-width: 120px; max-width: 170px; }
 .rtable .pill { line-height: 1.3; }
 @media (max-width: 760px) { .rtable .r-project, .rtable .r-numbers { min-width: 0; max-width: none; } }
+.nowrap { white-space: nowrap; }

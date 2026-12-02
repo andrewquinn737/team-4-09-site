@@ -84,6 +84,7 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from projects)::int as projects,
       (select count(*) from businesses)::int as businesses,
       (select count(*) from partners)::int as partners,
+      (select count(*) from updates)::int as stories,
       (select count(*) from users)::int as users,
       (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
       (select count(*) from field_entries where review_status = 'pending')::int as pending,
@@ -91,6 +92,17 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(distinct contact_id) from inquiries where first_response_at is null
          and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries`);
   res.render("admin/dashboard", { title: "Dashboard", stats: rows[0] });
+}));
+
+// ---- Pages & stories: the news stories and the editable page text, in one place -------
+// Editing itself goes through Admin > Database (same validation, roles and audit log).
+router.get("/content", requireLogin, page(async (req, res) => {
+  const [stories, text] = await Promise.all([
+    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
+                from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
+    pool.query("select key, value, updated_at from site_text order by key"),
+  ]);
+  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows });
 }));
 
 // ---- Reports (any staff role can view; only admins can export) -------------------------
