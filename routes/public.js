@@ -35,9 +35,9 @@ router.use(page(async (req, res, next) => {
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "donor", title: "Donors", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
-  { type: "university", title: "Universities", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
-  { type: "business", title: "Businesses", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
+  { type: "donor", title: "Donors", cta: "Start as a donor", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
+  { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
+  { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
 ];
 
 // Headline numbers for Home, from approved field entries (projects with results,

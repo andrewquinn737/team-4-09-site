@@ -19,7 +19,7 @@
       <span class="card-icon"><%- icon(p.icon, 24) %></span>
       <h3><%= p.title %></h3>
       <p class="muted"><%= p.body %></p>
-      <a class="btn" href="/contact?type=<%= p.type %>">Start as a <%= p.title.replace(/s$/, "").toLowerCase() %> <%- icon("arrow", 18) %></a>
+      <a class="btn" href="/contact?type=<%= p.type %>"><%= p.cta || "Get in touch" %> <%- icon("arrow", 18) %></a>
     </div>
   <% }) %>
 </div></section>
