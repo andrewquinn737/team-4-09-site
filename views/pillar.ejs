@@ -147,6 +147,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     <div class="section-heading">
       <p class="eyebrow">Projects and Results</p>
       <h2 id="pillar-projects-heading">Our Work in Action</h2>
+      <% if (isJobCreation) { %>
+        <a class="btn pillar-business-button" href="/our-businesses">Explore our business profiles <%- icon("arrow", 18) %></a>
+      <% } %>
     </div>
     <div class="pillar-project-list">
       <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
@@ -185,6 +188,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
                     </li>
                   <% }) %>
                 </ul>
+                <% if (isJobCreation) { %>
+                  <p class="muted pillar-result-caption">Field results are reviewed and approved by SRCA staff.</p>
+                <% } %>
               <% } %>
             <% } else { %>
               <p><%= description %></p>
@@ -197,10 +203,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <% }) %>
     </div>
     <% if (!projects.length && !features.length) { %><p class="muted">No projects listed yet.</p><% } %>
-    <% if (results.length) { %><p class="source-note"><%- icon("info", 18) %>Field results are reviewed and approved by SRCA staff.</p><% } %>
-    <% if (isJobCreation) { %><a class="pillar-business-link" href="/our-businesses">Explore our business profiles</a><% } %>
+    <% if (!isJobCreation && results.length) { %><p class="source-note"><%- icon("info", 18) %>Field results are reviewed and approved by SRCA staff.</p><% } %>
 
-    <% if (updates.length) { %>
+    <% if (!isJobCreation && updates.length) { %>
       <div class="pillar-updates">
         <h3>Recent Updates</h3>
         <ul class="news-list">
