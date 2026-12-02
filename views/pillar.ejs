@@ -109,16 +109,14 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 
 <section class="section pillar-intro" aria-labelledby="pillar-intro-heading">
   <div class="wrap">
-    <div class="section-heading">
-      <p class="eyebrow">Why It Matters</p>
-      <h2 id="pillar-intro-heading"><%= design.introTitle || pillar.name %></h2>
-    </div>
     <div class="pillar-split<%= introPhoto ? " pillar-split-photo" : "" %>">
       <% if (introPhoto) { %>
         <div class="pillar-photo"><img src="/img/photos/<%= introPhoto.file %>?v=<%= v %>" alt="<%= introPhoto.alt_text %>" width="640" height="480" loading="lazy"></div>
       <% } %>
       <div class="pillar-copy">
-        <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+        <p class="eyebrow">Why It Matters</p>
+        <h2 id="pillar-intro-heading"><%= design.introTitle || pillar.name %></h2>
+        <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p class="pillar-intro-paragraph"><%= paragraph %></p><% }) %>
       </div>
     </div>
   </div>
