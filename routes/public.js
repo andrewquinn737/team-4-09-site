@@ -261,7 +261,9 @@ router.post("/contact", csrf, page(async (req, res) => {
   if (Object.keys(errors).length) return renderContact(req, res, { values, errors, status: 422 });
 
   const text = await siteText();
-  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email });
+  // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
+  const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
+  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral });
   req.session.inquiryFirstName = values.name.split(" ")[0];
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));

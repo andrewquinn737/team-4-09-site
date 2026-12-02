@@ -85,6 +85,8 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from businesses)::int as businesses,
       (select count(*) from partners)::int as partners,
       (select count(*) from updates)::int as stories,
+      (select count(*) from social_accounts)::int as social_accounts,
+      (select count(*) from inquiries where referral_source is not null and submitted_at > now() - interval '28 days')::int as social_inquiries,
       (select count(*) from users)::int as users,
       (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_served,
       (select count(*) from field_entries where review_status = 'pending')::int as pending,
@@ -264,5 +266,6 @@ router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, re
 router.use("/db", require("./admin-db"));
 // Admin > Field entries (review queue, conflicts, field phones): routes/admin-field.js
 router.use("/field", require("./admin-field"));
+router.use("/social", require("./admin-social"));
 
 module.exports = router;
