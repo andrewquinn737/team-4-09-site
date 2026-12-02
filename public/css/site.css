@@ -134,6 +134,16 @@ a.card:where(:not(.news-card)):hover { border-color: var(--wave); transform: tra
 .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; color: var(--muted); margin: 8px 0; }
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
 
+.business-grid { grid-auto-rows: 1fr; }
+.business-card { display: flex; flex-direction: column; }
+.business-card-details { margin-top: auto; }
+.business-card-start { flex-basis: 100%; }
+.business-card-caption { display: block; }
+@media (min-width: 640px) {
+  /* Leave room for captions to wrap without shifting the progress bars. */
+  .business-card-caption { min-block-size: 2lh; }
+}
+
 /* Map */
 .map { height: 420px; border-radius: var(--radius); border: 1px solid var(--line); background: #CFE6E4; }
 @media (min-width: 900px) { .map { height: 540px; } }
