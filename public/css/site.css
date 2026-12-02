@@ -687,11 +687,27 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .home-update-card {
   display: grid;
   align-items: center;
-  gap: 20px;
-  padding: clamp(16px, 3vw, 28px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
+}
+
+.home-update-copy {
+  padding: clamp(12px, 2vw, 22px);
+}
+
+.home-update-copy .eyebrow {
+  margin-bottom: 4px;
+}
+
+.home-update-copy h2 {
+  margin-bottom: 6px;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.home-update-copy p {
+  margin-bottom: 8px;
+  line-height: 1.45;
 }
 
 .home-update-card .card-link {
@@ -704,27 +720,36 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .home-news {
+  position: relative;
   background: var(--paper);
 }
 
 .home-news img {
-  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
   height: 100%;
-  max-height: 240px;
-  aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px);
+}
+
+.home-news .home-update-copy {
+  margin-left: 40%;
 }
 
 .home-accountability {
   background: var(--teal-tint);
-  text-align: left;
 }
 
-.home-accountability-icon {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--lagoon);
+.home-accountability-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-accountability-eyebrow svg {
+  flex: none;
 }
 
 .home-accountability:only-child {
@@ -735,12 +760,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 @media (min-width: 761px) {
   .home-updates-grid {
     grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
-  }
-}
-
-@media (min-width: 950px) {
-  .home-news {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
 
