@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 80" preserveAspectRatio="none">
+  <defs>
+    <path id="wave" d="M0 42C177 72 350 60 552 56c242-5 363 15 543-13C1231 22 1341 4 1440 10v70H0Z"/>
+    <clipPath id="curve"><use href="#wave"/></clipPath>
+    <pattern id="weave" width="44" height="28" patternUnits="userSpaceOnUse">
+      <path d="m-11 14 22-14 22 14 22-14M-11 28l22-14 22 14 22-14M0 0l22 14L44 0M0 14l22 14 22-14" fill="none" stroke="#B58B3F" stroke-width="1.2"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="edge"><rect x="1000" width="440" height="80" fill="url(#fade)"/></mask>
+  </defs>
+  <use href="#wave" fill="#F9F5E8"/>
+  <rect x="1000" width="440" height="80" fill="url(#weave)" opacity=".25" clip-path="url(#curve)" mask="url(#edge)"/>
+</svg>
