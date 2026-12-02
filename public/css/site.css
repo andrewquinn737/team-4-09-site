@@ -578,8 +578,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 /* Rotate the hero's diamond strip into the corner and tint it with the card accent. */
-.home-pillars .pcard::after,
-.home-accountability::after {
+.home-pillars .pcard::after {
   content: "";
   position: absolute;
   right: -12px;
@@ -776,131 +775,6 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
   .home-impact .istat > span {
     font-size: 0.8rem;
-  }
-}
-
-/* ---------- Homepage news and accountability ---------- */
-
-.page-section.home-updates {
-  padding: 30px 0;
-  background: var(--sand);
-}
-
-.home-updates-grid {
-  display: grid;
-  /* Match card heights when the cards stack. */
-  grid-auto-rows: 1fr;
-  gap: 20px;
-}
-
-/* Shared card framing lets the grid stretch both cards to the same height. */
-.home-update-card {
-  display: grid;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow-wrap: anywhere;
-}
-
-.home-update-copy {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: clamp(12px, 2vw, 22px);
-}
-
-.home-update-copy .eyebrow {
-  display: flex;
-  align-items: center;
-  min-height: 22px;
-  margin-bottom: 4px;
-}
-
-.home-update-copy h2 {
-  margin-bottom: 6px;
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-  line-height: 1.2;
-}
-
-.home-update-details {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.home-update-copy p {
-  margin-bottom: 14px;
-  line-height: 1.45;
-}
-
-.home-update-card .card-link {
-  margin-top: auto;
-  text-decoration: none;
-}
-
-.home-update-card .card-link:hover,
-.home-update-card .card-link:focus-visible {
-  text-decoration: underline;
-}
-
-.home-news {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  overflow: hidden;
-  background: var(--paper);
-}
-
-.home-news-photo { position: relative; overflow: hidden; }
-
-.home-news img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.home-accountability {
-  position: relative;
-  overflow: hidden;
-  background: var(--teal-tint);
-}
-
-.home-accountability .home-update-copy {
-  position: relative;
-  z-index: 1;
-}
-
-@media (max-width: 480px) {
-  .home-accountability::after { display: none; }
-}
-
-.home-accountability-eyebrow {
-  gap: 6px;
-}
-
-.home-accountability-eyebrow svg {
-  flex: none;
-}
-
-.home-accountability:only-child {
-  grid-column: 1 / -1;
-}
-
-/* Split the space after the gap 65/35, with a single column on small screens. */
-@media (min-width: 761px) {
-  .home-updates-grid {
-    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
-    grid-auto-rows: auto;
-  }
-
-  /* Share the title row so descriptions align when a title wraps. */
-  .home-updates-grid > .home-update-card {
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-  }
-
-  .home-updates-grid .home-update-copy {
-    grid-row: span 2;
-    grid-template-rows: subgrid;
   }
 }
 
@@ -2149,9 +2023,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .home-impact .wrap { column-gap: clamp(28px, 4vw, 48px); row-gap: 16px; }
 .home-hero ~ .home-impact .section-heading h2 { margin: 8px 0 10px; }
 
-.home-hero ~ .page-section.home-updates { padding: clamp(56px, 8vw, 96px) 0; }
-.home-hero ~ .home-updates .home-updates-grid { gap: clamp(20px, 3vw, 32px); }
-
 .home-hero ~ .home-involved { padding-block: clamp(56px, 8vw, 96px); }
 .home-hero ~ .home-involved .home-involved-intro { margin-bottom: 28px; }
 
@@ -2391,6 +2262,10 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 /* ---------- Home: Success stories + Our team ----------
    Two separate sections: what the work looks like, then who does it. They mirror each
    other (text | photos, then photos | text) so the page zigzags. */
+.page-section.home-stories {
+  padding: clamp(32px, 5vw, 56px) 0 clamp(56px, 8vw, 96px);
+  background: var(--sand);
+}
 .home-stories-grid,
 .home-team-grid { display: grid; gap: clamp(28px, 4vw, 64px); align-items: center; }
 @media (min-width: 900px) {
