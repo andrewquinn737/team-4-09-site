@@ -6,7 +6,11 @@
 <%- include("partials/header") %>
 
 <section class="home-hero">
-  <img class="home-hero-photo" src="/img/hero-community.png"
+  <%# Compressed JPGs of the original PNG (3.4 MB): phones get the 800px one (111 KB),
+      desktops the full one (307 KB), keeping Home under the brief's 1 MB first load. %>
+  <img class="home-hero-photo" src="/img/hero-community.jpg?v=<%= v %>"
+       srcset="/img/hero-community-800.jpg?v=<%= v %> 800w, /img/hero-community.jpg?v=<%= v %> 1388w"
+       sizes="(min-width: 900px) 60vw, 100vw"
        alt="" width="1388" height="1246" fetchpriority="high">
   <div class="wrap">
     <div class="home-hero-copy">
