@@ -907,7 +907,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 /* ---------- Get Involved and pillar calls to action ---------- */
-:is(.home-involved, .pillar-cta) {
+.home-involved {
+  --cta-pattern-width: 0px;
   position: relative;
   isolation: isolate;
   padding: 28px 0;
@@ -915,52 +916,45 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   text-align: center;
 }
 
-:is(.home-involved, .pillar-cta) > .wrap {
+.home-involved > .wrap {
   position: relative;
   z-index: 1;
 }
 
-:is(.home-involved, .pillar-cta)::before,
-:is(.home-involved, .pillar-cta)::after {
+.home-involved::before,
+.home-involved::after {
   content: "";
   position: absolute;
   inset-block: 0 calc(-1 * var(--cta-wave-overlap, 0px));
   width: var(--cta-pattern-width, 40px);
-  background: var(--cta-pattern-fill, var(--pillar-accent-ink, var(--green)));
+  background: var(--cta-pattern-fill, var(--green));
   mask: var(--hero-diamonds) var(--cta-pattern-offset, 0px)
     calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto repeat-y;
   opacity: var(--cta-pattern-opacity, .38);
   pointer-events: none;
 }
 
-:is(.home-involved, .pillar-cta)::before { left: 0; }
-:is(.home-involved, .pillar-cta)::after { right: 0; transform: scaleX(-1); }
+.home-involved::before { left: 0; }
+.home-involved::after { right: 0; transform: scaleX(-1); }
 
 /* Continue the backdrop and pattern under the transparent crest of the waves. */
 main:has(+ .footer-waves-green) > .home-involved:last-child,
-.pillar-cta:has(+ .footer-waves) {
+.home-involved:has(+ .footer-waves-green) {
   --cta-wave-overlap: var(--footer-wave-height);
   box-shadow: 0 var(--cta-wave-overlap) var(--pillar-tint, var(--green-tint));
 }
 
 main:has(> .home-involved:last-child) + .footer-waves-green,
-.pillar-cta + .footer-waves {
+.home-involved + .footer-waves-green {
   position: relative;
   z-index: 1;
   background: transparent;
 }
 
-/* The homepage uses the wider pattern when there is room beside the copy. */
-.home-involved:not(.page-cta) { --cta-pattern-width: 0px; }
-
-@media (min-width: 900px) {
-  :is(.page-cta, .pillar-cta) { --cta-pattern-width: clamp(68px, 10vw, 110px); }
-}
-
 @media (min-width: 1000px) {
-  .home-involved:not(.page-cta) {
+  .home-involved {
     --cta-pattern-width: min(220px, calc((100% - 820px) / 2));
-    --cta-pattern-fill: linear-gradient(to right, var(--green), transparent);
+    --cta-pattern-fill: linear-gradient(to right, var(--pillar-accent-ink, var(--green)), transparent);
     --cta-pattern-offset: -14px;
     --cta-pattern-size: clamp(130px, 16vw, 220px);
     --cta-pattern-opacity: .16;
@@ -979,11 +973,11 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   margin: 0 auto 8px;
   border-radius: 50%;
   background: var(--paper);
-  color: var(--green);
+  color: var(--pillar-accent-ink, var(--green));
 }
 
 .home-involved .eyebrow {
-  color: var(--green);
+  color: var(--pillar-accent-ink, var(--green));
 }
 
 .home-involved p {
@@ -992,8 +986,8 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .home-involved-cta {
-  background: var(--green);
-  color: #fff;
+  background: var(--pillar-accent, var(--green));
+  color: var(--pillar-button-ink, #fff);
 }
 
 .home-involved-cta:hover {
@@ -1110,12 +1104,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   --pillar-button-ink: var(--navy);
 }
 
-.pillar-cta-button { background: var(--pillar-accent); color: var(--pillar-button-ink); }
-.pillar-cta-button:focus-visible { outline-color: var(--pillar-accent-ink); }
-
-.pillar-cta + .footer-waves {
-  --footer-wave-ink: var(--navy);
-}
+.pillar-page .home-involved-cta:focus-visible { outline-color: var(--pillar-accent-ink); }
 
 .pillar-hero {
   --pillar-copy-gutter: clamp(28px, 6vw, 72px);
@@ -1256,8 +1245,6 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .pillar-nav-link:hover { color: var(--pillar-accent-ink); text-decoration: underline; }
 .pillar-nav-link:focus-visible { outline-color: var(--pillar-accent-ink); }
-
-.pillar-cta h2 { margin-bottom: 12px; }
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
 .gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
