@@ -43,8 +43,10 @@
       <% pillars.forEach(function (p) { %>
         <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
           <% if (pillarPhotos.has(p.slug)) { %>
-            <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
-                 alt="" width="800" height="600" loading="lazy">
+            <div class="home-pillar-frame">
+              <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
+                   alt="" width="800" height="600" loading="lazy">
+            </div>
           <% } %>
           <div class="home-pillar-body">
             <span class="pc-icon" aria-hidden="true"><%- icon(p.icon, 26) %></span>
@@ -74,19 +76,19 @@
     <div class="istats">
       <div class="istat">
         <%- icon("gear", 36) %>
-        <strong><%= n(stats.projects) %></strong>
+        <strong data-count="<%= Number(stats.projects || 0) %>"><span><%= n(stats.projects) %></span></strong>
         <span>Projects</span>
       </div>
 
       <div class="istat">
         <%- icon("people", 36) %>
-        <strong><%= n(stats.people_served) %></strong>
+        <strong data-count="<%= Number(stats.people_served || 0) %>"><span><%= n(stats.people_served) %></span></strong>
         <span>People served</span>
       </div>
 
       <div class="istat">
         <%- icon("bag", 36) %>
-        <strong><%= n(stats.jobs) %></strong>
+        <strong data-count="<%= Number(stats.jobs || 0) %>"><span><%= n(stats.jobs) %></span></strong>
         <span>Local jobs</span>
       </div>
     </div>
@@ -169,4 +171,7 @@
   </div>
 </section>
 
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer", {
+  greenWaves: true,
+  extraScripts: '<script src="/js/home-motion.js?v=' + v + '" defer></script>'
+}) %>
