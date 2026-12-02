@@ -1013,9 +1013,12 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 
 /* ---------- Shared pillar pages ---------- */
 /* Theme tokens keep the layout shared. Basic Needs uses a darker ink for text and icons. */
-.pillar-page {
+.pillar-page, .pillar-nav-link {
   --pillar-accent: var(--green);
   --pillar-accent-ink: var(--pillar-accent);
+}
+
+.pillar-page {
   --pillar-tint: var(--green-tint);
   --pillar-section-bg: var(--sand);
   --pillar-hero-bg: var(--pillar-accent);
@@ -1089,20 +1092,17 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .pillar-hero .wrap {
-  padding-block: 32px;
+  padding-block: clamp(32px, 5vw, 64px);
   padding-inline-start: max(16px, calc(var(--pillar-pattern-width) + 14px - (100% - min(100%, 1120px)) / 2));
 }
 
 .pillar-hero .eyebrow {
   display: block;
-  margin: 12px 0 6px;
+  margin: 0 0 6px;
   color: var(--pillar-hero-ink);
 }
 
 .pillar-basic-needs .pillar-hero .eyebrow { color: var(--pillar-accent-ink); }
-
-.pillar-hero a, .pillar-hero a:hover { color: var(--pillar-hero-ink); }
-.pillar-hero a:focus-visible { outline-color: var(--pillar-hero-ink); }
 
 .pillar-hero h1 {
   font-size: clamp(1.9rem, 4vw, 3.1rem);
@@ -1187,6 +1187,35 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .pillar-field + .pillar-updates { padding-top: 0; }
 .pillar-updates .news-list { gap: 10px; }
 .pillar-updates .news-list img { border-radius: 4px; }
+
+.pillar-nav { border-top: 1px solid var(--line); }
+.pillar-nav .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  padding-block: 12px;
+}
+.pillar-nav h2 { margin: 0; font-size: 1rem; }
+.pillar-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pillar-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--pillar-accent-ink);
+  font-weight: 800;
+}
+.pillar-nav-link:hover { color: var(--pillar-accent-ink); text-decoration: underline; }
+.pillar-nav-link:focus-visible { outline-color: var(--pillar-accent-ink); }
+
 .pillar-cta h2 { margin-bottom: 12px; }
 
 /* Photo gallery (pillar pages, About). Photos load only when scrolled into view. */
