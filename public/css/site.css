@@ -1764,3 +1764,23 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .social-links summary { cursor: pointer; font-weight: 700; color: var(--navy); }
 .footer-social { list-style: none; display: flex; gap: 16px; margin: 12px 0 0; padding: 0; }
 .footer-social a { display: inline-flex; align-items: center; gap: 6px; color: inherit; }
+
+/* ---------- Home page spacing ----------
+   Roomier sections so Home reads one idea at a time (testers found it crowded).
+   Scoped with ".home-hero ~" so only the home page changes: the same section
+   classes are reused on About and in every page's closing band. */
+.home-hero ~ .page-section.home-pillars { padding: clamp(56px, 8vw, 96px) 0; }
+.home-hero ~ .home-pillars .section-heading { margin-bottom: clamp(28px, 4vw, 44px); }
+.home-hero ~ .home-pillars .section-heading .eyebrow { margin-bottom: 8px; }
+.home-hero ~ .home-pillars .section-heading h2 { margin-bottom: 10px; }
+.home-hero ~ .home-pillars .pillar-cards { gap: clamp(20px, 2.5vw, 28px); }
+
+.home-hero ~ .page-section.home-impact { padding: clamp(44px, 6vw, 72px) 0; }
+.home-hero ~ .home-impact .wrap { column-gap: clamp(28px, 4vw, 48px); row-gap: 16px; }
+.home-hero ~ .home-impact .section-heading h2 { margin: 8px 0 10px; }
+
+.home-hero ~ .page-section.home-updates { padding: clamp(56px, 8vw, 96px) 0; }
+.home-hero ~ .home-updates .home-updates-grid { gap: clamp(20px, 3vw, 32px); }
+
+.home-hero ~ .home-involved { padding-block: clamp(56px, 8vw, 96px); }
+.home-hero ~ .home-involved .home-involved-intro { margin-bottom: 28px; }
