@@ -1494,11 +1494,12 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .pillar-nav {
-  padding-block: clamp(24px, 4vw, 44px);
+  padding-block: clamp(24px, 3vw, 36px);
   background: var(--sand);
   text-align: center;
 }
-.pillar-nav h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
+.pillar-nav .eyebrow { margin-bottom: 4px; }
+.pillar-nav h2 { margin: 0 0 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .pillar-nav ul {
   display: grid;
   gap: 12px;
@@ -1514,29 +1515,29 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   height: 100%;
   gap: 12px;
   padding: 12px clamp(12px, 2vw, 20px);
-  border: 1px solid transparent;
+  border-top: 4px solid var(--pillar-accent);
   border-radius: 14px;
-  background: var(--pillar-tint, var(--green-tint));
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
   color: var(--pillar-accent-ink);
   text-align: left;
   text-decoration: none;
 }
 .pillar-nav-link:is(:hover, :focus-visible) {
-  border-color: var(--pillar-accent-ink);
+  outline: 2px solid var(--pillar-accent-ink);
+  outline-offset: 2px;
   color: var(--pillar-accent-ink);
   text-decoration: none;
 }
-.pillar-nav-link:focus-visible { outline-color: var(--pillar-accent-ink); }
 .pillar-nav-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--pillar-tint);
 }
-.pillar-nav-copy { display: grid; overflow-wrap: anywhere; }
-.pillar-nav-copy > span { color: var(--muted); font-size: .9rem; }
+.pillar-nav-name { color: var(--navy); font-size: 1.125rem; overflow-wrap: anywhere; }
 
 @media (min-width: 640px) {
   .pillar-nav ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1670,9 +1671,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
       transform: translateX(4px);
     }
 
-    .prow:hover { transform: translateY(-3px); }
+    :is(.prow, .pillar-nav-link):hover { transform: translateY(-3px); }
 
-    #main :is(a.card, a.pcard, a.tile, .prow) {
+    #main :is(a.card, a.pcard, a.tile, .prow, .pillar-nav-link) {
       transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;
     }
   }
