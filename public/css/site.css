@@ -16,6 +16,7 @@
   --coral-tint: #FCEBE6;
   --green-tint: #EAF3E2;
   --footer-wave-height: 36px;
+  --hero-diamonds: url("/img/home-hero-diamonds.svg?v=2");
   --sand: #F9F5E8;
   --paper: #FFFFFF;
   --ink: #1E2A36;
@@ -319,10 +320,41 @@ body { background: var(--paper); }
 .btn-outline { background: var(--paper); color: var(--coral); border: 2px solid var(--coral); }
 .btn-outline:hover { background: var(--coral); color: #fff; }
 
+/* ---------- Hero diamond strip ---------- */
+
+:is(.home-hero, .pillar-hero, .page-cta, .pillar-cta) {
+  --diamond-strip: 40px;
+}
+
+@media (min-width: 900px) {
+  :is(.home-hero, .pillar-hero, .page-cta, .pillar-cta) {
+    --diamond-strip: clamp(68px, 10vw, 110px);
+  }
+}
+
+.home-hero .wrap::before,
+:is(.pillar-hero, .page-cta, .pillar-cta)::before {
+  --diamond-repeat: var(--hero-diamonds) left center / 100% auto repeat-y;
+  content: "";
+  position: absolute;
+  inset: 0 auto var(--diamond-bottom, 0px) 0;
+  width: var(--diamond-strip);
+  opacity: .38;
+  pointer-events: none;
+}
+
+:is(.pillar-hero, .page-cta, .pillar-cta)::before {
+  background: var(--diamond-color);
+  /* Soften partial tiles where section heights vary with the copy. */
+  mask:
+    var(--diamond-repeat),
+    linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-composite: intersect;
+}
+
 /* ---------- Home hero ---------- */
 
 .home-hero {
-  --diamond-strip: 40px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -342,13 +374,7 @@ body { background: var(--paper); }
 }
 
 .home-hero .wrap::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--diamond-strip);
-  background: url("/img/home-hero-diamonds.svg?v=2") left center / 100% auto repeat-y;
-  opacity: .38;
-  pointer-events: none;
+  background: var(--diamond-repeat);
 }
 
 .home-hero-copy {
@@ -406,7 +432,6 @@ body { background: var(--paper); }
 
 @media (min-width: 900px) {
   .home-hero {
-    --diamond-strip: clamp(68px, 10vw, 110px);
     --copy-inset: max(calc(var(--diamond-strip) + 6px), calc((100% - 1120px) / 2 + 22px));
     display: grid;
     min-height: max(440px, calc(39vw - 60px));
@@ -561,7 +586,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   width: 74px;
   height: 110px;
   background: var(--pillar-accent, var(--lagoon));
-  mask: url("/img/home-hero-diamonds.svg?v=2") center / contain no-repeat;
+  mask: var(--hero-diamonds) center / contain no-repeat;
   transform: rotate(180deg);
   opacity: .12;
   pointer-events: none;
@@ -880,14 +905,15 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 /* ---------- Get Involved and pillar calls to action ---------- */
-:is(.home-involved, .pillar-cta) { --pattern-overhang: var(--footer-wave-height); }
-
 :is(.home-involved, .pillar-cta) {
   position: relative;
   padding: 28px 0;
   background: var(--pillar-tint, var(--green-tint));
   text-align: center;
 }
+
+:is(.page-cta, .pillar-cta) { --diamond-color: var(--pillar-accent-ink, var(--green)); }
+:is(.page-cta, .pillar-cta) > .wrap { position: relative; }
 
 @media (min-width: 1000px) {
   main:has(> .home-involved) {
@@ -900,24 +926,23 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     background: transparent;
   }
 
-  :is(.home-involved, .pillar-cta)::before,
-  :is(.home-involved, .pillar-cta)::after {
+  .home-involved:not(.page-cta)::before,
+  .home-involved:not(.page-cta)::after {
     content: "";
     position: absolute;
-    inset-block: 0 calc(-1 * var(--pattern-overhang));
+    inset-block: 0 calc(-1 * var(--footer-wave-height));
     width: min(220px, calc((100% - 820px) / 2));
     background: linear-gradient(to right, var(--pillar-accent-ink, var(--green)), transparent);
-    mask: url("/img/home-hero-diamonds.svg?v=2") -14px center / clamp(130px, 16vw, 220px) auto repeat-y;
     /* Keep the repeat centered on the section as the mask extends under the waves. */
-    mask-position: -14px calc(50% - var(--pattern-overhang) / 2);
+    mask: var(--hero-diamonds) -14px calc(50% - var(--footer-wave-height) / 2) / clamp(130px, 16vw, 220px) auto repeat-y;
     opacity: .16;
     pointer-events: none;
   }
 
-  :is(.home-involved, .pillar-cta)::before { left: 0; }
-  :is(.home-involved, .pillar-cta)::after { right: 0; transform: scaleX(-1); }
+  .home-involved:not(.page-cta)::before { left: 0; }
+  .home-involved:not(.page-cta)::after { right: 0; transform: scaleX(-1); }
 
-  :is(.home-involved, .pillar-cta) > .wrap { position: relative; }
+  .home-involved > .wrap { position: relative; }
 }
 
 .home-involved-intro {
@@ -1040,13 +1065,13 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   --pillar-section-bg: var(--sand);
   --pillar-hero-bg: var(--pillar-accent);
   --pillar-hero-ink: #fff;
-  --pillar-hero-pattern: var(--pillar-hero-ink);
+  --pillar-hero-pattern: var(--green-tint);
   --pillar-button-ink: #fff;
-  --pillar-diamonds: url("/img/home-hero-diamonds.svg?v=2");
 }
 
 .pillar-education {
   --pillar-accent: var(--lagoon);
+  --pillar-hero-pattern: var(--wave);
   --pillar-tint: #E0F1FC;
   --pillar-section-bg: var(--pillar-tint);
 }
@@ -1077,17 +1102,10 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
     position: relative;
     background: transparent;
   }
-
-  .pillar-cta::before, .pillar-cta::after {
-    mask:
-      var(--pillar-diamonds) -14px calc(50% - var(--pattern-overhang) / 2) / clamp(130px, 16vw, 220px) auto repeat-y,
-      linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent);
-    mask-composite: intersect;
-  }
 }
 
 .pillar-hero {
-  --pillar-pattern-width: clamp(28px, 6vw, 72px);
+  --pillar-copy-gutter: clamp(28px, 6vw, 72px);
   --pillar-mobile-photo-height: clamp(140px, 36vw, 208px);
   position: relative;
   isolation: isolate;
@@ -1096,21 +1114,14 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 .pillar-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  bottom: var(--pillar-mobile-photo-height);
-  width: var(--pillar-pattern-width);
-  background: var(--pillar-hero-pattern);
-  mask: var(--pillar-diamonds) left center / 100% auto;
-  mask-repeat: no-repeat space;
-  opacity: .22;
-  pointer-events: none;
+  --diamond-bottom: var(--pillar-mobile-photo-height);
+  --diamond-color: var(--pillar-hero-pattern);
+  z-index: -1;
 }
 
 .pillar-hero .wrap {
   padding-block: clamp(32px, 5vw, 64px);
-  padding-inline-start: max(16px, calc(var(--pillar-pattern-width) + 14px - (100% - min(100%, 1120px)) / 2));
+  padding-inline-start: max(16px, calc(var(--pillar-copy-gutter) + 14px - (100% - min(100%, 1120px)) / 2));
 }
 
 .pillar-hero .eyebrow {
@@ -1142,7 +1153,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 
 @media (min-width: 760px) {
-  .pillar-hero::before { bottom: 0; }
+  .pillar-hero::before { --diamond-bottom: 0px; }
   .pillar-hero-copy { width: 53%; }
   .pillar-hero-photo { position: absolute; inset: 0 0 0 52%; height: auto; }
   .pillar-hero-photo::after { background: linear-gradient(to right, var(--pillar-hero-bg), transparent 36%); }
@@ -1187,7 +1198,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   aspect-ratio: 110 / 164;
   flex-shrink: 0;
   background: var(--pillar-accent-ink);
-  mask: var(--pillar-diamonds) center / contain no-repeat;
+  mask: var(--hero-diamonds) center / contain no-repeat;
   opacity: .65;
 }
 
@@ -1368,13 +1379,12 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
    Every page uses the pillar pages' hero (colored band, diamond pattern, photo) and
    ends with Home's green "Get involved" band, so the whole site matches Home. */
 .site-hero {
-  --pillar-diamonds: url("/img/home-hero-diamonds.svg?v=2");
   --pillar-accent: var(--lagoon);
   --pillar-hero-bg: var(--lagoon);
   --pillar-hero-ink: #fff;
-  --pillar-hero-pattern: #fff;
+  --pillar-hero-pattern: var(--wave);
 }
-.site-hero-green { --pillar-accent: var(--green); --pillar-hero-bg: var(--green); }
+.site-hero-green { --pillar-accent: var(--green); --pillar-hero-bg: var(--green); --pillar-hero-pattern: var(--green-tint); }
 .site-hero-sand {
   --pillar-accent: var(--sun);
   --pillar-hero-bg: var(--sand);
@@ -1398,7 +1408,7 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 }
 .site-hero-sand .site-hero-badge { background: var(--paper); border-color: var(--line); }
 /* Text-only hero (error page): pattern runs full height, copy can be wider. */
-.site-hero-nophoto::before { bottom: 0; }
+.site-hero-nophoto::before { --diamond-bottom: 0px; }
 @media (min-width: 760px) { .site-hero-nophoto .pillar-hero-copy { width: auto; max-width: 720px; } }
 
 /* Sections alternate white and sand, with Home's centered section headings. */
@@ -1432,11 +1442,13 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
 .site-hero-sun .btn-sun:hover { background: var(--lagoon); color: #fff; }
 .site-hero-sun .site-hero-secondary:hover { background: var(--navy); color: #fff; }
 .site-hero-sun .site-hero-badge { background: rgb(255 255 255 / .55); border-color: rgb(16 42 67 / .25); }
-.site-hero-coral { --pillar-accent: var(--coral); --pillar-hero-bg: var(--coral); }
-.site-hero-navy  { --pillar-accent: var(--navy);  --pillar-hero-bg: var(--navy); }
+.site-hero-coral { --pillar-accent: var(--coral); --pillar-hero-bg: var(--coral); --pillar-hero-pattern: var(--coral-tint); }
+.site-hero-navy  { --pillar-accent: var(--navy);  --pillar-hero-bg: var(--navy); --pillar-hero-pattern: #fff; }
 
 /* Home's wave along the bottom of the hero; keep the text clear of it. */
 .site-hero-waved .home-hero-wave { z-index: 1; }
+@media (min-width: 760px) { .site-hero-waved::before { --diamond-bottom: 24px; } }
+@media (min-width: 900px) { .site-hero-waved::before { --diamond-bottom: 56px; } }
 @media (min-width: 760px) { .site-hero-waved .wrap { padding-bottom: 72px; } }
 @media (min-width: 900px) { .site-hero-waved .wrap { padding-bottom: 112px; } }
 
