@@ -113,7 +113,7 @@
         <div class="home-pillar-body">
           <span class="pc-icon" aria-hidden="true"><%- icon("shield", 26) %></span>
           <div class="home-pillar-copy">
-            <h3>Legal status</h3>
+            <h3>Legal Status</h3>
             <p><%= text.legal_status %></p>
             <p class="muted"><%= text.contact_postal %></p>
           </div>
@@ -123,7 +123,7 @@
         <div class="home-pillar-body">
           <span class="pc-icon" aria-hidden="true"><%- icon("heart", 26) %></span>
           <div class="home-pillar-copy">
-            <h3>Partners &amp; supporters</h3>
+            <h3>Partners &amp; Supporters</h3>
             <p><% partners.forEach(function (p, i) { %><% if (i) { %>, <% } %><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><%= p.name %><% } %><% }) %></p>
             <p>With thanks to local Church leaders, volunteers, families, and community members.</p>
           </div>
