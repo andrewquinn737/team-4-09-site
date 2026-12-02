@@ -2,12 +2,15 @@
 // Later phases add the CRM inbox, content editing, field-entry review and AI tools.
 const express = require("express");
 const { pool } = require("../db");
-const { requireLogin, requireRole, hashPassword, verifyLogin, csrf } = require("../lib/auth");
+const { requireLogin, requireRole, hashPassword, verifyLogin, csrf, csrfOk } = require("../lib/auth");
 const { RANGES, pickRange, getReport, getExportRows, toCsv, csvCell } = require("../lib/reports");
 const inq = require("../lib/inquiries");
 const { audit } = require("../lib/dbadmin");
 
 const router = express.Router();
+// Staff pages are personal and carry one-time form tokens: never let a browser reuse an old copy
+// (an old login page has an expired token, which used to fail with "Form expired").
+router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
 // Login rate limit: at most 10 attempts per IP per 15 minutes (kept in memory per server).
@@ -56,8 +59,13 @@ router.get("/login", page(async (req, res) => {
   res.render("admin/login", { title: "Staff login", error: null, email: "", next: safeNext(req.query.next) });
 }));
 
-router.post("/login", loginLimit, csrf, page(async (req, res) => {
+router.post("/login", loginLimit, page(async (req, res) => {
   const { email = "", password = "" } = req.body;
+  // A login page left open past the session timeout has an expired token: show the login
+  // page again with a fresh one, instead of an error page.
+  if (!csrfOk(req)) {
+    return res.status(403).render("admin/login", { title: "Staff login", error: "This login page had expired. Please enter your password again.", email, next: safeNext(req.body.next) });
+  }
   const user = await verifyLogin(email.trim(), password);
   if (!user) {
     return res.status(401).render("admin/login", { title: "Staff login", error: "That email and password don't match.", email, next: safeNext(req.body.next) });
