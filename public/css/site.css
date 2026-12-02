@@ -1131,9 +1131,9 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   --pillar-accent: var(--sun);
   --pillar-accent-ink: #805B00;
   --pillar-tint: #FCF3D5;
-  --pillar-hero-bg: var(--sand);
-  --pillar-hero-ink: var(--navy);
-  --pillar-hero-pattern: var(--pillar-accent-ink);
+  --pillar-hero-bg: #805B00;
+  --pillar-hero-ink: var(--sand);
+  --pillar-hero-pattern: var(--sand);
   --pillar-button-ink: var(--navy);
 }
 
@@ -1172,7 +1172,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   color: var(--pillar-hero-ink);
 }
 
-.pillar-basic-needs .interior-hero .eyebrow { color: var(--pillar-accent-ink); }
+.pillar-basic-needs .interior-hero .eyebrow { color: var(--sand); }
 
 .interior-hero h1 {
   font-size: clamp(1.9rem, 4vw, 3.1rem);
