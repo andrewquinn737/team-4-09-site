@@ -1,19 +1,25 @@
 <%
   const types = { visit: "Project visit", people_served: "People served", business_metrics: "Business results", story: "Story" };
+  const facts = [
+    { label: "Location", iconName: "pin", value: e.province },
+    { label: "Date", iconName: "calendar", value: dateLabel },
+    { label: "Pillar", iconName: e.pillar_icon || "briefcase", value: e.pillar || "SRCA business" },
+    { label: "Update type", iconName: "doc", value: types[e.entry_type] || "Update" }
+  ];
 %>
-<section class="article-result" aria-labelledby="article-result-title">
-  <h2 class="eyebrow" id="article-result-title">The Story</h2>
-  <% if (!e.note) { %><p>Our field team recorded new progress here.</p><% } %>
+<div class="article-result">
   <% if (e.project_summary || e.what_it_does) { %>
-    <h3>About <%= e.project %></h3>
-    <p><%= e.project_summary || e.what_it_does %></p>
+    <section aria-labelledby="article-result-title">
+      <h2 id="article-result-title"><%= e.pillar_slug || e.project_summary ? "About the Project" : "About the Business" %></h2>
+      <p><%= e.project_summary || e.what_it_does %></p>
+    </section>
   <% } %>
   <dl class="r-facts">
-    <div><dt>Place</dt><dd><%= e.province %></dd></div>
-    <div><dt>Date</dt><dd><%= dateLabel %></dd></div>
-    <div><dt>Area</dt><dd><%= e.pillar || "SRCA business" %></dd></div>
-    <div><dt>Update type</dt><dd><%= types[e.entry_type] || "Update" %></dd></div>
-    <% if (e.monthly_revenue) { %><div><dt>Monthly revenue</dt><dd>SBD <%= Number(e.monthly_revenue).toLocaleString("en-US") %></dd></div><% } %>
+    <% for (const { label, iconName, value } of facts) { %>
+      <% if (value) { %>
+        <div><dt><%- icon(iconName, 18) %><%= label %></dt><dd><%= value %></dd></div>
+      <% } %>
+    <% } %>
   </dl>
   <% if (e.photos.length > 1) { %>
     <h3>Photos from the field</h3>
@@ -23,5 +29,5 @@
       <% }) %>
     </div>
   <% } %>
-  <p class="source-note"><%- icon("info", 18) %>Recorded by SRCA's field team and checked by staff before publishing. Photos are shown only with recorded consent.</p>
-</section>
+  <p class="field-update-source"><%- icon("shield-check", 16) %>Recorded by SRCA's field team and checked by staff before publishing. Photos are shown only with recorded consent.</p>
+</div>
