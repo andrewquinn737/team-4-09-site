@@ -8,6 +8,7 @@ const { pool } = require("../db");
 const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const board = require("../lib/uniboard");
+const social = require("../lib/social");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -87,7 +88,8 @@ router.post("/:slug", csrf, page(async (req, res, next) => {
     country: v.country, us_state: v.us_state, pillars: pr.pillar_id ? [pr.pillar_id] : [], support: ["student_projects"],
     giving_range: "", university_program: `${v.university}, ${v.program}`.slice(0, 200), message: message.slice(0, 5000),
     newsletter: false, source_page: `/university-projects/${pr.slug}`,
-  }, { ipHash, orgEmail: text.contact_email, siteUrl: res.locals.siteUrl });
+  }, { ipHash, orgEmail: text.contact_email, siteUrl: res.locals.siteUrl,
+       referral: social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null });
   await pool.query(`insert into uni_applications (problem_id, contact_id, inquiry_id, university, program, team_size, supervisor, approach, timeline, skills)
     values ($1, $2, $3, $4, $5, $6, nullif($7, ''), $8, nullif($9, ''), nullif($10, ''))`,
     [pr.id, saved.contactId, saved.inquiryId, v.university, v.program, v.team_size ? size : null, v.supervisor, v.approach, v.timeline, v.skills]);

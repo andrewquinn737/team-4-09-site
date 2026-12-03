@@ -1,0 +1,7 @@
+/* The public site inside the visual editor (?edit=1, staff only): show what can be clicked. */
+.srca-editing .srca-edit { cursor: pointer; outline: 1px dashed rgba(10, 102, 194, .45); outline-offset: 2px; border-radius: 2px; transition: outline-color .15s, background-color .15s; }
+.srca-editing .srca-edit:hover, .srca-editing .srca-edit:focus-visible { outline: 2px solid #0A66C2; background-color: rgba(10, 102, 194, .10); }
+.srca-editing .srca-edit.is-selected { outline: 3px solid #F2B705; background-color: rgba(242, 183, 5, .18); }
+.srca-editing .srca-edit-hidden { opacity: .45; text-decoration: line-through; text-decoration-thickness: 1px; }
+.srca-editing .srca-edit.is-flash { animation: srca-flash 2.4s ease-out; }
+@keyframes srca-flash { 0%, 30% { background-color: rgba(46, 160, 67, .45); outline: 3px solid #2EA043; } 100% { background-color: transparent; } }
