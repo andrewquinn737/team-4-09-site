@@ -8,7 +8,7 @@
   var errorKeys = Object.keys(errors);
   var showFor = function (types) { return types.join(" "); };
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
