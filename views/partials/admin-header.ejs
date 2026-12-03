@@ -10,10 +10,12 @@
   var GROUPS = [
     { items: [{ href: "/admin", label: "Overview", icon: "home", exact: true }] },
     { title: "People", items: [
-      { href: "/admin/inquiries", label: "Inquiries", icon: "inbox", badge: nav.inquiries, alert: nav.overdue },
+      { href: "/admin/inquiries", label: "Inquiries", icon: "inbox", badge: nav.inquiries, alert: nav.overdue } ].concat(
+      // Only shown when something is waiting there, so a wrongly flagged message gets noticed.
+      nav.spam ? [{ href: "/admin/inquiries?spam=1", label: "Possible spam", icon: "inbox", badge: nav.spam }] : []).concat([
       { href: "/admin/field", label: "Field entries", icon: "phone", badge: nav.pending },
       { href: "/admin/university", label: "University projects", icon: "cap", badge: nav.uniNew },
-      { href: "/admin/reports", label: "Reports", icon: "chart" } ] },
+      { href: "/admin/reports", label: "Reports", icon: "chart" } ]) },
     { title: "Giving", items: [
       { href: "/admin/donations", label: "Donations", icon: "heart" },
       { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns", "/admin/records/giving_levels", "/admin/records/campaigns"] } ] },

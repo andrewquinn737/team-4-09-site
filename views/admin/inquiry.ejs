@@ -5,7 +5,9 @@
   var savedMsg = { status: "Status and owner saved.", note: "Note added.", person: "Contact person added.", "person-removed": "Contact person removed.", "confirm-needed": "Type delete in the box to confirm.",
     "reply-sent": "Reply sent. It's in the list of replies below.", "reply-queued": "Reply saved and queued. It will be sent as soon as email sending is switched on (Admin > Email).",
     "reply-empty": "Write a subject and a message first.", "reply-placeholders": "The message still has parts in [square brackets] to fill in. Fill them in, or tick the box to send it as it is.",
-    "ai-triaged": "AI summary updated.", "ai-error": "The AI couldn't summarize it: " + (typeof why !== "undefined" ? why : ""), "not-spam": "Marked as not spam. It's back in the inbox." }[saved];
+    "ai-triaged": "AI summary updated.", "ai-error": "The AI couldn't summarize it: " + (typeof why !== "undefined" ? why : ""), "not-spam": "Marked as not spam. It's back in the inbox.",
+    "not-spam-sent": "Marked as not spam. It's back in the inbox, and the emails the spam flag held back are on their way: the confirmation to them and the notice to their owner.",
+    "ai-accepted": "AI suggestion accepted.", "ai-changed": "Saved your choice. The AI's suggestion was logged as overridden." }[saved];
   var isErr = ["confirm-needed", "reply-empty", "reply-placeholders", "ai-error"].indexOf(saved) >= 0;
   var latest = inquiries[0] || {};
   var looksSpam = c.is_spam || (latest.spam_score >= 5);
@@ -85,6 +87,7 @@
             <p class="m0"><%= t.summary %></p>
             <% if (t.next_step) { %><p class="m0 muted">Suggested next step: <%= t.next_step %></p><% } %>
           </div>
+          <% if (i === latest && t.suggested_type) { %><%- include("../partials/ai-suggestions", { t: t, c: c, canEdit: canEdit, reviews: aiReviews, staff: staff, pillars: pillarList, inq: inq, csrf: csrf }) %><% } %>
         <% } %>
         <p class="muted m0 crm-meta">
           <% if (i.pillars) { %>Interested in: <%= i.pillars %>. <% } %>

@@ -200,7 +200,7 @@ const STORY_LIVE = "u.status = 'published' and u.published_on <= current_date";
 const STORY_PHOTO = `case when sp.id is null or (sp.status = 'published' and (not sp.shows_children or sp.guardian_consent))
   then u.photo end as photo`;
 async function newsUpdates(limit, pillarId = null) {
-  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.art, u.photo_alt, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
     from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
     where ${STORY_LIVE} and ($2::int is null or u.pillar_id = $2)
     order by u.published_on desc, u.id desc limit $1`, [limit, pillarId]);
