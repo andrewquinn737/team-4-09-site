@@ -2,12 +2,11 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: "Our people",
-  heroTitle: "Meet the People",
-  heroLead: "The people behind Solomon Rise & Care Association and the local team carrying the work forward.",
-  heroPhoto: founderPhoto ? founderPhoto.file : null,
-  heroTheme: "coral",
-  heroWave: Boolean(founderPhoto)
+  heroEyebrow: t("staff.hero-eyebrow", "Our people"),
+  heroTitle: t("staff.hero-title", "Meet the People"),
+  heroLead: t("staff.hero-lead", "The people behind Solomon Rise & Care Association and the local team carrying the work forward."),
+  heroPhoto: "about-office-team.jpg",
+  heroTheme: "coral"
 }) %>
 
 <section class="site-section site-section-sand staff-founders">
