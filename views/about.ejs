@@ -39,12 +39,16 @@
 </section>
 
 <section class="site-section about-story" aria-labelledby="about-story-heading">
+  <%
+    var originalHistory = text.history === "Corey and Janis Lindley founded Solomon Rise & Care Association with the support of local Solomon Islander citizens, to address the humanitarian needs they saw while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund its work today. Needs are identified locally, through Church leaders, Relief Society sisters and ministering assignments, and projects employ local people, so each one provides both a livelihood and service.";
+    var usesDefaultOrigins = originalHistory && !Object.prototype.hasOwnProperty.call(text, "about.story-origins");
+  %>
   <div class="wrap about-story-layout center-items">
     <div class="about-story-copy">
       <span class="eyebrow"><%= t("about.our-story", "Our story") %></span>
       <h2 id="about-story-heading"><%= t("about.how-it-started", "How it started.") %></h2>
       <%# Refresh the original seed copy while keeping any history saved by staff. %>
-      <% if (text.history === "Corey and Janis Lindley founded Solomon Rise & Care Association with the support of local Solomon Islander citizens, to address the humanitarian needs they saw while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund its work today. Needs are identified locally, through Church leaders, Relief Society sisters and ministering assignments, and projects employ local people, so each one provides both a livelihood and service.") { %>
+      <% if (originalHistory) { %>
         <p><%= t("about.story-origins", "During an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints, Corey and Janis Lindley saw humanitarian needs firsthand. They founded Solomon Rise & Care Association with local Solomon Islanders and still fund its work.") %></p>
         <p><%= t("about.story-local-work", "Church leaders, Relief Society sisters and ministering assignments help identify needs locally. The association hires local people for each project, providing livelihoods as well as services.") %></p>
       <% } else { %>
@@ -54,17 +58,26 @@
       <% } %>
     </div>
     <figure class="gallery-one about-story-founders">
-      <% if (founderPhoto) { %>
-        <img class="about-story-community" src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="700" height="875" loading="lazy">
-      <% } else { %>
-        <img class="about-story-portrait" src="/img/photos/corey-lindley.png?v=<%= v %>" alt="<%= t("about.story-portrait-alt", "Corey and Janis Lindley") %>" width="872" height="768" loading="lazy">
-      <% } %>
+      <div class="about-story-photo">
+        <% if (founderPhoto) { %>
+          <div class="about-story-frame about-story-community">
+            <img src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="700" height="875" loading="lazy">
+          </div>
+        <% } else { %>
+          <div class="about-story-frame about-story-portrait">
+            <img src="/img/photos/corey-lindley.png?v=<%= v %>" alt="<%= t("about.story-portrait-alt", "Corey and Janis Lindley") %>" width="872" height="768" loading="lazy">
+          </div>
+        <% } %>
+      </div>
       <figcaption>
         <% founders.forEach(function (f) { %>
           <div class="about-story-profile">
             <h3><%= f.name %></h3>
             <span class="about-story-role"><%= f.title %></span>
-            <p><%= f.bio %></p>
+            <%# Trim the seeded bio only when the omitted facts still appear in the story. %>
+            <p><%= usesDefaultOrigins && f.bio === "Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. After serving an 18-month mission in the Solomon Islands, they founded SRCA with local Solomon Islanders and continue to fund its work. They have 8 children and 31 grandchildren."
+              ? t("about.story-founder-bio", "Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. They have eight children and 31 grandchildren.")
+              : f.bio %></p>
           </div>
         <% }) %>
         <% if (founderPhoto && founderPhoto.caption) { %>
