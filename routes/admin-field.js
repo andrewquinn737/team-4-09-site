@@ -16,7 +16,7 @@ router.use(requireLogin);
 const FIELDS = ["people_served", "employees", "hours_worked", "monthly_revenue", "note"];
 const ENTRY = `
   select e.id, e.client_uuid, e.entry_type, to_char(e.entry_date, 'YYYY-MM-DD') as entry_date, e.review_status, e.review_note,
-         e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m,
+         e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m, e.location_source,
          e.people_served, e.employees, e.hours_worked::float8 as hours_worked, e.monthly_revenue::float8 as monthly_revenue, e.note,
          e.version, e.created_at, e.updated_at, e.reviewed_at, e.posted_at, pb.name as posted_by_name,
          coalesce(pr.name, b.name) as subject, case when e.project_id is not null then 'Project' else 'Business' end as subject_kind,
@@ -152,7 +152,7 @@ router.post("/conflicts/:cid(\\d+)/resolve", requireRole("editor"), csrf, page(a
     entryId = c.entry_id;
     if (choice === "incoming") {
       const d = c.incoming_data;
-      const cols = ["project_id", "business_id", "entry_type", "entry_date", "latitude", "longitude", "gps_accuracy_m", ...FIELDS];
+      const cols = ["project_id", "business_id", "entry_type", "entry_date", "latitude", "longitude", "gps_accuracy_m", "location_source", ...FIELDS];
       await client.query(`update field_entries set ${cols.map((k, i) => `${k} = $${i + 2}`).join(", ")},
           version = version + 1, review_status = 'pending', updated_at = now(), updated_by = $${cols.length + 2} where id = $1`,
         [c.entry_id, ...cols.map((k) => d[k] ?? null), req.session.user.id]);

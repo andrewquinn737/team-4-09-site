@@ -69,7 +69,11 @@
 
   // ---------- screens ----------
   var current = null;
-  function screen(name, nodes) { current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0); }
+  var onLeave = null; // cleanup for the screen being left (the form's GPS watch)
+  function screen(name, nodes) {
+    if (onLeave) { onLeave(); onLeave = null; }
+    current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
+  }
 
   function showLogin(message) {
     var err = h("p", { class: "error", role: "alert", hidden: !message, text: message || "" });
@@ -143,7 +147,7 @@
       return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { e.sync_state === "conflict" ? showConflict(e) : showForm(e); } }, [
         h("span", { class: "entry-main" }, [
           h("strong", { text: nameFor(e.data) }),
-          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") }),
+          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
           e.review_status === "rejected" && e.review_note ? h("small", { class: "bad-text", text: "Reviewer: " + e.review_note }) : null,
           e.last_error ? h("small", { class: "bad-text", text: e.last_error }) : null,
         ]),
@@ -229,23 +233,56 @@
     what.addEventListener("change", drawTypes);
 
     // Where: GPS, captured automatically (phone GPS works without a data connection).
+    // The phone keeps listening the whole time the form is open and keeps the most accurate
+    // reading. With no signal a first fix can take a minute or more, and indoors it may never
+    // come, so if there's still no fix at Save the entry uses the chosen project's (or
+    // business's) saved location instead, marked as "no GPS" for the reviewer.
+    var gotGps = data.latitude != null && (!data.location_source || data.location_source === "gps");
+    var gpsProblem = "";
+    var watchId = null;
+    var takeNext = false; // "Try again / update location": use the next reading even if less accurate (they may have moved)
     var gpsText = h("p", { class: "muted", role: "status" });
+    function chosen() {
+      if (!what.value) return null;
+      var list = isBusiness() ? catalog.businesses : catalog.projects;
+      return list.find(function (x) { return x.id === Number(what.value.slice(1)); }) || null;
+    }
+    function fallbackText() {
+      var item = chosen();
+      if (!item) return "If it doesn't come through, saving will use the project's saved location.";
+      if (item.latitude === null) return item.name + " has no saved location, so this entry needs a GPS reading.";
+      return "If it doesn't come through, saving will use " + item.name + "'s saved location (approximate).";
+    }
     function showGps() {
-      gpsText.textContent = data.latitude != null
-        ? "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "")
-        : "Getting your location…";
+      if (gotGps) {
+        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "");
+      } else {
+        gpsText.textContent = (gpsProblem || "Getting your location… (outdoors works best; with no signal this can take a minute)") + " " + fallbackText();
+      }
     }
+    function stopGps() { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
     function getGps() {
-      if (!navigator.geolocation) { gpsText.textContent = "This phone can't share its location."; return; }
-      gpsText.textContent = "Getting your location… (outdoors works best)";
-      navigator.geolocation.getCurrentPosition(function (pos) {
+      if (!navigator.geolocation) { gpsProblem = "This phone can't share its location."; showGps(); return; }
+      stopGps();
+      gpsProblem = "";
+      showGps();
+      watchId = navigator.geolocation.watchPosition(function (pos) {
+        var acc = Math.round(pos.coords.accuracy * 10) / 10;
+        if (!takeNext && gotGps && data.gps_accuracy_m != null && acc >= data.gps_accuracy_m) return; // keep the better reading
+        takeNext = false;
         data.latitude = Number(pos.coords.latitude.toFixed(6)); data.longitude = Number(pos.coords.longitude.toFixed(6));
-        data.gps_accuracy_m = Math.round(pos.coords.accuracy * 10) / 10;
+        data.gps_accuracy_m = acc; data.location_source = "gps";
+        gotGps = true; gpsProblem = "";
         showGps();
+        if (acc <= 15) stopGps(); // accurate enough: stop to save battery
       }, function (e) {
-        gpsText.textContent = e.code === 1 ? "Location is blocked. Allow location for this app in the phone's settings, then try again." : "Couldn't get a location yet. Move outdoors and tap Try again.";
-      }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
+        if (gotGps) return;
+        if (e.code === 1) { stopGps(); gpsProblem = "Location is blocked. Allow location for this app in the phone's settings, then tap Try again."; }
+        else gpsProblem = "No GPS fix yet, still trying. Moving outdoors helps.";
+        showGps();
+      }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 60000 });
     }
+    what.addEventListener("change", showGps);
 
     // Photos with consent for each person shown.
     var photoList = h("div", { class: "stack" });
@@ -323,7 +360,15 @@
       data.business_id = isBusiness() ? Number(what.value.slice(1)) : null;
       data.entry_date = date.value;
       if (!data.entry_date) problems.push("Choose the date.");
-      if (data.latitude == null) problems.push("Wait for the GPS location (or tap Try again).");
+      if (!gotGps) {
+        var item = chosen();
+        if (item && item.latitude === null) problems.push(item.name + " has no saved location, so this entry needs a GPS reading. Move outdoors and tap Try again.");
+        // The server looks up the saved location itself; the copy here is just for this phone.
+        data.location_source = "site";
+        data.latitude = item && item.latitude != null ? item.latitude : null;
+        data.longitude = item && item.longitude != null ? item.longitude : null;
+        data.gps_accuracy_m = null;
+      }
       ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) {
         var input = metrics.querySelector("#" + k);
         data[k] = input && input.value !== "" ? Number(input.value) : null;
@@ -355,7 +400,7 @@
           return { person_name: c.person_name.trim(), consent_given: true, is_minor: !!c.is_minor, guardian_name: c.is_minor ? c.guardian_name.trim() : null, guardian_consent: !!(c.is_minor && c.guardian_consent) };
         }), complete: false, created_at: new Date().toISOString() });
       }
-      toast(navigator.onLine ? "Saved. Uploading…" : "Saved on this phone. It will upload when you have a signal.");
+      toast((navigator.onLine ? "Saved. Uploading…" : "Saved on this phone. It will upload when you have a signal.") + (gotGps ? "" : " (No GPS: used the saved location.)"));
       askBackgroundSync();
       showHome();
       if (navigator.onLine) sync(false);
@@ -375,7 +420,7 @@
           h("h2", { text: "When and where" }),
           h("label", { for: "entry_date", text: "Date" }), date,
           gpsText,
-          h("button", { class: "btn ghost small", type: "button", text: "Try again / update location", onclick: getGps }),
+          h("button", { class: "btn ghost small", type: "button", text: "Try again / update location", onclick: function () { takeNext = true; getGps(); } }),
           h("h2", { text: "Numbers" }), metrics,
           h("h2", { text: "Photos" }),
           h("p", { class: "muted", text: "Record consent for every person shown. Children need their guardian's consent." }),
@@ -389,9 +434,10 @@
         ]),
       ]),
     ]);
+    onLeave = stopGps;
     drawTypes();
     drawPhotos();
-    if (data.latitude == null) getGps(); else showGps();
+    if (gotGps) showGps(); else getGps();
   }
 
   // ---------- conflict: two versions, staff choose ----------
