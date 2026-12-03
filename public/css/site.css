@@ -591,6 +591,40 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   pointer-events: none;
 }
 
+/* ---------- About accountability cards ---------- */
+.about-accountability .home-pillar-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.about-accountability-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.about-accountability .pcard h3 { margin: 0; }
+.about-accountability .pcard::after { opacity: .08; }
+.about-accountability .home-pillar-explore { padding-top: 0; }
+
+.about-accountability-details {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.about-accountability-partners {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: .95rem;
+  line-height: 1.45;
+}
+
 /* ---------- Home "Our Impact" strip ---------- */
 .impact-strip { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
 @media (min-width: 900px) { .impact-strip { grid-template-columns: 1.1fr 1.6fr 1.5fr; } }
