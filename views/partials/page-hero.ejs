@@ -21,7 +21,7 @@
 <section class="interior-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " interior-hero-nophoto" %><%= hWave ? " interior-hero-waved" : "" %>" aria-labelledby="page-hero-title">
   <div class="wrap">
     <div class="interior-hero-copy">
-      <% if (typeof heroBack !== "undefined" && heroBack) { %><a href="<%= heroBack.href %>">← <%= heroBack.label %></a><% } %>
+      <% if (path !== "/our-businesses" && typeof heroBack !== "undefined" && heroBack) { %><a href="<%= heroBack.href %>">← <%= heroBack.label %></a><% } %>
       <% if (typeof heroEyebrow !== "undefined" && heroEyebrow) { %><p class="eyebrow"><%= heroEyebrow %></p><% } %>
       <h1 id="page-hero-title"><%= heroTitle %></h1>
       <% if (typeof heroLead !== "undefined" && heroLead) { %><p class="lead"><%= heroLead %></p><% } %>
