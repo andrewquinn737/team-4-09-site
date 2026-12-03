@@ -2430,7 +2430,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .progress::-moz-progress-bar { background: var(--green); border-radius: 999px; }
 .give-ways .card { display: flex; flex-direction: column; }
 .give-ways .card .btn { margin-top: auto; align-self: flex-start; }
-.give-bank { white-space: pre-line; font-weight: 700; color: var(--navy); }
 .give-stats { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin-bottom: 18px; }
 @media (max-width: 559.98px) { .give-stats { grid-template-columns: 1fr; } }
 .give-latest { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
@@ -3167,9 +3166,6 @@ html { scroll-behavior: smooth; }
 .interior-hero { --back-color: #fff; }
 .interior-hero:is(.site-hero-sand, .site-hero-sun) { --back-color: var(--navy); }
 
-/* Get Involved: the small "give monthly / bank transfer" line under the gift options. */
-.give-more { margin: 22px auto 0; max-width: 46rem; text-align: center; font-size: .95rem; }
-.give-more a { font-weight: 800; }
 #give, #partner { scroll-margin-top: 96px; }
 
 /* ---- Give online: payment details (design preview until Stripe is switched on) ---- */
