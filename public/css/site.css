@@ -1671,12 +1671,12 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 .about-goals .section-heading { margin-bottom: 28px; }
 
-.site-section.about-story { padding-block: clamp(32px, 5vw, 56px); }
+.site-section.about-story { padding-block: clamp(24px, 3.5vw, 40px); }
 .about-story-layout {
   display: grid;
-  gap: clamp(22px, 4vw, 48px);
+  gap: clamp(18px, 3.5vw, 40px);
 }
-.about-story-copy { max-width: 52ch; }
+.about-story-copy { max-width: 60ch; }
 .about-story-copy h2::after {
   content: "";
   display: block;
@@ -1690,22 +1690,63 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .about-story-founders figcaption p:last-child { margin-bottom: 0; }
 .about-story .about-story-founders {
   width: 100%;
-  max-width: none;
+  max-width: 440px;
   background: var(--sand);
   border: 0;
   border-radius: var(--radius);
 }
-.about-story-founders img {
-  aspect-ratio: 4 / 3;
-  max-height: 360px;
+.about-story-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 1.8vw, 20px);
+  background: #E0F1FC;
 }
-.about-story-founders .about-story-community { object-position: center 85%; }
+.about-story-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--navy);
+  opacity: .12;
+  mask: var(--hero-diamonds) left center / 56px auto repeat-y,
+    var(--hero-diamonds) right center / 56px auto repeat-y;
+  pointer-events: none;
+}
+.about-story-frame {
+  position: relative;
+  width: min(70%, 224px);
+  overflow: hidden;
+  border: 2px solid white;
+  border-radius: var(--radius);
+}
+.about-story-community {
+  aspect-ratio: 4 / 3;
+}
+.about-story-founders .about-story-community img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  object-position: center 85%;
+}
 .about-story-founders .about-story-portrait {
-  object-fit: contain;
-  background: #1b2024;
+  width: min(70%, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.about-story-founders .about-story-portrait img {
+  /* Align the source's off-center circular portrait inside the white rim. */
+  position: absolute;
+  top: -3%;
+  left: -5.3%;
+  width: 122%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: auto;
+  transform-origin: 45.3% 49.2%;
 }
 .about-story-founders figcaption {
-  padding: clamp(16px, 3vw, 24px);
+  padding: clamp(14px, 2vw, 20px);
   color: var(--ink);
   font-size: 1rem;
   font-weight: 400;
@@ -1725,7 +1766,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   font-size: .875rem;
 }
 @media (min-width: 860px) {
-  .about-story-layout { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); }
+  .about-story-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 
 .about-values .section-heading { margin-bottom: 24px; text-align: center; }
