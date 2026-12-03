@@ -811,7 +811,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   width: var(--cta-pattern-width, 40px);
   background: var(--cta-pattern-fill, var(--green));
   mask: var(--hero-diamonds) var(--cta-pattern-offset, 0px)
-    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto no-repeat;
+    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto
+    var(--cta-pattern-repeat, no-repeat);
   opacity: var(--cta-pattern-opacity, .38);
   pointer-events: none;
 }
@@ -1027,6 +1028,15 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .pillar-page .home-involved-cta:focus-visible { outline-color: var(--pillar-accent-ink); }
+
+.pillar-page .home-involved {
+  --cta-pattern-width: clamp(48px, 16vw, 152px);
+  --cta-pattern-fill: linear-gradient(to right, var(--pillar-pattern-color), transparent);
+  --cta-pattern-offset: -14px;
+  --cta-pattern-size: clamp(132px, 12vw, 152px);
+  --cta-pattern-repeat: repeat-y;
+  --cta-pattern-opacity: .16;
+}
 
 .interior-hero {
   --pillar-copy-gutter: clamp(28px, 6vw, 72px);
@@ -1625,9 +1635,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 
-.site-section.business-profiles .section-heading { margin-bottom: 30px; }
-.business-profiles .section-heading .eyebrow { display: block; margin-bottom: 10px; }
-.business-profiles .section-heading h2 { margin-bottom: 14px; }
+.site-section.business-profiles .section-heading,
+#partner .section-heading { margin-bottom: 30px; }
+.business-profiles .section-heading .eyebrow,
+#partner .section-heading .eyebrow { display: block; margin-bottom: 10px; }
+.business-profiles .section-heading h2,
+#partner .section-heading h2 { margin-bottom: 14px; }
+
+#partner > .grid { grid-auto-rows: 1fr; }
+#partner > .grid > .card { display: flex; flex-direction: column; }
+#partner > .grid > .card > .btn { align-self: flex-start; margin-top: auto; }
 
 .about-goals .section-heading { margin-bottom: 28px; }
 
@@ -2200,7 +2217,37 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .home-pillars .home-pillar-explore { padding-top: 20px; font-size: 1rem; }
 .story-photo { margin: 0 0 16px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .story-photo img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; }
-.thanks-follow { max-width: 640px; margin: 0 auto; }
+
+/* Message confirmation */
+.contact-thanks,
+.contact-thanks + .footer-waves { background: var(--navy); }
+.contact-thanks-follow {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(85, 194, 255, .3);
+}
+.contact-thanks-follow a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #fff;
+  font-size: .95rem;
+  text-decoration: none;
+}
+.contact-thanks-follow .icon {
+  flex: none;
+  margin-top: .2em;
+  color: var(--wave);
+}
+.contact-thanks-facebook {
+  color: var(--wave);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.contact-thanks-follow a:is(:hover, :focus-visible) { text-decoration: underline; }
+.contact-thanks-follow a:focus-visible { outline-color: var(--wave); }
 
 /* ---- Give online (/give/donate) and its thank-you page ---- */
 .donate-layout { display: grid; gap: 20px; align-items: start; }
@@ -2783,30 +2830,25 @@ html { scroll-behavior: smooth; }
   align-items: center;
   gap: 6px;
   width: fit-content;
-  min-height: 32px;
+  min-height: 44px;
   margin-bottom: 8px;
-  color: var(--back-color, var(--navy));
+  color: var(--back-color, var(--lagoon));
   font-size: .875rem;
-  font-weight: 800;
+  font-weight: 500;
   text-decoration: none;
-  border-radius: 4px;
+  text-underline-offset: .2em;
 }
 .back-link:hover {
-  color: var(--back-color, var(--navy));
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  text-decoration: none;
+  color: var(--back-color, var(--lagoon));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
 }
 .back-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .back-link svg { flex-shrink: 0; transform: scaleX(-1); }
 .article-hero-nav { --back-color: var(--article-accent); }
 .article-hero-nav .back-link { margin-bottom: 0; }
-.interior-hero .back-link {
-  --back-color: color-mix(in srgb, var(--pillar-accent) 60%, #111);
-  background: color-mix(in srgb, var(--pillar-accent) 10%, white);
-  padding-inline: 8px;
-}
-.interior-hero .back-link:hover { background: color-mix(in srgb, var(--pillar-accent) 20%, white); }
-.interior-hero .back-link:focus-visible { outline-color: var(--pillar-hero-ink); }
+.interior-hero { --back-color: #fff; }
+.interior-hero:is(.site-hero-sand, .site-hero-sun) { --back-color: var(--navy); }
 
 /* Get Involved: the small "give monthly / bank transfer" line under the gift options. */
 .give-more { margin: 22px auto 0; max-width: 46rem; text-align: center; font-size: .95rem; }

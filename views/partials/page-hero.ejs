@@ -12,6 +12,7 @@
     heroBack     internal fallback URL for the Back link
     heroBadge    short text shown in a badge under the lead (e.g. "Data as of ...")
     heroButtons  [{ href, label, sun }]  sun: true = the yellow Home-style button
+    heroFacebookUrl  optional Facebook follow link for the message confirmation
 %>
 <%
   var hTheme = typeof heroTheme !== "undefined" && heroTheme ? heroTheme : "blue";
@@ -31,6 +32,14 @@
           <% heroButtons.forEach(function (b) { %>
             <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <span class="motion-arrow" aria-hidden="true">→</span></a>
           <% }) %>
+        </div>
+      <% } %>
+      <% if (typeof heroFacebookUrl !== "undefined" && heroFacebookUrl) { %>
+        <div class="contact-thanks-follow">
+          <a href="<%= heroFacebookUrl %>" target="_blank" rel="noopener">
+            <%- icon("facebook", 16) %>
+            <span>In the meantime, follow our work on <span class="contact-thanks-facebook">Facebook</span>.</span>
+          </a>
         </div>
       <% } %>
     </div>

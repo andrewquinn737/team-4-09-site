@@ -70,45 +70,69 @@
     }
   }
 
+  // One photo's problem must never block the rest: each photo is tried on its own.
+  //   - no connection or signed out: stop the whole sync (it'll run again later)
+  //   - server busy or temporarily unable: skip this photo for now, carry on with the others
+  //   - the server refused this photo (bad size, consent, someone else's entry...): mark it
+  //     failed with the reason, stop retrying it, and let the worker retry or remove it
+  function isPermanent(err) {
+    var s = err.status;
+    return s >= 400 && s < 500 && [404, 408, 409, 425, 429].indexOf(s) < 0;
+  }
   async function pushPhotos(token, report, onProgress) {
-    var photos = (await FieldDB.all("photos")).filter(function (p) { return !p.complete; });
+    var photos = (await FieldDB.all("photos")).filter(function (p) { return !p.complete && !p.failed; });
     for (var k = 0; k < photos.length; k++) {
       var p = photos[k];
       var entry = await FieldDB.get("entries", p.entry_uuid);
       if (!entry || !entry.base_version) continue; // the entry itself must reach the server first
-      var chunks = Math.max(1, Math.ceil(p.blob.size / CHUNK));
-      var status = await api("/photos/init", { method: "POST", json: {
-        client_uuid: p.uuid, entry_uuid: p.entry_uuid, mime: p.blob.type || "image/jpeg",
-        size_bytes: p.blob.size, chunk_count: chunks, consents: p.consents || [],
-      } }, token);
-      if (!status.complete) {
-        var have = new Set(status.received || []);
-        for (var c = 0; c < chunks; c++) {
-          if (have.has(c)) continue;               // already on the server: resume after it
-          var piece = p.blob.slice(c * CHUNK, Math.min(p.blob.size, (c + 1) * CHUNK));
-          try {
-            var res = await api("/photos/" + p.uuid + "/chunks/" + c, { method: "PUT", body: piece, headers: { "Content-Type": "application/octet-stream" } }, token);
-            if (res.complete) status.complete = true;
-          } catch (err) {
-            if (err.body && err.body.restart) { c = -1; have = new Set(); continue; } // damaged: send every chunk again
-            throw err;
-          }
-          if (onProgress) onProgress(p.entry_uuid, (c + 1) / chunks);
-        }
-        if (!status.complete) status = await api("/photos/" + p.uuid, {}, token);
-        // Every chunk is on the server but the photo isn't finished (storing it failed last
-        // time): send the last chunk again, which makes the server retry putting it together.
-        if (!status.complete && status.received && status.received.length >= chunks) {
-          var last = p.blob.slice((chunks - 1) * CHUNK, p.blob.size);
-          var again = await api("/photos/" + p.uuid + "/chunks/" + (chunks - 1), { method: "PUT", body: last, headers: { "Content-Type": "application/octet-stream" } }, token);
-          if (again.complete) status.complete = true;
+      try {
+        await pushPhoto(token, p, report, onProgress);
+      } catch (err) {
+        if (err.auth || !err.status) throw err;
+        if (isPermanent(err)) {
+          p.failed = true; p.last_error = err.message || "The server refused this photo.";
+          await FieldDB.put("photos", p);
+          report.photoErrors++;
+        } else {
+          report.retryLater = true;
         }
       }
-      if (status.complete) {
-        p.complete = true;
-        await FieldDB.put("photos", p);
-        report.photos++;
+    }
+  }
+
+  async function pushPhoto(token, p, report, onProgress) {
+    var chunks = Math.max(1, Math.ceil(p.blob.size / CHUNK));
+    var status = await api("/photos/init", { method: "POST", json: {
+      client_uuid: p.uuid, entry_uuid: p.entry_uuid, mime: p.blob.type || "image/jpeg",
+      size_bytes: p.blob.size, chunk_count: chunks, consents: p.consents || [],
+    } }, token);
+    if (!status.complete) {
+      var have = new Set(status.received || []);
+      for (var c = 0; c < chunks; c++) {
+        if (have.has(c)) continue;               // already on the server: resume after it
+        var piece = p.blob.slice(c * CHUNK, Math.min(p.blob.size, (c + 1) * CHUNK));
+        try {
+          var res = await api("/photos/" + p.uuid + "/chunks/" + c, { method: "PUT", body: piece, headers: { "Content-Type": "application/octet-stream" } }, token);
+          if (res.complete) status.complete = true;
+        } catch (err) {
+          if (err.body && err.body.restart) { c = -1; have = new Set(); continue; } // damaged: send every chunk again
+          throw err;
+        }
+        if (onProgress) onProgress(p.entry_uuid, (c + 1) / chunks);
       }
+      if (!status.complete) status = await api("/photos/" + p.uuid, {}, token);
+      // Every chunk is on the server but the photo isn't finished (storing it failed last
+      // time): send the last chunk again, which makes the server retry putting it together.
+      if (!status.complete && status.received && status.received.length >= chunks) {
+        var last = p.blob.slice((chunks - 1) * CHUNK, p.blob.size);
+        var again = await api("/photos/" + p.uuid + "/chunks/" + (chunks - 1), { method: "PUT", body: last, headers: { "Content-Type": "application/octet-stream" } }, token);
+        if (again.complete) status.complete = true;
+      }
+    }
+    if (status.complete) {
+      p.complete = true; p.last_error = null;
+      await FieldDB.put("photos", p);
+      report.photos++;
     }
   }
 
@@ -159,7 +183,7 @@
   async function run(opts) {
     if (running) return running;
     running = (async function () {
-      var report = { entries: 0, photos: 0, error: null };
+      var report = { entries: 0, photos: 0, photoErrors: 0, retryLater: false, error: null };
       var token = await FieldDB.get("kv", "token");
       if (!token) return report;
       if (typeof navigator !== "undefined" && navigator.onLine === false) { report.error = "offline"; return report; }

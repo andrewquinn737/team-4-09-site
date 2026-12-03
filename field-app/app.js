@@ -56,7 +56,8 @@
     state.syncing = false; state.progress = {}; state.lastReport = report;
     state.catalog = await FieldDB.get("kv", "catalog");
     if (report.error === "auth") return showLogin("Your sign-in has expired or was turned off. Please sign in again; your saved entries are kept.");
-    if (manual && report.error === "offline") toast("No connection. Entries are saved on this phone and will upload later.");
+    if (report.photoErrors) toast(report.photoErrors + " photo" + (report.photoErrors === 1 ? "" : "s") + " couldn't upload. Open the entry marked “Photo problem” to see why.");
+    else if (manual && report.error === "offline") toast("No connection. Entries are saved on this phone and will upload later.");
     else if (manual && report.error) toast("Couldn't finish syncing: " + report.error);
     else if (manual) toast("Up to date.");
     if (current === "home") showHome();
@@ -73,7 +74,11 @@
 
   // ---------- screens ----------
   var current = null;
-  function screen(name, nodes) { current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0); }
+  var onLeave = null; // cleanup for the screen being left (the form's GPS watch)
+  function screen(name, nodes) {
+    if (onLeave) { onLeave(); onLeave = null; }
+    current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
+  }
 
   function showLogin(message) {
     var err = h("p", { class: "error", role: "alert", hidden: !message, text: message || "" });
@@ -114,21 +119,27 @@
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
     var waiting = entries.filter(function (e) { return e.sync_state === "pending"; }).length;
-    var photoWaiting = photos.filter(function (p) { return !p.complete; }).length;
+    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed; }).length;
+    var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
     var parts = [navigator.onLine ? "Online" : "Offline"];
     if (state.syncing) parts.push("syncing…");
     if (waiting) parts.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload");
     if (photoWaiting) parts.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting");
-    if (!waiting && !photoWaiting) parts.push("everything uploaded");
+    if (photoFailed) parts.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload");
+    if (!waiting && !photoWaiting && !photoFailed) parts.push("everything uploaded");
     parts.push("last synced " + ago(last));
     statusEl.textContent = parts.join(" · ");
     statusEl.className = "status " + (navigator.onLine ? "online" : "offline");
   }
 
+  function failedPhoto(e, photos) {
+    return photos.find(function (p) { return p.entry_uuid === e.client_uuid && p.failed; }) || null;
+  }
   function badge(e, photos) {
     var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
-    var unsent = mine.filter(function (p) { return !p.complete; }).length;
+    var unsent = mine.filter(function (p) { return !p.complete && !p.failed; }).length;
+    if (mine.some(function (p) { return p.failed; })) return h("span", { class: "badge warn", text: "Photo problem" });
     if (e.sync_state === "pending" || e.sync_state === "conflict") return h("span", { class: "badge", text: "Saved on phone" });
     if (e.sync_state === "proposed") return h("span", { class: "badge warn", text: "Your edit · waiting for reviewer" });
     if (state.progress[e.client_uuid] != null) return h("span", { class: "badge", text: "Uploading " + Math.round(state.progress[e.client_uuid] * 100) + "%" });
@@ -154,12 +165,13 @@
       return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { showForm(e); } }, [
         h("span", { class: "entry-main" }, [
           h("strong", { text: nameFor(e.data, e.subject) }),
-          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") }),
+          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
           e.updated_by_name && e.updated_by_name !== e.recorded_by_name ? h("small", { class: "muted", text: "Last changed by " + e.updated_by_name }) : null,
           others > 0 ? h("small", { class: "warn-text", text: others + " proposed edit" + (others === 1 ? "" : "s") + " from the team waiting for review" }) : null,
           e.outcome && OUTCOME[e.outcome.status] ? h("small", { class: e.outcome.status === "applied" ? "ok-text" : "muted", text: OUTCOME[e.outcome.status] + (e.outcome.status === "applied" && e.outcome.fields ? " (some of it)" : "") }) : null,
           e.review_status === "rejected" && e.review_note ? h("small", { class: "bad-text", text: "Reviewer: " + e.review_note }) : null,
           e.last_error ? h("small", { class: "bad-text", text: e.last_error }) : null,
+          failedPhoto(e, photos) ? h("small", { class: "bad-text", text: "Photo couldn't upload: " + failedPhoto(e, photos).last_error }) : null,
         ]),
         badge(e, photos),
       ])]);
@@ -249,23 +261,56 @@
     what.addEventListener("change", drawTypes);
 
     // Where: GPS, captured automatically (phone GPS works without a data connection).
+    // The phone keeps listening the whole time the form is open and keeps the most accurate
+    // reading. With no signal a first fix can take a minute or more, and indoors it may never
+    // come, so if there's still no fix at Save the entry uses the chosen project's (or
+    // business's) saved location instead, marked as "no GPS" for the reviewer.
+    var gotGps = data.latitude != null && (!data.location_source || data.location_source === "gps");
+    var gpsProblem = "";
+    var watchId = null;
+    var takeNext = false; // "Try again / update location": use the next reading even if less accurate (they may have moved)
     var gpsText = h("p", { class: "muted", role: "status" });
+    function chosen() {
+      if (!what.value) return null;
+      var list = isBusiness() ? catalog.businesses : catalog.projects;
+      return list.find(function (x) { return x.id === Number(what.value.slice(1)); }) || null;
+    }
+    function fallbackText() {
+      var item = chosen();
+      if (!item) return "If it doesn't come through, saving will use the project's saved location.";
+      if (item.latitude === null) return item.name + " has no saved location, so this entry needs a GPS reading.";
+      return "If it doesn't come through, saving will use " + item.name + "'s saved location (approximate).";
+    }
     function showGps() {
-      gpsText.textContent = data.latitude != null
-        ? "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "")
-        : "Getting your location…";
+      if (gotGps) {
+        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "");
+      } else {
+        gpsText.textContent = (gpsProblem || "Getting your location… (outdoors works best; with no signal this can take a minute)") + " " + fallbackText();
+      }
     }
+    function stopGps() { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
     function getGps() {
-      if (!navigator.geolocation) { gpsText.textContent = "This phone can't share its location."; return; }
-      gpsText.textContent = "Getting your location… (outdoors works best)";
-      navigator.geolocation.getCurrentPosition(function (pos) {
+      if (!navigator.geolocation) { gpsProblem = "This phone can't share its location."; showGps(); return; }
+      stopGps();
+      gpsProblem = "";
+      showGps();
+      watchId = navigator.geolocation.watchPosition(function (pos) {
+        var acc = Math.round(pos.coords.accuracy * 10) / 10;
+        if (!takeNext && gotGps && data.gps_accuracy_m != null && acc >= data.gps_accuracy_m) return; // keep the better reading
+        takeNext = false;
         data.latitude = Number(pos.coords.latitude.toFixed(6)); data.longitude = Number(pos.coords.longitude.toFixed(6));
-        data.gps_accuracy_m = Math.round(pos.coords.accuracy * 10) / 10;
+        data.gps_accuracy_m = acc; data.location_source = "gps";
+        gotGps = true; gpsProblem = "";
         showGps();
+        if (acc <= 15) stopGps(); // accurate enough: stop to save battery
       }, function (e) {
-        gpsText.textContent = e.code === 1 ? "Location is blocked. Allow location for this app in the phone's settings, then try again." : "Couldn't get a location yet. Move outdoors and tap Try again.";
-      }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 });
+        if (gotGps) return;
+        if (e.code === 1) { stopGps(); gpsProblem = "Location is blocked. Allow location for this app in the phone's settings, then tap Try again."; }
+        else gpsProblem = "No GPS fix yet, still trying. Moving outdoors helps.";
+        showGps();
+      }, { enableHighAccuracy: true, timeout: 60000, maximumAge: 60000 });
     }
+    what.addEventListener("change", showGps);
 
     // Photos with consent for each person shown.
     var photoList = h("div", { class: "stack" });
@@ -276,6 +321,27 @@
     function photoCard(p, saved) {
       var img = h("img", { alt: "Photo " + (p.consents && p.consents.length ? "of " + p.consents.map(function (c) { return c.person_name; }).join(", ") : ""), width: "96", height: "72" });
       img.src = URL.createObjectURL(p.blob);
+      if (saved && p.failed) {
+        return h("div", { class: "photo" }, [img, h("div", { class: "stack grow" }, [
+          h("span", { class: "bad-text", text: "Couldn't upload: " + (p.last_error || "the server refused it.") }),
+          h("button", { class: "btn ghost small", type: "button", text: "Try again", onclick: async function () {
+            p.failed = false; p.last_error = null;
+            await FieldDB.put("photos", p);
+            drawPhotos();
+            if (!navigator.onLine) return toast("It will try again when you have a signal.");
+            await sync(false);
+            Object.assign(p, await FieldDB.get("photos", p.uuid)); // show how the retry went
+            if (current === "form") drawPhotos();
+            if (p.complete) toast("Photo uploaded.");
+          } }),
+          h("button", { class: "link", type: "button", text: "Remove photo", onclick: async function () {
+            if (!confirm("Remove this photo from the phone? It hasn't been uploaded.")) return;
+            await FieldDB.del("photos", p.uuid);
+            photos.splice(photos.indexOf(p), 1);
+            drawPhotos();
+          } }),
+        ])]);
+      }
       if (saved) {
         return h("div", { class: "photo" }, [img, h("span", { class: "muted", text: (p.complete ? "Uploaded" : "Waiting to upload") + " · " + (p.consents.length ? p.consents.length + " person(s), consent recorded" : "No people shown") })]);
       }
@@ -343,7 +409,15 @@
       data.business_id = isBusiness() ? Number(what.value.slice(1)) : null;
       data.entry_date = date.value;
       if (!data.entry_date) problems.push("Choose the date.");
-      if (data.latitude == null) problems.push("Wait for the GPS location (or tap Try again).");
+      if (!gotGps) {
+        var item = chosen();
+        if (item && item.latitude === null) problems.push(item.name + " has no saved location, so this entry needs a GPS reading. Move outdoors and tap Try again.");
+        // The server looks up the saved location itself; the copy here is just for this phone.
+        data.location_source = "site";
+        data.latitude = item && item.latitude != null ? item.latitude : null;
+        data.longitude = item && item.longitude != null ? item.longitude : null;
+        data.gps_accuracy_m = null;
+      }
       ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) {
         var input = metrics.querySelector("#" + k);
         data[k] = input && input.value !== "" ? Number(input.value) : null;
@@ -382,7 +456,7 @@
           return { person_name: c.person_name.trim(), consent_given: true, is_minor: !!c.is_minor, guardian_name: c.is_minor ? c.guardian_name.trim() : null, guardian_consent: !!(c.is_minor && c.guardian_consent) };
         }), complete: false, created_at: new Date().toISOString() });
       }
-      toast(navigator.onLine ? "Saved. Uploading…" : "Saved on this phone. It will upload when you have a signal.");
+      toast((navigator.onLine ? "Saved. Uploading…" : "Saved on this phone. It will upload when you have a signal.") + (gotGps ? "" : " (No GPS: used the saved location.)"));
       askBackgroundSync();
       showHome();
       if (navigator.onLine) sync(false);
@@ -390,7 +464,7 @@
 
     screen("form", [
       h("header", { class: "bar" }, [
-        h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }),
+        h("button", { class: "link back-link", type: "button", text: "← Back", onclick: showHome }),
         h("strong", { text: existing ? "Edit entry" : "New entry" }),
       ]),
       h("main", { class: "page" }, [
@@ -409,7 +483,7 @@
           h("h2", { text: "When and where" }),
           h("label", { for: "entry_date", text: "Date" }), date,
           gpsText,
-          h("button", { class: "btn ghost small", type: "button", text: "Try again / update location", onclick: getGps }),
+          h("button", { class: "btn ghost small", type: "button", text: "Try again / update location", onclick: function () { takeNext = true; getGps(); } }),
           h("h2", { text: "Numbers" }), metrics,
           h("h2", { text: "Photos" }),
           h("p", { class: "muted", text: "Record consent for every person shown. Children need their guardian's consent." }),
@@ -424,9 +498,10 @@
         ]),
       ]),
     ]);
+    onLeave = stopGps;
     drawTypes();
     drawPhotos();
-    if (data.latitude == null) getGps(); else showGps();
+    if (gotGps) showGps(); else getGps();
   }
 
   // ---------- start ----------

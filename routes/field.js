@@ -86,9 +86,11 @@ api.post("/logout", wrap(async (req, res) => {
 // Projects and businesses to choose from; the phone keeps a copy for offline use.
 api.get("/catalog", wrap(async (req, res) => {
   const [projects, businesses] = await Promise.all([
-    pool.query(`select pr.id, pr.name, pr.province, p.name as pillar from projects pr join pillars p on p.id = pr.pillar_id
+    pool.query(`select pr.id, pr.name, pr.province, p.name as pillar,
+                       pr.latitude::float8 as latitude, pr.longitude::float8 as longitude
+                from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'completed' order by p.sort_order, pr.name`),
-    pool.query("select id, name, province from businesses order by name"),
+    pool.query("select id, name, province, latitude::float8 as latitude, longitude::float8 as longitude from businesses order by name"),
   ]);
   res.json({ projects: projects.rows, businesses: businesses.rows, at: new Date().toISOString() });
 }));
@@ -98,8 +100,8 @@ api.get("/catalog", wrap(async (req, res) => {
 // An edit is saved straight onto the entry only when nobody else is involved: it's the
 // person who recorded it, they started from the latest version, it isn't approved yet,
 // and nobody has a proposed edit waiting. Otherwise it's kept as a proposed edit (see
-// db/migrations/015), and a reviewer on the admin site chooses which values to use.
-const { FIELDS, clean, normalize, select: entryColumns, pick, diff, same } = require("../lib/fieldEntry");
+// db/migrations/016), and a reviewer on the admin site chooses which values to use.
+const { FIELDS, clean, normalize, select: entryColumns, pick, diff, same, fillSiteLocation } = require("../lib/fieldEntry");
 const isoOrNull = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null; };
 
 api.post("/entries/sync", wrap(async (req, res) => {
@@ -117,6 +119,12 @@ api.post("/entries/sync", wrap(async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query("begin");
+      const locError = await fillSiteLocation(client, data);
+      if (locError) {
+        await client.query("rollback");
+        results.push({ client_uuid: uuid, status: "error", error: locError });
+        continue;
+      }
       const cur = (await client.query(`select e.id, e.version, e.review_status, e.recorded_by, ${entryColumns("e")}
                                        from field_entries e where e.client_uuid = $1 for update`, [uuid])).rows[0];
       let result;

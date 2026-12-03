@@ -17,7 +17,7 @@ router.use(requireLogin);
 const FIELDS = ["people_served", "employees", "hours_worked", "monthly_revenue", "note"];
 const ENTRY = `
   select e.id, e.client_uuid, e.entry_type, to_char(e.entry_date, 'YYYY-MM-DD') as entry_date, e.review_status, e.review_note,
-         e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m,
+         e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m, e.location_source,
          e.people_served, e.employees, e.hours_worked::float8 as hours_worked, e.monthly_revenue::float8 as monthly_revenue, e.note,
          e.version, e.created_at, e.updated_at, e.reviewed_at, e.posted_at, pb.name as posted_by_name,
          coalesce(pr.name, b.name) as subject, case when e.project_id is not null then 'Project' else 'Business' end as subject_kind,
@@ -88,6 +88,7 @@ function show(names, k, v) {
   if (names[k]) return names[k].get(Number(v)) || `#${v}`;
   if (k === "entry_type") return TYPE_NAMES[v] || v;
   if (k === "monthly_revenue") return `SBD ${Number(v).toLocaleString("en-US")}`;
+  if (k === "location_source") return v === "gps" ? "Phone GPS on site" : v === "project" ? "Project's saved location" : "Business's saved location";
   return String(v);
 }
 
@@ -157,6 +158,8 @@ async function decide(req, entryId, { version, picks, close }) {
     if (changedNow.length) {
       const { data, error } = FE.clean(merged);
       if (error) { await client.query("rollback"); return `That combination can't be saved: ${error}`; }
+      const locError = await FE.fillSiteLocation(client, data);
+      if (locError) { await client.query("rollback"); return `That combination can't be saved: ${locError}`; }
       await client.query(`update field_entries set ${FE.FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
           version = version + 1, updated_at = now(), updated_by = $${FE.FIELDS.length + 2} where id = $1`,
         [entryId, ...FE.FIELDS.map((k) => data[k]), req.session.user.id]);

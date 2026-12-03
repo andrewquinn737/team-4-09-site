@@ -89,7 +89,7 @@
         <li><strong>Employees:</strong>&nbsp;<%= v(e.employees) %></li>
         <li><strong>Hours worked:</strong>&nbsp;<%= v(e.hours_worked) %></li>
         <li><strong>Monthly revenue:</strong>&nbsp;<%= e.monthly_revenue != null ? "SBD " + e.monthly_revenue.toLocaleString("en-US") : "—" %></li>
-        <li><strong>GPS:</strong>&nbsp;<a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=15/<%= e.latitude %>/<%= e.longitude %>" rel="noopener" target="_blank"><%= e.latitude.toFixed(5) %>, <%= e.longitude.toFixed(5) %></a><%= e.gps_accuracy_m != null ? " (± " + Math.round(e.gps_accuracy_m) + " m)" : "" %></li>
+        <li><strong><%= e.location_source === "gps" ? "GPS" : "Location" %>:</strong>&nbsp;<a href="https://www.openstreetmap.org/?mlat=<%= e.latitude %>&mlon=<%= e.longitude %>#map=15/<%= e.latitude %>/<%= e.longitude %>" rel="noopener" target="_blank"><%= e.latitude.toFixed(5) %>, <%= e.longitude.toFixed(5) %></a><%= e.location_source === "gps" ? (e.gps_accuracy_m != null ? " (± " + Math.round(e.gps_accuracy_m) + " m)" : "") : " (the " + e.location_source + "'s saved location: the phone had no GPS fix on site)" %></li>
       </ul>
       <p><strong>Note</strong><br><%= e.note || "—" %></p>
       <p class="muted m0">The public map shows the project's location, never this exact GPS point.</p>

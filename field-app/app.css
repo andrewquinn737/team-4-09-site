@@ -26,6 +26,8 @@ textarea { min-height: 100px; }
 .btn.small { min-height: 44px; font-size: .95rem; }
 .btn:disabled { opacity: .6; }
 .link { background: none; border: 0; padding: 8px 0; font: inherit; font-weight: 700; color: var(--teal); text-decoration: underline; cursor: pointer; text-align: left; }
+.link.back-link { min-height: 44px; font-size: .875rem; font-weight: 500; text-decoration: none; text-underline-offset: .2em; }
+.link.back-link:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
 .check input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; }
 .choices { display: grid; gap: 8px; }
