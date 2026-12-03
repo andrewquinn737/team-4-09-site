@@ -49,10 +49,10 @@
     </table>
   </div>
 
-  <div class="card mt20 narrow">
+  <div class="card mt20 add-staff">
     <h2 class="admin-subtitle">Add a staff member</h2>
     <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-    <form class="form" method="post" action="/admin/users">
+    <form class="form add-staff-form" method="post" action="/admin/users">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="field"><label for="n">Name</label><input id="n" name="name" required value="<%= form.name || "" %>"></div>
       <div class="field"><label for="e">Email</label><input id="e" name="email" type="email" required value="<%= form.email || "" %>"></div>

@@ -10,31 +10,31 @@
         <h2 class="footer-heading footer-brand-heading">
           <a class="footer-brand" href="/">
             <img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145">
-            <span><strong>SR&amp;C</strong><%= s.org_name || "Solomon Rise & Care Association" %></span>
+            <span><strong><%= t("footer.sr-c", "SR&C") %></strong><%= s.org_name || "Solomon Rise & Care Association" %></span>
           </a>
         </h2>
-        <p>Supporting stronger Solomon Islands communities through education, basic needs, and sustainable employment.</p>
+        <p><%= t("footer.supporting-stronger-solomon-islands-communities", "Supporting stronger Solomon Islands communities through education, basic needs, and sustainable employment.") %></p>
       </div>
       <nav aria-labelledby="footer-explore">
-        <h2 class="footer-heading" id="footer-explore">Explore</h2>
+        <h2 class="footer-heading" id="footer-explore"><%= t("footer.explore", "Explore") %></h2>
         <ul>
-          <li><a href="/">Home</a></li>
-          <li><a href="/our-work">Our Work</a></li>
-          <li><a href="/impact">Impact</a></li>
-          <li><a href="/about">About Us</a></li>
+          <li><a href="/"><%= t("footer.home", "Home") %></a></li>
+          <li><a href="/our-work"><%= t("footer.our-work", "Our Work") %></a></li>
+          <li><a href="/impact"><%= t("footer.impact", "Impact") %></a></li>
+          <li><a href="/about"><%= t("footer.about-us", "About Us") %></a></li>
         </ul>
       </nav>
       <nav aria-labelledby="footer-involved">
-        <h2 class="footer-heading" id="footer-involved">Get Involved</h2>
+        <h2 class="footer-heading" id="footer-involved"><%= t("footer.get-involved", "Get Involved") %></h2>
         <ul>
-          <li><a href="/get-involved">Partner or give</a></li>
-          <li><a href="/contact?type=university">University projects</a></li>
-          <li><a href="/accountability">Accountability</a></li>
-          <li><a href="/contact">Contact us</a></li>
+          <li><a href="/get-involved"><%= t("footer.partner-or-give", "Partner or give") %></a></li>
+          <li><a href="/contact?type=university"><%= t("footer.university-projects", "University projects") %></a></li>
+          <li><a href="/accountability"><%= t("footer.accountability", "Accountability") %></a></li>
+          <li><a href="/contact"><%= t("footer.contact-us", "Contact us") %></a></li>
         </ul>
       </nav>
       <div>
-        <h2 class="footer-heading">Contact</h2>
+        <h2 class="footer-heading"><%= t("footer.contact", "Contact") %></h2>
         <ul class="footer-contact">
           <li><%- icon("mail", 16) %><a href="<%= s.contact_email ? "mailto:" + s.contact_email : "/contact" %>"><%= s.contact_email || "Contact us" %></a></li>
           <% if (s.contact_phones) { %>
@@ -47,20 +47,20 @@
               </span>
             </li>
           <% } %>
-          <li><%- icon("pin", 16) %><span>Honiara, Solomon Islands</span></li>
+          <li><%- icon("pin", 16) %><span><%= t("footer.honiara-solomon-islands", "Honiara, Solomon Islands") %></span></li>
         </ul>
         <% if (s.facebook_url || s.instagram_url) { %>
           <ul class="footer-social" aria-label="SRCA on social media">
-            <% if (s.facebook_url) { %><li><a href="<%= s.facebook_url %>" rel="noopener" target="_blank"><%- icon("facebook", 18) %>Facebook</a></li><% } %>
-            <% if (s.instagram_url) { %><li><a href="<%= s.instagram_url %>" rel="noopener" target="_blank"><%- icon("instagram", 18) %>Instagram</a></li><% } %>
+            <% if (s.facebook_url) { %><li><a href="<%= s.facebook_url %>" rel="noopener" target="_blank"><%- icon("facebook", 18) %><%= t("footer.facebook", "Facebook") %></a></li><% } %>
+            <% if (s.instagram_url) { %><li><a href="<%= s.instagram_url %>" rel="noopener" target="_blank"><%- icon("instagram", 18) %><%= t("footer.instagram", "Instagram") %></a></li><% } %>
           </ul>
         <% } %>
       </div>
     </div>
-    <p class="footer-disclosure">Content marked "sample" and the illustrations are placeholders until SRCA provides its own text and photos.</p>
+    <p class="footer-disclosure"><%= t("footer.content-marked-sample-and-the", "Content marked \"sample\" and the illustrations are placeholders until SRCA provides its own text and photos.") %></p>
     <div class="footer-bottom">
       <p>© <%= new Date().getFullYear() %> <%= s.org_name || "Solomon Rise & Care Association" %>.</p>
-      <a class="footer-login" href="/admin"><%- icon("lock", 14) %> Staff login</a>
+      <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.staff-login", "Staff login") %></a>
     </div>
   </div>
 </footer>

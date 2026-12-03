@@ -39,8 +39,14 @@ router.use(page(async (req, res, next) => {
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
+  // t("page.key", "default wording"): any wording on the public pages, editable in Admin > Site.
+  const text = chrome.text;
+  res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? text[key] : fallback);
+  res.locals.customNav = chrome.nav || [];
   next();
 }));
+// Admin > Site calls this after a save so the change shows at once instead of within a minute.
+router.refresh = () => { chrome.at = 0; };
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
