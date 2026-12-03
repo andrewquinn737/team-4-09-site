@@ -1377,7 +1377,7 @@ main:has(> .home-involved:last-child) + .footer-waves,
   display: grid;
   gap: 48px;
   padding-block: clamp(24px, 3vw, 32px);
-  background: var(--paper);
+  background: var(--sand);
 }
 .pillar-business-banner {
   display: grid;
