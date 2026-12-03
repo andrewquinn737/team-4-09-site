@@ -3258,29 +3258,28 @@ html { scroll-behavior: smooth; }
   width: fit-content;
   min-height: 44px;
   margin-bottom: 8px;
-  padding-inline: 8px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  color: var(--back-color, var(--lagoon));
   font-size: .875rem;
   font-weight: 800;
   text-decoration: none;
 }
-.back-link:hover {
-  color: var(--back-color, var(--lagoon));
-  background-color: color-mix(in srgb, currentColor 9%, transparent);
-  text-decoration: none;
+.back-link:any-link {
+  color: var(--back-color, var(--navy));
 }
+.public-body .back-link:hover span { text-decoration: underline; }
 .back-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .back-link svg { flex-shrink: 0; transform: scaleX(-1); }
-.article-hero-nav { --back-color: var(--article-accent); }
+.admin-body .back-link {
+  --back-color: var(--lagoon);
+  padding-inline: 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+.admin-body .back-link:hover {
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
 .article-hero-nav .back-link { margin-bottom: 0; }
 .interior-hero { --back-color: #fff; }
 .interior-hero:is(.site-hero-sand, .site-hero-sun) { --back-color: var(--navy); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .interior-hero .back-link svg { transition: translate .18s ease-out; }
-  .interior-hero .back-link:hover svg { translate: -3px 0; }
-}
 
 #give, #partner { scroll-margin-top: 96px; }
 
