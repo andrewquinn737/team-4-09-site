@@ -64,7 +64,6 @@ p { margin: 0 0 1em; }
 .site-nav ul { list-style: none; margin: 0; padding: 8px 16px 16px; }
 .site-nav a { display: block; padding: 12px 4px; text-decoration: none; color: var(--ink); font-weight: 700; border-bottom: 1px solid var(--line); }
 .site-nav a:not([data-tab])[aria-current="page"] { color: var(--lagoon); }
-.site-nav .nav-cta { margin-top: 12px; border: 0; }
 
 @media (min-width: 900px) {
   .menu-toggle { display: none; }
@@ -72,7 +71,6 @@ p { margin: 0 0 1em; }
   .site-nav ul { display: flex; align-items: center; gap: 4px; padding: 0; }
   .site-nav a { border: 0; padding: 8px 10px; border-radius: 8px; font-size: .95rem; }
   .site-nav a:hover { background: var(--sand); }
-  .site-nav .nav-cta { margin: 0 0 0 6px; }
 }
 
 /* ---------- Buttons ---------- */
@@ -310,7 +308,6 @@ body { background: var(--paper); }
   .site-nav > ul > li > a:hover { background: none; }
   .site-nav > ul > li > a:not([data-tab]):hover { color: var(--lagoon); }
   .site-nav > ul > li > a:not([data-tab])[aria-current="page"] { color: var(--navy); border-bottom-color: var(--lagoon); }
-  .site-nav .nav-cta { display: none; }
 }
 
 .site-nav a[data-tab] { --nav-underline: var(--lagoon); color: var(--navy); }
@@ -2087,11 +2084,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .pillar-select { -webkit-appearance: none; appearance: none; padding: 0 42px 0 16px; width: auto; }
 .pillar-select-wrap .icon { position: absolute; right: 14px; pointer-events: none; color: var(--navy); }
 @media (max-width: 560px) { .rtable tr.r-detail td { padding: 10px; } }
-/* Phone menu: style the Get Involved button. */
-@media (max-width: 899.98px) {
-  .site-nav .nav-cta { margin: 16px 0 6px; }
-  .site-nav .nav-cta a { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 28px; border-radius: 999px; font-size: 1rem; font-weight: 800; color: var(--navy); border: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
-}
 .map-credit { margin: 2px 0 0; font-size: .72rem; color: var(--muted); }
 
 /* ---- Admin > Social --------------------------------------------------------------- */
@@ -2100,7 +2092,6 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .social-connect { display: grid; gap: 12px; grid-template-columns: 1fr; max-width: 720px; }
 @media (min-width: 700px) { .social-connect { grid-template-columns: 1fr 1fr; } .social-connect .social-token, .social-connect .btn { grid-column: 1 / -1; } .social-connect .btn { justify-self: start; } }
 .social-accounts { display: grid; gap: 12px; }
-@media (min-width: 900px) { .social-accounts { grid-template-columns: 1fr 1fr auto; align-items: center; } }
 .social-account { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .social-account > div { display: grid; flex: 1; min-width: 0; }
 .social-account img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
@@ -2150,29 +2141,25 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .home-impact .section-heading h2 { margin: 8px 0 10px; }
 
 /* ---------- Give button in the header ---------- */
-.header-give { margin-left: auto; min-height: 38px; border-radius: 999px; padding: 0 14px; }
-.site-nav .nav-cta a svg, .header-give svg { flex-shrink: 0; }
+:is(.header-give, .header-give-phone) { margin-left: auto; min-height: 38px; border-radius: 999px; padding: 0 14px; }
+.site-nav .nav-cta a svg, :is(.header-give, .header-give-phone) svg { flex-shrink: 0; }
 @media (min-width: 900px) {
   .header-give { display: none; }
-  .site-nav .nav-cta { display: block; margin: 0 0 0 10px; }
-  .site-nav > ul > li.nav-cta > a { min-height: 44px; padding: 0 20px; border-radius: 999px; border-bottom: 0; gap: 6px; color: var(--navy); }
+  .site-nav .nav-cta { margin-left: 10px; }
+  .site-nav > ul > li.nav-cta > a { min-height: 44px; padding: 0 20px; border-radius: 999px; border-bottom: 0; gap: 6px; background: var(--sun); color: var(--navy); }
   .site-nav > ul > li.nav-cta > a:hover { background: #E8962B; color: var(--navy); }
 }
-@media (max-width: 899.98px) {
-  .site-nav .nav-cta a { gap: 8px; }
+@media (560px <= width < 900px) {
+  .site-nav .nav-cta { display: none; }
 }
-<<<<<<< HEAD
-=======
-/* Phones: the name lockup needs the room, so Give lives in the menu there. */
-/* Phones: the name lockup needs the room, so a short "Give" button replaces Get Involved. */
+/* Phones: Give fits beside the lockup, with Get Involved available in the menu. */
 .header-give-phone { display: none; }
-@media (max-width: 559.98px) {
+@media (width < 560px) {
   .header-give { display: none; }
-  .header-give-phone { display: inline-flex; margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; gap: 5px; }
-  .header-give-phone svg { flex-shrink: 0; }
+  .header-give-phone { display: inline-flex; padding-inline: 12px; gap: 5px; }
+  .site-nav .nav-cta a { display: flex; align-items: center; gap: 8px; }
 }
 
->>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
 /* ---------- Give page ---------- */
 .campaign-card { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 @media (min-width: 800px) { .campaign-card { grid-template-columns: 1.2fr 1fr; padding: 28px; } }
@@ -2239,7 +2226,7 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .mail-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--coral); display: inline-block; }
 .mail-dot.on { background: var(--green); }
 .mail-steps li { margin-bottom: 6px; }
-.mail-steps code { font-size: .88rem; }
+.mail-steps code { font-size: .88rem; overflow-wrap: anywhere; }
 @media (min-width: 700px) {
   .give-level-any { grid-column: 1 / -1; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 18px; }
   .give-level-any .give-amount, .give-level-any h3 { margin: 0; }
@@ -2616,7 +2603,7 @@ html { scroll-behavior: smooth; }
 .admin-body a.stat:hover strong { color: var(--lagoon); }
 
 /* Tables: dense rows, hover highlight. */
-.admin-body .table-wrap { border: 1px solid var(--a-line); border-radius: var(--a-r); box-shadow: none; background: var(--a-panel); }
+.admin-body .table-wrap { position: relative; border: 1px solid var(--a-line); border-radius: var(--a-r); box-shadow: none; background: var(--a-panel); }
 .admin-body table { font-size: .8125rem; }
 .admin-body th { padding: 8px 12px; font-size: .6875rem; font-weight: 800; letter-spacing: .07em; color: var(--a-muted); background: var(--a-head); border-bottom: 1px solid var(--a-line); white-space: nowrap; }
 .admin-body td { padding: 8px 12px; border-bottom: 1px solid var(--a-line-soft); }
@@ -3032,7 +3019,7 @@ html:has(> body.auth-body) { background: #0C1F33; }
 .admin-body .admin-title { line-height: 34px; }
 .admin-body .wrap > :is(.db-head, .report-head) { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .admin-body .wrap > .report-head > div:first-child { flex: 1 1 380px; min-width: 0; }
-.admin-body .wrap > :is(.db-head, .report-head) > :not(:first-child) { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; margin: 0; }
+.admin-body .wrap > :is(.db-head, .report-head) > :not(:first-child) { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; max-width: 100%; margin: 0; }
 .admin-body .wrap > :is(.db-head, .report-head) > .btn,
 .admin-body .wrap > :is(.db-head, .report-head) > :not(:first-child) .btn { min-height: 34px; padding: 0 12px; font-size: .8125rem; }
 .admin-body .wrap > :is(.db-head, .report-head) .report-range label { font-size: .8125rem; color: var(--a-muted); }
@@ -3042,7 +3029,6 @@ html:has(> body.auth-body) { background: #0C1F33; }
 
 .admin-body .form.project-form { max-width: none; }
 
-<<<<<<< HEAD
 /* Public phone and tablet layouts share the desktop navigation breakpoint. */
 @media (max-width: 899.98px) {
   .public-body {
@@ -3060,7 +3046,7 @@ html:has(> body.auth-body) { background: #0C1F33; }
   .site-header .lockup-abbr { font-size: 1.25rem; }
   .site-header .lockup-name { padding-inline-start: 6px; font-size: .8rem; overflow-wrap: anywhere; }
   .lockup-name > span { white-space: normal; }
-  .site-header :is(.header-give, .menu-toggle) { min-height: 44px; flex: none; }
+  .site-header :is(.header-give, .header-give-phone, .menu-toggle) { min-height: 44px; flex: none; }
   .site-header .menu-toggle { justify-content: center; min-width: 44px; padding-inline: 10px; }
   .site-nav ul { padding-inline: var(--mobile-gutter); }
   .public-body :is(#give, #partner, #stories, #team) { scroll-margin-top: 64px; }
@@ -3146,7 +3132,7 @@ html:has(> body.auth-body) { background: #0C1F33; }
   .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-columns > :is(:first-child, :last-child) { grid-column: 1 / -1; }
 }
-=======
+
 /* Admin > Social media: account cards side by side, refresh with the time range. */
 .social-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .social-head-actions form { margin: 0; }
@@ -3228,12 +3214,6 @@ html:has(> body.auth-body) { background: #0C1F33; }
 .cv-row { display: grid; gap: 8px; grid-template-columns: minmax(140px, 1fr) 3fr; }
 @media (max-width: 640px) { .cv-row { grid-template-columns: 1fr; } }
 
-/* Phones: logo + Give + a menu icon fit in one row (the name shows from 400px up). */
-@media (max-width: 559.98px) {
-  .site-header .menu-toggle { padding: 8px 10px; }
-  .site-header .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-@media (max-width: 399.98px) { .site-header .lockup-name { display: none; } }
 /* Hero text never starts nearly invisible, so a slow phone doesn't show it faded. */
 :is(.home-hero-copy, .interior-hero-copy) > :is(.eyebrow, h1, p) { --motion-start-opacity: .6; }
 
@@ -3356,4 +3336,3 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .site-text-hide { font-size: .85rem; color: var(--muted); margin-top: 4px; }
 .site-text-field:has(.site-text-hide input:checked) :is(input:not([type=checkbox]), textarea) { opacity: .5; }
 .version-diffs { margin: 6px 0 0; padding-left: 18px; font-size: .875rem; display: grid; gap: 4px; }
->>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
