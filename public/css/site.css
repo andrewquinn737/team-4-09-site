@@ -1649,6 +1649,38 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 .about-goals .section-heading { margin-bottom: 28px; }
 
+.about-business-section .section-heading .eyebrow { color: var(--lagoon); }
+.about-business-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.about-business-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  padding: clamp(24px, 4vw, 44px);
+}
+.about-business-copy p { max-width: 34rem; margin: 0; color: var(--muted); }
+.about-business-photo { position: relative; min-height: 220px; margin: 0; }
+.about-business-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 700px) {
+  .about-business-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .about-business-photo { min-height: 300px; }
+}
+
 .about-goal {
   padding: clamp(24px, 3vw, 32px);
   border-top: 3px solid var(--goal-accent);
