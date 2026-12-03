@@ -2575,17 +2575,6 @@ html { scroll-behavior: smooth; }
 }
 .article-hero h1 { margin: 8px 0; }
 .article-summary { margin: 12px 0 0; white-space: pre-line; }
-.article-back {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  color: var(--article-accent);
-  font-weight: 500;
-  text-decoration: none;
-}
-.article-back:hover { color: var(--article-accent); text-decoration: underline; }
-.article-back svg { flex-shrink: 0; transform: scaleX(-1); }
 
 .article-badge,
 .field-update-label {
@@ -2787,3 +2776,34 @@ html { scroll-behavior: smooth; }
 .r-chev .icon { transform: none !important; transition: transform .2s; }
 .rtable tbody tr.r-row:hover .r-chev .icon { transform: translateX(4px) !important; }
 @media (prefers-reduced-motion: reduce) { .rtable tbody tr.r-row:hover .r-chev .icon { transform: none !important; } }
+
+/* Back navigation */
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 32px;
+  margin-bottom: 8px;
+  color: var(--back-color, var(--navy));
+  font-size: .875rem;
+  font-weight: 800;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.back-link:hover {
+  color: var(--back-color, var(--navy));
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  text-decoration: none;
+}
+.back-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.back-link svg { flex-shrink: 0; transform: scaleX(-1); }
+.article-hero-nav { --back-color: var(--article-accent); }
+.article-hero-nav .back-link { margin-bottom: 0; }
+.interior-hero .back-link {
+  --back-color: color-mix(in srgb, var(--pillar-accent) 60%, #111);
+  background: color-mix(in srgb, var(--pillar-accent) 10%, white);
+  padding-inline: 8px;
+}
+.interior-hero .back-link:hover { background: color-mix(in srgb, var(--pillar-accent) 20%, white); }
+.interior-hero .back-link:focus-visible { outline-color: var(--pillar-hero-ink); }
