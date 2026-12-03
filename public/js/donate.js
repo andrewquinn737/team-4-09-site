@@ -47,9 +47,50 @@
     var otherRadio = form.querySelector('input[name="amount"][value="other"]');
     if (otherRadio && !otherRadio.checked) { otherRadio.checked = true; update(); }
   });
-  form.addEventListener("submit", function () {
+  var preview = document.querySelector("#pay[data-preview]");
+  form.addEventListener("submit", function (e) {
+    if (preview) { e.preventDefault(); showClosed(); return; } // payments not switched on yet
     if (canPay) { submit.disabled = true; submitText.textContent = "Opening secure payment…"; }
   });
+
+  // ---- Payment details (design preview until Stripe is switched on) -------------------------
+  // The card boxes belong to no form and have no name, so what's typed never leaves the page.
+  var closed = document.getElementById("pay-closed");
+  function showClosed() {
+    if (!closed) return;
+    closed.hidden = false;
+    closed.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  if (preview) {
+    var panels = preview.querySelectorAll("[data-pay]");
+    preview.addEventListener("change", function (e) {
+      if (e.target.name !== "pay_method_preview") return;
+      var m = e.target.value;
+      panels.forEach(function (p) { p.hidden = p.getAttribute("data-pay") !== m; });
+      submit.hidden = m !== "card"; // Apple Pay and Google Pay have their own buttons
+      if (closed) closed.hidden = true;
+    });
+    document.querySelectorAll("[data-pay-confirm]").forEach(function (b) { b.addEventListener("click", showClosed); });
+
+    var num = document.getElementById("cc-number");
+    var brands = preview.querySelectorAll(".pay-brand");
+    num.addEventListener("input", function () {
+      var d = num.value.replace(/\D/g, "").slice(0, 19);
+      var amex = /^3[47]/.test(d);
+      num.value = amex ? d.replace(/^(\d{0,4})(\d{0,6})(\d{0,5}).*/, function (_, a, b, c) { return [a, b, c].filter(Boolean).join(" "); })
+                       : d.replace(/(\d{4})(?=\d)/g, "$1 ");
+      var brand = /^4/.test(d) ? "visa" : /^(5[1-5]|2[2-7])/.test(d) ? "mastercard" : amex ? "amex" : "";
+      brands.forEach(function (b) { b.classList.toggle("is-dim", Boolean(brand) && b.getAttribute("data-brand") !== brand); });
+    });
+    var exp = document.getElementById("cc-exp");
+    exp.addEventListener("input", function (e) {
+      var d = exp.value.replace(/\D/g, "").slice(0, 4);
+      if (d.length === 1 && Number(d) > 1) d = "0" + d;
+      exp.value = d.length > 2 || (d.length === 2 && e.inputType !== "deleteContentBackward") ? d.slice(0, 2) + " / " + d.slice(2) : d;
+    });
+    var cvc = document.getElementById("cc-cvc");
+    cvc.addEventListener("input", function () { cvc.value = cvc.value.replace(/\D/g, "").slice(0, 4); });
+  }
   // Returning with the back button: re-enable the button.
   window.addEventListener("pageshow", function () { if (canPay) submit.disabled = false; update(); });
   update();

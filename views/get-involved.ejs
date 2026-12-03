@@ -47,18 +47,10 @@
     <div class="stat"><strong><%= n(stats.projects) %></strong><span>projects with results</span></div>
     <div class="stat"><strong><%= n(stats.jobs) %></strong><span>local jobs</span></div>
   </div>
-  <% if (latest.length) { %>
-    <ul class="give-latest">
-      <% latest.forEach(function (r) { %>
-        <li><a href="/impact/updates/<%= r.id %>"><strong><%= r.project %></strong><span class="muted"><%= r.note ? (r.note.length > 110 ? r.note.slice(0, 109) + "…" : r.note) : day(r.entry_date) %></span></a></li>
-      <% }) %>
-    </ul>
-  <% } %>
   <% if (text.where_money_goes) { %>
     <div class="card give-trust">
       <h3 class="m0">Where the money goes</h3>
-      <p class="muted"><%= text.where_money_goes %></p>
-      <a class="card-link" href="/accountability">Reports and accountability <%- icon("arrow", 16) %></a>
+      <p class="muted m0"><%= text.where_money_goes %></p>
     </div>
   <% } %>
 </div></section>
@@ -112,8 +104,5 @@
   </p>
 </div></section>
 
-<section class="site-section"><div class="wrap">
-  <%- include("partials/share-follow", { shareUrl: siteUrl + "/get-involved", shareText: "Help families in the Solomon Islands get clean water, safe homes and schooling:", shareHeading: "Can't give right now? Share this page" }) %>
-</div></section>
 
-<%- include("partials/footer", { greenWaves: true, extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
+<%- include("partials/footer", { greenWaves: true }) %>

@@ -2791,3 +2791,42 @@ html { scroll-behavior: smooth; }
 .give-more { margin: 22px auto 0; max-width: 46rem; text-align: center; font-size: .95rem; }
 .give-more a { font-weight: 800; }
 #give, #partner { scroll-margin-top: 96px; }
+
+/* ---- Give online: payment details (design preview until Stripe is switched on) ---- */
+.pay { display: grid; gap: 14px; padding-top: 6px; border-top: 1px solid var(--line) !important; padding-top: 18px !important; }
+.pay-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pay-method { cursor: pointer; display: flex; }
+.pay-method input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pay-method span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 10px; border: 1.5px solid #CFC6B6; border-radius: 10px; background: var(--paper); font-weight: 800; color: var(--navy); white-space: nowrap; }
+.pay-method input:checked + span { border-color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); background: #F4F7FA; }
+.pay-method input:focus-visible + span { outline: 3px solid #BFE3DF; outline-offset: 2px; }
+.pay-apple-mark { letter-spacing: -.01em; }
+.pay-google-mark b { color: #4285F4; }
+.pay-panel { display: grid; gap: 12px; }
+.pay-panel[hidden] { display: none; }
+.pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay-input-icon { position: relative; }
+.pay-input-icon input { padding-right: 150px; letter-spacing: .04em; }
+.pay-brands { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; pointer-events: none; }
+.pay-brand { font-size: .62rem; font-weight: 900; letter-spacing: .04em; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); background: #fff; transition: opacity .15s; }
+.pay-brand[data-brand="visa"] { color: #1A1F71; font-style: italic; }
+.pay-brand[data-brand="mastercard"] { color: #EB001B; }
+.pay-brand[data-brand="amex"] { color: #fff; background: #2E77BC; border-color: #2E77BC; }
+.pay-brand.is-dim { opacity: .25; }
+.pay-wallet { width: 100%; min-height: 54px; border-radius: 10px; font: inherit; font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.pay-wallet-apple { background: #000; color: #fff; border: 0; }
+.pay-wallet-apple:hover { background: #222; }
+.pay-wallet-google { background: #fff; color: #3C4043; border: 1.5px solid #DADCE0; }
+.pay-wallet-google:hover { background: #F8F9FA; }
+.g-blue { color: #4285F4; } .g-red { color: #EA4335; } .g-yellow { color: #FBBC05; } .g-green { color: #34A853; }
+.pay-wallet-note { margin: 0; font-size: .88rem; text-align: center; }
+.donate-submit[hidden] { display: none; }
+.pay-closed { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 10px; background: #FFF6DB; color: var(--navy); border: 1px solid #F2D27A; }
+.pay-closed[hidden] { display: none; }
+.pay-closed svg { flex: none; margin-top: 2px; }
+.donate-fine svg { vertical-align: -2px; }
+@media (max-width: 480px) {
+  .pay-input-icon input { padding-right: 12px; }
+  .pay-brands { display: none; }
+  .pay-method span { font-size: .9rem; padding: 0 6px; }
+}

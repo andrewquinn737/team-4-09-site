@@ -309,17 +309,16 @@ const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_4
 
 // Get Involved: ways to partner, proof that gifts work, the current goal, and giving.
 router.get("/get-involved", page(async (req, res) => {
-  const [levels, campaign, text, stats, latest] = await Promise.all([
+  const [levels, campaign, text, stats] = await Promise.all([
     pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
                 from giving_levels g left join pillars p on p.id = g.pillar_id where g.active order by g.sort_order, g.amount`),
     activeCampaign(),
     siteText(),
     headline(),
-    recentResults(3),
   ]);
   res.render("get-involved", {
     title: "Get Involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
-    levels: levels.rows, campaign, text, stats, latest,
+    levels: levels.rows, campaign, text, stats,
     pageDescription: "Partner with SRCA or give to fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
