@@ -121,7 +121,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </div>
   </div>
   <div class="interior-hero-photo">
-    <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
+    <img src="/img/photos/<%= photo("banner-" + pillar.slug + ".jpg", "banner-village.jpg") %>?v=<%= v %>" alt="" width="1600" height="600">
   </div>
 </section>
 

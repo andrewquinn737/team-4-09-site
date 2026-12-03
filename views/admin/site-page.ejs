@@ -30,12 +30,23 @@
               <% if (f.changed) { %><span class="tag tag-approved">Changed</span><% } %>
               <% if (f.shared) { %><span class="tag">Shared</span><% } %>
             </label>
-            <% if (long(f)) { %>
+            <% if (f.key === "core_values") { var cv = String(f.value || "").split(";").map(function (v) { var p = v.split("|"); return { name: (p[0] || "").trim(), body: (p[1] || "").trim() }; }).filter(function (v) { return v.name; }); cv.push({ name: "", body: "" }, { name: "", body: "" }); %>
+              <input type="hidden" name="<%= id %>" value="<%= f.value %>">
+              <div class="cv-rows" id="in-<%= n %>">
+                <% cv.forEach(function (v, i) { %>
+                  <div class="cv-row">
+                    <input name="cv_name" value="<%= v.name %>" maxlength="60" placeholder="Value (e.g. Integrity)" aria-label="Value <%= i + 1 %> name">
+                    <input name="cv_body" value="<%= v.body %>" maxlength="300" placeholder="What it means" aria-label="Value <%= i + 1 %> description">
+                  </div>
+                <% }) %>
+              </div>
+              <p class="muted site-text-hint">One value per row. Leave a name empty to remove that value; save to get more empty rows.</p>
+            <% } else if (long(f)) { %>
               <textarea id="in-<%= n %>" name="<%= id %>" rows="<%= rows(f) %>" maxlength="5000"><%= f.value %></textarea>
             <% } else { %>
               <input id="in-<%= n %>" name="<%= id %>" value="<%= f.value %>" maxlength="5000">
             <% } %>
-            <% if (f.hint) { %><p class="muted site-text-hint"><%= f.hint %></p><% } %>
+            <% if (f.hint && f.key !== "core_values") { %><p class="muted site-text-hint"><%= f.hint %></p><% } %>
             <% if (f.changed) { %>
               <p class="site-text-original"><span class="muted">Original:</span> <%= f.fallback || "(empty)" %>
                 <% if (canEdit) { %><button class="btn btn-ghost btn-small" type="submit" name="reset" value="<%= f.key %>">Put back the original</button><% } %></p>

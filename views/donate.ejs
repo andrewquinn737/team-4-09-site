@@ -116,13 +116,13 @@
 
       <button class="btn btn-sun donate-submit" type="button" id="donate-submit" data-pay-confirm><%- icon("lock", 18) %><span id="submit-text"><%= t("donate.give-now", "Give now") %></span></button>
       <p class="pay-closed" id="pay-closed" role="alert" hidden><%- icon("info", 18) %><span><strong><%= t("donate.online-payments-aren-t-switched", "Online payments aren't switched on yet.") %></strong> <%= t("donate.nothing-was-charged-and-your", "Nothing was charged and your card details weren't sent anywhere. Please check back soon, or") %> <a href="/contact?type=donor"><%= t("donate.tell-us-about-your-gift", "tell us about your gift") %></a>.</span></p>
-      <p class="muted donate-fine"><%- icon("lock", 14) %> <%= t("donate.payments-are-processed-securely-by", "Payments are processed securely by Stripe. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time.") %></p>
+      <p class="muted donate-fine"><%- icon("lock", 14) %> <%= t("donate.payments-are-processed-securely-by", "Payments are processed securely by Stripe. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time.") %> <a href="/privacy"><%= t("donate.privacy-link", "Privacy policy") %></a></p>
       <% } else { %>
       <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><%- icon("lock", 18) %><span id="submit-text"><%= t("donate.continue-to-secure-payment", "Continue to secure payment") %></span></button>
       <% if (demoMode) { %>
       <button class="btn donate-simulate" type="submit" formaction="/give/donate/demo" aria-describedby="donation-demo-note"><%= t("donate.simulate-successful-donation", "Simulate successful donation") %></button>
       <% } else { %>
-      <p class="muted donate-fine"><%= t("donate.you-ll-pay-on-stripe", "You'll pay on Stripe's secure page. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time by replying to your receipt email.") %></p>
+      <p class="muted donate-fine"><%= t("donate.you-ll-pay-on-stripe", "You'll pay on Stripe's secure page. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time by replying to your receipt email.") %> <a href="/privacy"><%= t("donate.privacy-link", "Privacy policy") %></a></p>
       <% } %>
       <% } %>
     </form>

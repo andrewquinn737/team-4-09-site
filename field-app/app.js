@@ -184,7 +184,8 @@
   }
 
   async function showHome() {
-    function sortKey(e) { var a = e.updated_at || "", b = e.changed_at || ""; return a > b ? a : b; }
+    // Newest first: by the date of the visit, then when it was recorded.
+    function sortKey(e) { return String(e.entry_date || "") + "|" + String(e.created_at || e.changed_at || ""); }
     var everything = (await FieldDB.all("entries")).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); });
     var isMine = function (e) { // entries made on this phone are mine; the server says for the rest
       if (e.pending_by && !e.base_version) return e.pending_by === myId(); // made here, not uploaded yet: whoever made it
@@ -198,7 +199,7 @@
     var list = h("ul", { class: "entries" }, entries.map(function (e) {
       var local = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
       var count = Math.max(local, e.server_photos || 0);
-      var by = isMine(e) ? "You" : (e.recorded_by_name || (e.pending_by && !e.base_version ? e.pending_by_name : null) || "A teammate");
+      var by = isMine(e) ? "You" : (e.recorded_by_name || (e.pending_by && !e.base_version ? e.pending_by_name : null) || "SRCA staff");
       var others = (e.pending_edits || 0) - (e.sync_state === "proposed" ? 1 : 0);
       return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () {
         if (heldEntry(e)) return toast(e.pending_by_name + " has an unsent change to this entry. It will upload when " + firstName(e.pending_by_name) + " signs in on this phone.");
@@ -523,7 +524,7 @@
         h("strong", { text: existing ? "Edit entry" : "New entry" }),
       ]),
       h("main", { class: "page" }, [
-        existing ? h("p", { class: "muted small", text: "Recorded by " + (existing.mine !== false ? "you" : existing.recorded_by_name || "a teammate") + (existing.updated_by_name ? " · last changed by " + existing.updated_by_name : "") + (existing.changed_at ? " · " + when(existing.changed_at) : "") }) : null,
+        existing ? h("p", { class: "muted small", text: "Recorded by " + (existing.mine !== false ? "you" : existing.recorded_by_name || "SRCA staff") + (existing.updated_by_name ? " · last changed by " + existing.updated_by_name : "") + (existing.changed_at ? " · " + when(existing.changed_at) : "") }) : null,
         existing && existing.sync_state === "proposed" ? h("p", { class: "note", text: "Your edit to this entry is waiting for a reviewer. You're seeing your version. Saving again replaces your earlier edit." }) : null,
         existing && existing.base_version && (existing.mine === false || existing.review_status === "approved" || existing.pending_edits) && existing.sync_state !== "proposed"
           ? h("p", { class: "note", text: existing.mine === false

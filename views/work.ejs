@@ -26,7 +26,7 @@
         pillars.forEach(function (p) { %>
         <a class="prow pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>" aria-labelledby="pillar-<%= p.slug %>-title">
           <div class="prow-photo">
-            <img src="/img/photos/pillar-<%= p.slug %>.jpg?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
+            <img src="/img/photos/<%= photo("pillar-" + p.slug + ".jpg", "banner-village.jpg") %>?v=<%= v %>" alt="" width="800" height="600" loading="lazy">
           </div>
           <div class="prow-body">
             <div>

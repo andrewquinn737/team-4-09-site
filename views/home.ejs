@@ -48,7 +48,7 @@
         <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
           <% if (pillarPhotos.has(p.slug)) { %>
             <div class="home-pillar-frame">
-              <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
+              <img class="home-pillar-photo" src="/img/photos/<%= photo(pillarPhotos.get(p.slug), "banner-village.jpg") %>"
                    alt="" width="800" height="600" loading="lazy">
             </div>
           <% } %>
@@ -87,7 +87,7 @@
       <div class="istat">
         <%- icon("people", 36) %>
         <strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
-        <span><%= t("home.people-served", "People served") %></span>
+        <span><%= t("home.people-served", "People reached across visits") %></span>
       </div>
 
       <div class="istat">

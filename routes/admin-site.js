@@ -76,6 +76,13 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
   const { rows } = await pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]);
   const have = new Map(rows.map((r) => [r.key, r.value]));
   const reset = String(req.body.reset || "");
+  // Core values come as rows of Name + Description; stored as "Name|Description;…".
+  if ("cv_name" in req.body) {
+    const arr = (v) => (Array.isArray(v) ? v : [v]).map((x) => String(x ?? "").replace(/[|;]/g, ",").trim());
+    const names = arr(req.body.cv_name), bodies = arr(req.body.cv_body);
+    const joined = names.map((nm, i) => (nm ? `${nm}|${bodies[i] || ""}` : null)).filter(Boolean).join(";");
+    if (joined) req.body["f:core_values"] = joined;
+  }
   const changed = [];
   for (const f of p.fields) {
     const name = "f:" + f.key;
@@ -118,7 +125,7 @@ const NAVS = { none: "No menu", header: "Header menu", footer: "Footer (Explore 
 // Web addresses the site already uses, so a new page can't hide one.
 const RESERVED = new Set(["admin", "field", "give", "impact", "impact-map", "our-work", "about", "contact", "stories", "get-involved",
   "our-businesses", "accountability", "unsubscribe", "img", "css", "js", "vendor", "fonts", "health", "healthz", "sitemap.xml",
-  "robots.txt", "favicon.ico", "login", "logout", "api", "static", "public", "uploads", "home", "index"]);
+  "robots.txt", "favicon.ico", "privacy", "login", "logout", "api", "static", "public", "uploads", "home", "index"]);
 const slugify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
   .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 const okHref = (h) => /^(\/(?!\/)|https?:\/\/|mailto:|tel:|#)/i.test(h);

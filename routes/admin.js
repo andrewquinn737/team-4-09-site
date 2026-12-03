@@ -395,6 +395,23 @@ router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (re
   await pool.query("update contacts set status = $2, owner_id = $3, updated_at = now() where id = $1", [id, status, ownerId]);
   if (status !== "new") await inq.markResponded(id);   // moving it along counts as responding
   await audit(req, "update", "contacts", id, { from: before, to: { status, owner_id: ownerId } });
+  // Tell the new owner by email (sent by the email queue; a no-op until email is set up).
+  if (ownerId && ownerId !== before.owner_id) {
+    const { rows } = await pool.query(`select u.email, u.name as owner, c.name, c.organization, c.email as contact_email,
+        (select i.inquiry_type from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as type,
+        (select i.message from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as message
+      from users u, contacts c where u.id = $1 and c.id = $2`, [ownerId, id]);
+    const r = rows[0];
+    if (r && r.email) {
+      const link = `${res.locals.siteUrl}/admin/inquiries/${id}`;
+      const who = r.name + (r.organization ? ` (${r.organization})` : "");
+      const body = `Hi ${String(r.owner || "").split(" ")[0]},\n\n${req.session.user.name || "A teammate"} assigned you an inquiry from ${who}${r.type ? `, a ${r.type} inquiry` : ""}.\n\n`
+        + (r.message ? `Their message:\n${String(r.message).slice(0, 1500)}\n\n` : "")
+        + `Open it to reply: ${link}\n\nPlease reply within 5 business days.`;
+      await pool.query(`insert into email_outbox (kind, to_email, subject, body) values ('staff_notice', $1, $2, $3)`,
+        [r.email, `Assigned to you: inquiry from ${who}`.slice(0, 200), body]);
+    }
+  }
   res.redirect(303, `/admin/inquiries/${id}?saved=status`);
 }));
 
@@ -461,11 +478,27 @@ router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
   let error = null;
   if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "Enter a name and a valid email.";
   else if (!["admin", "editor", "viewer", "field"].includes(role)) error = "Pick a role.";
-  else if (password.length < 12) error = "Temporary password must be at least 12 characters.";
+  else if (password && password.length < 12) error = "A temporary password must be at least 12 characters (or leave it empty to get a set-up link).";
   if (!error) {
     try {
-      await pool.query("insert into users (email, name, role, password_hash) values ($1, $2, $3, $4)",
-        [email.trim().toLowerCase(), name.trim(), role, await hashPassword(password)]);
+      // No password typed: a random one nobody knows, plus a one-time link (3 days) for the
+      // new person to choose their own, emailed to them when email is set up.
+      const { rows } = await pool.query("insert into users (email, name, role, password_hash) values ($1, $2, $3, $4) returning id",
+        [email.trim().toLowerCase(), name.trim(), role, await hashPassword(password || require("crypto").randomBytes(24).toString("base64url"))]);
+      await audit(req, "create", "users", rows[0].id, { role, setup: password ? "temporary password" : "set-up link" });
+      if (!password) {
+        const token = await resets.create(rows[0].id, { ip: req.ip, madeBy: req.session.user.id, hours: 72 });
+        const url = `${res.locals.siteUrl}/admin/reset/${token}`;
+        let emailed = false;
+        if (mailer.configured()) {
+          const where = role === "field" ? `Then sign in to the field app on your phone: ${res.locals.siteUrl}/field` : `Then sign in at ${res.locals.siteUrl}/admin`;
+          await mailer.sendNow({ kind: "password_reset", to: email.trim().toLowerCase(), subject: "Your SRCA account: choose a password",
+            body: `Hi ${name.trim().split(" ")[0]},\n\n${req.session.user.name || "An SRCA admin"} added you to the SRCA website. Choose your password here (the link works once, for 3 days):\n\n${url}\n\n${where}` })
+            .then(() => { emailed = true; }, (e) => console.error("welcome email failed:", e.message));
+        }
+        req.session.resetLink = { name: name.trim(), url, welcome: true, emailed, hours: 72 };
+        return res.redirect("/admin/users#reset-link");
+      }
       return res.redirect("/admin/users");
     } catch (err) {
       error = err.code === "23505" ? "A user with that email already exists." : "Couldn't add that user.";

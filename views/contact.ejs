@@ -138,7 +138,7 @@
         <div>
           <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required <%= values.consent === true || values.consent === "yes" ? "checked" : "" %> <%- invalid("consent") %>> <%= t("contact.i-agree-that-srca-may", "I agree that SRCA may contact me about this message.") %> <span aria-hidden="true">*</span></label>
           <% if (err("consent")) { %><p class="field-error" id="consent-error"><%= err("consent") %></p><% } %>
-          <p class="muted form-note"><%= t("contact.we-only-use-your-details", "We only use your details to reply and, if you choose, to send updates. We never sell or share them.") %></p>
+          <p class="muted form-note"><%= t("contact.we-only-use-your-details", "We only use your details to reply and, if you choose, to send updates. We never sell or share them.") %> <a href="/privacy"><%= t("contact.privacy-link", "Privacy policy") %></a></p>
         </div>
 
         <button class="btn btn-send" type="submit"><%= t("contact.send-message", "Send message") %> <%- icon("arrow", 18) %></button>

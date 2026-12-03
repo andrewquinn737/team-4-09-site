@@ -5,7 +5,7 @@
   var points = projects.map(function (p) {
     return { id: "p" + p.id, kind: "project", cat: p.pillar_slug, name: p.name,
              label: p.pillar + " · " + p.province, status: p.status,
-             detail: p.people_served.toLocaleString("en-US") + " people served · updated " + fmtDate(p.last_update),
+             detail: p.people_served.toLocaleString("en-US") + " people reached across visits · updated " + fmtDate(p.last_update),
              summary: p.latest_note || p.summary, lat: Number(p.latitude), lng: Number(p.longitude),
              people: Number(p.people_served || 0), jobs: 0 };
   }).concat(businesses.map(function (b) {
@@ -57,7 +57,7 @@
 
     <div class="impact-stats" role="group" aria-label="Headline results" aria-live="polite">
       <div class="impact-stat"><%- icon("gear", 26) %><strong class="stat-number" data-final="<%= n(stats.projects) %>"><span data-stat="projects" data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong><span><%= t("impact.projects-with-results", "Projects with results") %></span></div>
-      <div class="impact-stat"><%- icon("people", 26) %><strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-stat="people" data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong><span><%= t("impact.people-served", "People served") %></span></div>
+      <div class="impact-stat"><%- icon("people", 26) %><strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-stat="people" data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong><span><%= t("impact.people-served", "People reached across visits") %></span></div>
       <div class="impact-stat"><%- icon("bag", 26) %><strong class="stat-number" data-final="<%= n(stats.jobs) %>"><span data-stat="jobs" data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong><span><%= t("impact.local-jobs", "Local jobs") %></span></div>
       <div class="impact-stat"><%- icon("pin", 26) %><strong class="stat-number" data-final="<%= n(points.length) %>"><span data-stat="places" data-count="<%= Number(points.length || 0) %>"><%= n(points.length) %></span></strong><span><%= t("impact.places-on-the-map", "Places on the map") %></span></div>
     </div>

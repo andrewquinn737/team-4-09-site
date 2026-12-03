@@ -24,7 +24,8 @@
       <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
     <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><%= t("header.menu", "Menu") %></button>
+    <a class="btn btn-sun btn-small header-give-phone" href="/give/donate"><%- icon("heart", 16) %><%= t("header.give-phone", "Give") %></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label"><%= t("header.menu", "Menu") %></span></button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>

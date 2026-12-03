@@ -23,6 +23,7 @@ app.locals.v = Date.now().toString(36);
 // Editable wording (see routes/public.js); outside the public site it just shows the default.
 app.locals.t = (key, fallback) => fallback;
 app.locals.customNav = [];
+app.locals.photo = (file, fallback) => file;
 
 // Health check for the load balancer and Beanstalk: fast, no database, no redirects.
 app.get("/health", (req, res) => res.json({ status: "ok" }));

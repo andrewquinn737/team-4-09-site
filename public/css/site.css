@@ -2137,7 +2137,13 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .site-nav .nav-cta a { gap: 8px; }
 }
 /* Phones: the name lockup needs the room, so Give lives in the menu there. */
-@media (max-width: 559.98px) { .header-give { display: none; } }
+/* Phones: the name lockup needs the room, so a short "Give" button replaces Get Involved. */
+.header-give-phone { display: none; }
+@media (max-width: 559.98px) {
+  .header-give { display: none; }
+  .header-give-phone { display: inline-flex; margin-left: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; gap: 5px; }
+  .header-give-phone svg { flex-shrink: 0; }
+}
 
 /* ---------- Give page ---------- */
 .campaign-card { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
@@ -3083,3 +3089,23 @@ html:has(> body.auth-body) { background: #0C1F33; }
 .cp-button { text-align: center; max-width: 40rem; margin: 0 auto; }
 .cp-draft { background: #FFF4CC; color: #5A4300; text-align: center; padding: 8px 16px; font-size: 14px; }
 .cp-draft a { color: inherit; font-weight: 700; }
+
+/* Privacy policy and footer link. */
+.privacy-text h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+.privacy-text li { margin-bottom: 6px; }
+.footer-bottom { gap: 16px; }
+.footer-privacy { color: inherit; opacity: .85; margin-left: auto; font-size: .875rem; }
+.footer-privacy + .footer-login { margin-left: 0; }
+
+.cv-rows { display: grid; gap: 8px; }
+.cv-row { display: grid; gap: 8px; grid-template-columns: minmax(140px, 1fr) 3fr; }
+@media (max-width: 640px) { .cv-row { grid-template-columns: 1fr; } }
+
+/* Phones: logo + Give + a menu icon fit in one row (the name shows from 400px up). */
+@media (max-width: 559.98px) {
+  .site-header .menu-toggle { padding: 8px 10px; }
+  .site-header .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 399.98px) { .site-header .lockup-name { display: none; } }
+/* Hero text never starts nearly invisible, so a slow phone doesn't show it faded. */
+:is(.home-hero-copy, .interior-hero-copy) > :is(.eyebrow, h1, p) { --motion-start-opacity: .6; }

@@ -31,14 +31,16 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
-    const [pillars, text, nav] = await Promise.all([
+    const [pillars, text, nav, hidden] = await Promise.all([
       pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
       // Pages built in Admin > Pages & stories that should appear in the header or footer.
       pool.query(`select slug, coalesce(nullif(nav_label, ''), title) as label, nav from pages
                   where status = 'published' and nav <> 'none' order by sort_order, title`).catch(() => ({ rows: [] })),
+      // Photos the site must not show: children without a guardian's consent, or withdrawn.
+      pool.query("select file from photos where status <> 'published' or (shows_children and not guardian_consent)"),
     ]);
-    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows };
+    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)) };
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
@@ -46,6 +48,9 @@ router.use(page(async (req, res, next) => {
   const text = chrome.text;
   res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? text[key] : fallback);
   res.locals.customNav = chrome.nav || [];
+  // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
+  const hiddenPhotos = chrome.hidden || new Set();
+  res.locals.photo = (file, fallback) => (hiddenPhotos.has(file) ? fallback : file);
   next();
 }));
 // Admin > Site calls this after a save so the change shows at once instead of within a minute.
@@ -76,7 +81,7 @@ const STORY_PHOTOS = ["g-water-tank-team.jpg", "g-home-after.jpg", "g-business-c
 const TEAM_PHOTOS = ["about-office-team.jpg", "about-field-officers.jpg"];
 const publishedPhotos = (preferred, placement, count) => pool.query(
   `select file, alt_text from photos
-   where status = 'published' and placement = $2
+   where status = 'published' and placement = $2 and (not shows_children or guardian_consent)
    order by array_position($1::text[], file) nulls last, sort_order
    limit $3`, [preferred, placement, count]);
 
@@ -103,7 +108,7 @@ router.get("/about", page(async (req, res) => {
     siteText(),
     pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
     pool.query("select name, kind, website, since_year from partners order by name"),
-    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' order by sort_order"),
+    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
   ]);
   res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
@@ -138,7 +143,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                 where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
-    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' order by sort_order", [pillar.id]),
+    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
   res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
 }));
@@ -595,6 +600,10 @@ router.post("/contact", csrf, page(async (req, res) => {
   req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We'll be in touch soon!";
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));
+
+router.get("/privacy", (req, res) => {
+  res.render("privacy", { title: "Privacy policy", pageDescription: "How Solomon Rise & Care looks after the information you share when you contact us or give." });
+});
 
 router.get("/contact/thanks", (req, res) => {
   const firstName = req.session?.inquiryFirstName || "";
