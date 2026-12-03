@@ -3258,16 +3258,18 @@ html { scroll-behavior: smooth; }
   width: fit-content;
   min-height: 44px;
   margin-bottom: 8px;
+  padding-inline: 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
   color: var(--back-color, var(--lagoon));
   font-size: .875rem;
-  font-weight: 500;
+  font-weight: 800;
   text-decoration: none;
-  text-underline-offset: .2em;
 }
 .back-link:hover {
   color: var(--back-color, var(--lagoon));
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+  text-decoration: none;
 }
 .back-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .back-link svg { flex-shrink: 0; transform: scaleX(-1); }
@@ -3278,14 +3280,6 @@ html { scroll-behavior: smooth; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .interior-hero .back-link svg { transition: translate .18s ease-out; }
   .interior-hero .back-link:hover svg { translate: -3px 0; }
-}
-:is(.university-page, .contact-page) .interior-hero .wrap:has(> .back-link) {
-  position: relative;
-  padding-block: 48px calc(2 * var(--hero-padding) + var(--hero-wave-clearance) - 48px);
-}
-:is(.university-page, .contact-page) .interior-hero .wrap > .back-link {
-  position: absolute;
-  inset-block-start: 0;
 }
 
 #give, #partner { scroll-margin-top: 96px; }
@@ -3447,16 +3441,6 @@ html:has(> body.auth-body) { background: #0C1F33; }
   }
   .interior-hero .wrap:has(.back-link) { padding-top: 6px; }
   .interior-hero .back-link { margin-bottom: 4px; }
-  :is(.university-page, .contact-page) .interior-hero .wrap:has(> .back-link) {
-    padding-block: 36px 8px;
-  }
-  :is(.university-page, .contact-page) .interior-hero .wrap > .back-link {
-    min-height: 32px;
-  }
-  .interior-hero:has(+ .staff-founders) .wrap:has(> .back-link) {
-    padding-block: 0 8px;
-  }
-  .interior-hero:has(+ .staff-founders) .back-link { min-height: 32px; }
   .interior-hero:has(.interior-hero-photo) .interior-hero-copy { width: auto; }
   .home-hero .wrap::before, .interior-hero::before { opacity: .18; }
   .interior-hero::before { --diamond-bottom: var(--hero-photo-height); }
