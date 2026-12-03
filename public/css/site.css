@@ -1375,7 +1375,7 @@ main:has(> .home-involved:last-child) + .footer-waves,
 
 .pillar-business-feature {
   padding-block: clamp(24px, 3vw, 32px);
-  background: var(--teal-tint);
+  background: var(--paper);
 }
 .pillar-business-banner {
   display: grid;
@@ -1442,7 +1442,7 @@ main:has(> .home-involved:last-child) + .footer-waves,
   padding: 12px clamp(12px, 2vw, 20px);
   border-top: 4px solid var(--pillar-accent);
   border-radius: 14px;
-  background: var(--pillar-tint);
+  background: var(--paper);
   box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
   color: var(--pillar-accent-ink);
   text-align: left;
