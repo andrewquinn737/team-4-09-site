@@ -670,13 +670,15 @@ router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), 
 
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {
-  const e = await share.approvedEntry(req.params.id);
-  if (!e) return next();
+  const fieldUpdate = await share.approvedEntry(req.params.id);
+  if (!fieldUpdate) return next();
   const stories = await publishedStories();
+  const location = [fieldUpdate.project, fieldUpdate.province].filter(Boolean).join(", ");
   res.render("update", {
-    title: share.title(e), e, more: relatedStories(stories, e), headlineText: share.headline(e),
-    pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
-    ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
+    title: share.title(fieldUpdate), fieldUpdate, more: relatedStories(stories, fieldUpdate),
+    headlineText: share.headline(fieldUpdate),
+    pageDescription: (fieldUpdate.note || `An update from ${location}.`).slice(0, 200),
+    ogImage: fieldUpdate.photos.length ? `/impact/photo/${fieldUpdate.photos[0]}` : null,
     ogType: "article",
   });
 }));
