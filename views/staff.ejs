@@ -47,7 +47,9 @@
       %>
       <% profiles.forEach(function (profile) { %>
         <article class="staff-profile">
-          <img class="staff-person-photo" src="/img/photos/<%= profile.photo %>?v=<%= v %>" alt="<%= profile.alt %>" width="872" height="768" loading="lazy">
+          <div class="staff-person-photo-frame">
+            <img class="staff-person-photo" src="/img/photos/<%= profile.photo %>?v=<%= v %>" alt="<%= profile.alt %>" width="872" height="768" loading="lazy">
+          </div>
           <div class="staff-profile-copy">
             <p class="eyebrow"><%= profile.role %></p>
             <h3><%= profile.name %></h3>
