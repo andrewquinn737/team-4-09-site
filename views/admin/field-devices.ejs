@@ -1,7 +1,7 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/field" class="muted">← Field entries</a>
+  <%- include("../partials/back-link", { fallback: "/admin/field" }) %>
   <h1 class="admin-title mt8">Field phones</h1>
   <p class="muted">Each time a field worker signs in to the field app, their phone appears here. Sign-ins last 30 days and renew when the phone syncs. If a phone is lost, turn it off: it stops syncing at once. Entries already uploaded stay.</p>
   <div class="table-wrap">
