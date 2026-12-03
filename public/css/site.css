@@ -1895,11 +1895,50 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 @media (min-width: 640px) {
   .staff-profile { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
-.staff-role { padding: 24px; }
-.staff-role-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 50%; background: var(--teal-tint); color: var(--lagoon); }
-.staff-role h3 { margin: 0 0 8px; }
-.staff-role p { margin: 0; color: var(--muted); }
-.staff-note { margin: 18px 0 0; text-align: center; font-size: .9rem; }
+.staff-role-grid {
+  display: grid;
+  gap: 16px;
+  max-width: 62rem;
+  margin: 0 auto;
+}
+@media (min-width: 768px) {
+  .staff-role-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.staff-role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 18px 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.staff-role-field { --role-accent: var(--lagoon); --role-tint: var(--teal-tint); }
+.staff-role-admin {
+  --role-accent: var(--sun);
+  --role-tint: #FFF6CF;
+  --role-icon-ink: #795700;
+}
+.staff-role-management { --role-accent: var(--green); --role-tint: var(--green-tint); }
+.staff-role-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--role-tint);
+  color: var(--role-icon-ink, var(--role-accent));
+}
+.staff-role h3 { margin: 0 0 6px; }
+.staff-role.card p { max-width: 30ch; margin: 0 0 16px; color: var(--muted); }
+.staff-role::after {
+  content: "";
+  width: 36px;
+  height: 4px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--role-accent);
+}
 .about-business-feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
