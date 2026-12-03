@@ -7,6 +7,7 @@
   var invalid = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="' + k + '-error"' : ""; };
   var errorKeys = Object.keys(errors);
   var showFor = function (types) { return types.join(" "); };
+  var isPartnershipInquiry = ["business", "funder"].includes(val("inquiry_type"));
 %>
 <%- include("partials/head", { backHistoryUnsafe: true }) %>
 <%- include("partials/header", { mainClass: "contact-page" }) %>
@@ -16,7 +17,8 @@
   heroTitle: t("contact.hero-title", "We'd love to hear from you."),
   heroLead: t("contact.hero-lead", "Questions, partnerships and donations: a real person on our team will reply within 5 business days."),
   heroPhoto: "about-field-officers.jpg",
-  heroTheme: "navy"
+  heroTheme: "navy",
+  heroBack: isPartnershipInquiry ? "/get-involved" : null
 }) %>
 
 <section class="site-section site-section-sand">
