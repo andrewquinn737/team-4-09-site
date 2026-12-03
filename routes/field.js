@@ -10,8 +10,9 @@
 // Sync rules (what makes "nothing lost or duplicated" true):
 //   - Every entry and photo has a UUID made on the phone. Saving the same UUID again
 //     updates that record, so a retried upload can never create a duplicate.
-//   - Every entry has a version. An edit says which version it started from; if the
-//     server has moved on, the edit is kept as a conflict instead of overwriting.
+//   - Every entry has a version. An edit says which version it started from. When other
+//     people are involved, the edit is kept as a proposed edit instead of overwriting, and
+//     a reviewer on the admin site chooses between everyone's edits.
 //   - Photos upload in chunks; the server remembers which arrived, so an interrupted
 //     upload resumes where it stopped.
 const crypto = require("crypto");
@@ -95,68 +96,26 @@ api.get("/catalog", wrap(async (req, res) => {
 }));
 
 // ---- Entries ------------------------------------------------------------------------------
-const TYPES = ["visit", "people_served", "business_metrics", "story"];
-const FIELDS = ["project_id", "business_id", "entry_type", "entry_date", "latitude", "longitude", "gps_accuracy_m",
-  "people_served", "employees", "hours_worked", "monthly_revenue", "note", "location_source"];
+// Everyone on the field team sees every entry and can edit any of them, offline too.
+// An edit is saved straight onto the entry only when nobody else is involved: it's the
+// person who recorded it, they started from the latest version, it isn't approved yet,
+// and nobody has a proposed edit waiting. Otherwise it's kept as a proposed edit (see
+// db/migrations/016), and a reviewer on the admin site chooses which values to use.
+const { FIELDS, clean, normalize, select: entryColumns, pick, diff, same, fillSiteLocation } = require("../lib/fieldEntry");
+const isoOrNull = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null; };
 
-// Validate and normalize one entry's data. Returns { data } or { error }.
-function clean(d = {}) {
-  const num = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
-  const out = {
-    project_id: num(d.project_id), business_id: num(d.business_id),
-    entry_type: String(d.entry_type || ""), entry_date: String(d.entry_date || ""),
-    latitude: num(d.latitude), longitude: num(d.longitude), gps_accuracy_m: num(d.gps_accuracy_m),
-    people_served: num(d.people_served), employees: num(d.employees),
-    hours_worked: num(d.hours_worked), monthly_revenue: num(d.monthly_revenue),
-    note: d.note ? String(d.note).trim().slice(0, 2000) || null : null,
-  };
-  // No GPS fix on site: the phone sends "site" and the server fills in the project's (or
-  // business's) saved location in fillSiteLocation(). Older app versions send nothing = GPS.
-  const site = ["site", "project", "business"].includes(d.location_source);
-  out.location_source = !site ? "gps" : out.project_id !== null ? "project" : "business";
-  if ((out.project_id === null) === (out.business_id === null)) return { error: "Choose one project or one business." };
-  if (!TYPES.includes(out.entry_type)) return { error: "Choose an entry type." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.entry_date)) return { error: "The date is missing." };
-  if (out.location_source === "gps" && !(out.latitude !== null && out.longitude !== null && out.latitude >= -90 && out.latitude <= 90 && out.longitude >= -180 && out.longitude <= 180)) return { error: "The GPS location is missing." };
-  for (const k of ["gps_accuracy_m", "people_served", "employees", "hours_worked", "monthly_revenue"]) {
-    if (out[k] !== null && !(Number.isFinite(out[k]) && out[k] >= 0)) return { error: `${k.replace("_", " ")} must be zero or more.` };
-  }
-  for (const k of ["people_served", "employees"]) if (out[k] !== null) out[k] = Math.round(out[k]);
-  return { data: out };
-}
-
-// No GPS fix on site: use the saved location of the chosen project or business. Looked up here,
-// not taken from the phone, so the stored point is always the real project location.
-// Returns an error message, or null when the data is ready to save.
-async function fillSiteLocation(db, data) {
-  if (data.location_source === "gps") return null;
-  const table = data.location_source === "project" ? "projects" : "businesses";
-  const { rows } = await db.query(`select latitude::float8 as lat, longitude::float8 as lng from ${table} where id = $1`,
-    [data.project_id ?? data.business_id]);
-  if (!rows[0] || rows[0].lat == null || rows[0].lng == null) {
-    return "This project has no saved location, so this entry needs a GPS reading. Open it, move outdoors and save again.";
-  }
-  data.latitude = rows[0].lat; data.longitude = rows[0].lng; data.gps_accuracy_m = null;
-  return null;
-}
-
-// The same fields read back from the database, in the same shape as clean() returns.
-const ENTRY_SELECT = `id, client_uuid, version, review_status, review_note, recorded_by,
-  project_id, business_id, entry_type, to_char(entry_date, 'YYYY-MM-DD') as entry_date,
-  latitude::float8 as latitude, longitude::float8 as longitude, gps_accuracy_m::float8 as gps_accuracy_m,
-  people_served, employees, hours_worked::float8 as hours_worked, monthly_revenue::float8 as monthly_revenue, note, location_source`;
-const pick = (row) => Object.fromEntries(FIELDS.map((k) => [k, row[k] ?? null]));
-const same = (a, b) => FIELDS.every((k) => (a[k] ?? null) === (b[k] ?? null) || Number(a[k]) === Number(b[k]) && a[k] !== null && b[k] !== null);
-
-// Save a batch of entries made or edited on the phone. One result per entry.
 api.post("/entries/sync", wrap(async (req, res) => {
   const items = Array.isArray(req.body?.entries) ? req.body.entries.slice(0, 100) : [];
   const results = [];
   for (const item of items) {
     const uuid = String(item.client_uuid || "");
     if (!UUID_RE.test(uuid)) { results.push({ client_uuid: uuid, status: "error", error: "Bad entry id." }); continue; }
+    const editUuid = item.edit_uuid ? String(item.edit_uuid) : null;
+    if (editUuid && !UUID_RE.test(editUuid)) { results.push({ client_uuid: uuid, status: "error", error: "Bad edit id." }); continue; }
     const { data, error } = clean(item.data);
     if (error) { results.push({ client_uuid: uuid, status: "error", error }); continue; }
+    const editedAt = isoOrNull(item.edited_at);
+    const me = req.field.id;
     const client = await pool.connect();
     try {
       await client.query("begin");
@@ -166,38 +125,65 @@ api.post("/entries/sync", wrap(async (req, res) => {
         results.push({ client_uuid: uuid, status: "error", error: locError });
         continue;
       }
-      const cur = (await client.query(`select ${ENTRY_SELECT} from field_entries where client_uuid = $1 for update`, [uuid])).rows[0];
+      const cur = (await client.query(`select e.id, e.version, e.review_status, e.recorded_by, ${entryColumns("e")}
+                                       from field_entries e where e.client_uuid = $1 for update`, [uuid])).rows[0];
       let result;
       if (!cur) {
         const ins = await client.query(`
           insert into field_entries (client_uuid, ${FIELDS.join(", ")}, recorded_by, updated_by, device_id)
           values ($1, ${FIELDS.map((_, i) => `$${i + 2}`).join(", ")}, $${FIELDS.length + 2}, $${FIELDS.length + 2}, $${FIELDS.length + 3})
-          returning version, review_status`, [uuid, ...FIELDS.map((k) => data[k]), req.field.id, req.field.device_id]);
-        result = { status: "created", ...ins.rows[0] };
-      } else if (cur.recorded_by !== req.field.id) {
-        result = { status: "error", error: "This entry belongs to someone else." };
-      } else if (same(pick(cur), data)) {
-        // Already saved (for example, a retried upload): nothing to do.
-        result = { status: "unchanged", version: cur.version, review_status: cur.review_status };
-      } else if (Number(item.base_version) === cur.version) {
-        // Edited from the latest version: save it. Edits go back for review.
-        const upd = await client.query(`
-          update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
-            version = version + 1, review_status = 'pending', review_note = null, reviewed_by = null, reviewed_at = null,
-            updated_at = now(), updated_by = $${FIELDS.length + 2}, device_id = $${FIELDS.length + 3}
-          where client_uuid = $1 returning version, review_status`,
-          [uuid, ...FIELDS.map((k) => data[k]), req.field.id, req.field.device_id]);
-        result = { status: "updated", ...upd.rows[0] };
+          returning id, version, review_status`, [uuid, ...FIELDS.map((k) => data[k]), me, req.field.device_id]);
+        await client.query(`insert into field_entry_revisions (entry_id, kind, base_version, data, submitted_by, device_id, edited_at, status, decided_at)
+                            values ($1, 'create', 0, $2, $3, $4, $5, 'applied', now())`,
+          [ins.rows[0].id, JSON.stringify(data), me, req.field.device_id, editedAt]);
+        result = { status: "created", version: ins.rows[0].version, review_status: ins.rows[0].review_status };
       } else {
-        // Someone else changed it since this phone last saw it: keep both, don't overwrite.
-        const existing = await client.query(
-          "select id from field_entry_conflicts where entry_id = $1 and resolved_at is null and incoming_data = $2::jsonb",
-          [cur.id, JSON.stringify(data)]);
-        const conflictId = existing.rows[0]?.id || (await client.query(`
-          insert into field_entry_conflicts (entry_id, base_version, server_version, server_data, incoming_data, submitted_by, device_id)
-          values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-          [cur.id, Number(item.base_version) || 0, cur.version, JSON.stringify(pick(cur)), JSON.stringify(data), req.field.id, req.field.device_id])).rows[0].id;
-        result = { status: "conflict", conflict_id: conflictId, version: cur.version, review_status: cur.review_status };
+        const current = pick(cur);
+        const mine = editUuid ? (await client.query("select * from field_entry_revisions where client_uuid = $1 for update", [editUuid])).rows[0] : null;
+        if (mine && (mine.entry_id !== cur.id || mine.submitted_by !== me)) {
+          result = { status: "error", error: "This edit belongs to someone else." };
+        } else if (mine && mine.status !== "pending") {
+          // Already uploaded and a reviewer has decided: just report it.
+          result = { status: "proposed", revision_status: mine.status, version: cur.version, review_status: cur.review_status };
+        } else if (mine) {
+          // The same edit sent again (a retry, or changed again before the reply arrived): update it.
+          const base = mine.base_data ? normalize(mine.base_data) : current;
+          await client.query("update field_entry_revisions set data = $2, changed = $3, edited_at = coalesce($4, edited_at) where id = $1",
+            [mine.id, JSON.stringify(data), diff(data, base), editedAt]);
+          result = { status: "proposed", revision_status: "pending", version: cur.version, review_status: cur.review_status };
+        } else if (same(current, data)) {
+          // Nothing different from what's saved (for example, a retried upload).
+          result = { status: "unchanged", version: cur.version, review_status: cur.review_status };
+        } else {
+          const baseVersion = Number(item.base_version) || 0;
+          const base = item.base_data ? normalize(item.base_data) : current;
+          const waiting = Number((await client.query("select count(*) from field_entry_revisions where entry_id = $1 and status = 'pending'", [cur.id])).rows[0].count);
+          const direct = cur.recorded_by === me && baseVersion === cur.version && !waiting && cur.review_status !== "approved";
+          if (!direct && !diff(data, base).length) {
+            // They changed nothing from the version they started from; others changed it since.
+            result = { status: "unchanged", version: cur.version, review_status: cur.review_status, data: current };
+          } else if (direct) {
+            const upd = await client.query(`
+              update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
+                version = version + 1, review_status = 'pending', review_note = null, reviewed_by = null, reviewed_at = null,
+                updated_at = now(), updated_by = $${FIELDS.length + 2}, device_id = $${FIELDS.length + 3}
+              where id = $1 returning version, review_status`,
+              [cur.id, ...FIELDS.map((k) => data[k]), me, req.field.device_id]);
+            await client.query(`insert into field_entry_revisions (entry_id, client_uuid, kind, base_version, base_data, data, changed, submitted_by, device_id, edited_at, status, decided_at, decision_note)
+                                values ($1, $2, 'edit', $3, $4, $5, $6, $7, $8, $9, 'applied', now(), 'Saved directly (no one else was editing)')`,
+              [cur.id, editUuid, baseVersion, JSON.stringify(current), JSON.stringify(data), diff(data, current), me, req.field.device_id, editedAt]);
+            result = { status: "updated", ...upd.rows[0] };
+          } else {
+            // A newer edit from the same person replaces their older one that's still waiting.
+            await client.query(`update field_entry_revisions set status = 'superseded', decided_at = now()
+                                where entry_id = $1 and submitted_by = $2 and status = 'pending'`, [cur.id, me]);
+            const rev = await client.query(`
+              insert into field_entry_revisions (entry_id, client_uuid, kind, base_version, base_data, data, changed, submitted_by, device_id, edited_at)
+              values ($1, $2, 'edit', $3, $4, $5, $6, $7, $8, $9) returning id`,
+              [cur.id, editUuid, baseVersion, JSON.stringify(base), JSON.stringify(data), diff(data, base), me, req.field.device_id, editedAt]);
+            result = { status: "proposed", revision_id: rev.rows[0].id, revision_status: "pending", version: cur.version, review_status: cur.review_status };
+          }
+        }
       }
       await client.query("commit");
       results.push({ client_uuid: uuid, ...result });
@@ -212,56 +198,41 @@ api.post("/entries/sync", wrap(async (req, res) => {
   res.json({ results });
 }));
 
-// Server-side status of this person's entries (review status, version, open conflicts).
+// Every entry the team has recorded (the newest 500), so anyone can open and edit them
+// offline. ?since=<server_time from the last call> returns only what changed since then.
 api.get("/entries", wrap(async (req, res) => {
+  const since = isoOrNull(req.query.since);
   const { rows } = await pool.query(`
-    select e.client_uuid, e.version, e.review_status, e.review_note,
-           c.id as conflict_id, c.server_data, c.incoming_data
-    from field_entries e
-    left join lateral (select * from field_entry_conflicts c where c.entry_id = e.id and c.resolved_at is null
-                       order by c.id desc limit 1) c on true
-    where e.recorded_by = $1
-    order by e.updated_at desc limit 500`, [req.field.id]);
-  res.json({ entries: rows });
-}));
-
-// Choose between the two versions of a conflict: "server" keeps what's saved,
-// "incoming" or "merged" saves the given data as a new version.
-api.post("/conflicts/:id/resolve", wrap(async (req, res) => {
-  const choice = req.body?.choice;
-  if (!["server", "incoming", "merged"].includes(choice)) return res.status(400).json({ error: "Pick a version." });
-  const client = await pool.connect();
-  try {
-    await client.query("begin");
-    const c = (await client.query(`
-      select c.*, e.client_uuid, e.recorded_by from field_entry_conflicts c join field_entries e on e.id = c.entry_id
-      where c.id = $1 and c.resolved_at is null for update of c`, [req.params.id])).rows[0];
-    if (!c || c.recorded_by !== req.field.id) { await client.query("rollback"); return res.status(404).json({ error: "That conflict is already resolved." }); }
-    let version;
-    if (choice === "server") {
-      version = (await client.query("select version from field_entries where id = $1", [c.entry_id])).rows[0].version;
-    } else {
-      const { data, error } = clean(choice === "incoming" ? c.incoming_data : req.body.data);
-      if (error) { await client.query("rollback"); return res.status(400).json({ error }); }
-      const locError = await fillSiteLocation(client, data);
-      if (locError) { await client.query("rollback"); return res.status(400).json({ error: locError }); }
-      version = (await client.query(`
-        update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
-          version = version + 1, review_status = 'pending', updated_at = now(), updated_by = $${FIELDS.length + 2}
-        where id = $1 returning version`, [c.entry_id, ...FIELDS.map((k) => data[k]), req.field.id])).rows[0].version;
-    }
-    await client.query("update field_entry_conflicts set resolved_at = now(), resolved_by = $2, resolution = $3 where id = $1",
-      [c.id, req.field.id, choice]);
-    await client.query("insert into audit_log (user_id, user_email, action, table_name, row_id, details) values ($1, $2, 'resolve', 'field_entries', $3, $4)",
-      [req.field.id, req.field.email, String(c.entry_id), JSON.stringify({ conflict: c.id, choice, via: "field app" })]);
-    await client.query("commit");
-    res.json({ ok: true, version });
-  } catch (err) {
-    await client.query("rollback").catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
+    select * from (
+      select e.client_uuid, e.version, e.review_status, e.review_note, e.recorded_by, e.created_at, ${entryColumns("e")},
+             coalesce(pr.name, b.name) as subject, u.name as recorded_by_name, ub.name as updated_by_name, e.updated_at,
+             (select count(*) from field_photos p where p.entry_uuid = e.client_uuid and p.complete)::int as photos,
+             (select count(*) from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending')::int as pending_edits,
+             (select json_build_object('uuid', r.client_uuid, 'status', r.status, 'applied_fields', r.applied_fields, 'decided_at', r.decided_at)
+                from field_entry_revisions r where r.entry_id = e.id and r.submitted_by = $1 and r.kind = 'edit'
+                order by r.id desc limit 1) as my_edit,
+             greatest(e.created_at, e.updated_at, e.reviewed_at,
+               (select max(greatest(r.received_at, r.decided_at)) from field_entry_revisions r where r.entry_id = e.id),
+               (select max(p.completed_at) from field_photos p where p.entry_uuid = e.client_uuid)) as changed_at
+      from field_entries e
+      left join projects pr on pr.id = e.project_id
+      left join businesses b on b.id = e.business_id
+      left join users u on u.id = e.recorded_by
+      left join users ub on ub.id = e.updated_by
+    ) x
+    where $2::timestamptz is null or x.changed_at > $2::timestamptz - interval '2 minutes'
+    order by x.changed_at desc limit 500`, [req.field.id, since]);
+  const serverTime = (await pool.query("select now() as t")).rows[0].t;
+  res.json({
+    server_time: serverTime,
+    full: !since,
+    entries: rows.map((r) => ({
+      client_uuid: r.client_uuid, version: r.version, review_status: r.review_status, review_note: r.review_note,
+      mine: r.recorded_by === req.field.id, recorded_by_name: r.recorded_by_name, updated_by_name: r.updated_by_name,
+      created_at: r.created_at, changed_at: r.changed_at, subject: r.subject, photos: r.photos,
+      pending_edits: r.pending_edits, my_edit: r.my_edit, data: pick(r),
+    })),
+  });
 }));
 
 // ---- Photos (resumable) ---------------------------------------------------------------------
@@ -272,9 +243,10 @@ api.post("/photos/init", wrap(async (req, res) => {
   const uuid = String(b.client_uuid || "");
   const entryUuid = String(b.entry_uuid || "");
   if (!UUID_RE.test(uuid) || !UUID_RE.test(entryUuid)) return res.status(400).json({ error: "Bad photo id." });
-  const entry = (await pool.query("select recorded_by from field_entries where client_uuid = $1", [entryUuid])).rows[0];
+  const entry = (await pool.query("select id from field_entries where client_uuid = $1", [entryUuid])).rows[0];
   if (!entry) return res.status(409).json({ error: "Upload the entry before its photos." });
-  if (entry.recorded_by !== req.field.id) return res.status(403).json({ error: "This entry belongs to someone else." });
+  const already = (await pool.query("select uploaded_by from field_photos where client_uuid = $1", [uuid])).rows[0];
+  if (already && already.uploaded_by !== null && already.uploaded_by !== req.field.id) return res.status(403).json({ error: "This photo belongs to someone else." });
 
   const consents = Array.isArray(b.consents) ? b.consents.slice(0, 50) : [];
   for (const c of consents) {
@@ -290,9 +262,9 @@ api.post("/photos/init", wrap(async (req, res) => {
   try {
     await client.query("begin");
     const ins = await client.query(`
-      insert into field_photos (client_uuid, entry_uuid, mime, size_bytes, chunk_count, shows_children)
-      values ($1, $2, $3, $4, $5, $6) on conflict (client_uuid) do nothing returning id`,
-      [uuid, entryUuid, b.mime || "image/jpeg", size, chunks, consents.some((c) => c.is_minor)]);
+      insert into field_photos (client_uuid, entry_uuid, mime, size_bytes, chunk_count, shows_children, uploaded_by)
+      values ($1, $2, $3, $4, $5, $6, $7) on conflict (client_uuid) do nothing returning id`,
+      [uuid, entryUuid, b.mime || "image/jpeg", size, chunks, consents.some((c) => c.is_minor), req.field.id]);
     if (ins.rows[0]) {
       for (const c of consents) {
         await client.query(`insert into photo_consents (field_photo_id, person_name, consent_given, is_minor, guardian_name, guardian_consent)
@@ -327,10 +299,10 @@ api.put("/photos/:uuid/chunks/:idx", express.raw({ type: "*/*", limit: CHUNK_MAX
   const uuid = req.params.uuid;
   const idx = Number(req.params.idx);
   if (!UUID_RE.test(uuid) || !Number.isInteger(idx) || idx < 0) return res.status(400).json({ error: "Bad chunk." });
-  const p = (await pool.query(`select p.id, p.complete, p.chunk_count, p.size_bytes, p.mime, p.entry_uuid, e.recorded_by
+  const p = (await pool.query(`select p.id, p.complete, p.chunk_count, p.size_bytes, p.mime, p.entry_uuid, coalesce(p.uploaded_by, e.recorded_by) as owner
     from field_photos p join field_entries e on e.client_uuid = p.entry_uuid where p.client_uuid = $1`, [uuid])).rows[0];
   if (!p) return res.status(404).json({ error: "Start the upload first." });
-  if (p.recorded_by !== req.field.id) return res.status(403).json({ error: "This photo belongs to someone else." });
+  if (p.owner !== req.field.id) return res.status(403).json({ error: "This photo belongs to someone else." });
   if (p.complete) return res.json({ complete: true });
   if (idx >= p.chunk_count || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: "Bad chunk." });
   await pool.query("insert into field_photo_chunks (photo_id, idx, data) values ($1, $2, $3) on conflict do nothing", [p.id, idx, req.body]);

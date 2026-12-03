@@ -21,7 +21,7 @@
 %>
 <section class="interior-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " interior-hero-nophoto" %><%= hWave ? " interior-hero-waved" : "" %>" aria-labelledby="page-hero-title">
   <div class="wrap">
-    <% if (typeof heroBack !== "undefined" && heroBack) { %><%- include("back-link", { fallback: heroBack }) %><% } %>
+    <% if (typeof heroBack !== "undefined" && heroBack) { %><%- include("back-link", { fallback: typeof heroBack === "string" ? heroBack : heroBack.href || "/" }) %><% } %>
     <div class="interior-hero-copy">
       <% if (typeof heroEyebrow !== "undefined" && heroEyebrow) { %><p class="eyebrow"><%= heroEyebrow %></p><% } %>
       <h1 id="page-hero-title"><%= heroTitle %></h1>

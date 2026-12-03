@@ -8,6 +8,7 @@
   ];
   function current(item) {
     if (item.href === "/") return path === "/";
+    if (item.tab === "about" && ["/our-businesses", "/accountability"].some(function (p) { return path === p || path.startsWith(p + "/"); })) return true;
     return path.startsWith(item.href);
   }
 %>

@@ -3,10 +3,18 @@
 <div class="wrap">
   <h1 class="admin-title mt8">Staff users</h1>
   <% if (typeof query !== "undefined" && query.reset) { %><p class="notice" role="status">Two-step sign-in reset. They'll set it up again next time they sign in.</p><% } %>
+  <% if (typeof resetLink !== "undefined" && resetLink) { %>
+    <section class="panel-card codes-card mt12" id="reset-link">
+      <h2 class="admin-subtitle m0">Password reset link for <%= resetLink.name %></h2>
+      <p class="mt8">Send this to <%= resetLink.name %> privately (in person, by text or by phone). It lets them choose a new password, works <strong>once</strong>, and stops working in 24 hours. <strong>It won't be shown again.</strong></p>
+      <p class="reset-link-box"><code><%= resetLink.url %></code></p>
+      <p class="m0"><button class="btn btn-ghost btn-small" type="button" data-copy="<%= resetLink.url %>">Copy link</button></p>
+    </section>
+  <% } %>
   <p class="muted">Admins manage everything. Editors edit and publish content. Viewers can only look. <strong>Field</strong> accounts can only sign in to the field app (<code>/field</code>) to record entries.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Last login</th><th>Two-step sign-in</th><th>Role and access</th><th><span class="sr-only">Delete</span></th></tr></thead>
+      <thead><tr><th>Name</th><th>Email</th><th>Last login</th><th>Two-step sign-in</th><th>Role and access</th><th><span class="sr-only">Password and delete</span></th></tr></thead>
       <tbody>
         <% users.forEach(function (u) { var me = user.id === u.id; %>
           <tr>
@@ -31,7 +39,8 @@
               </form>
               <% } %>
             </td>
-            <td><% if (!me) { %>
+            <td class="user-actions"><% if (!me) { %>
+              <form method="post" action="/admin/users/<%= u.id %>/reset-link"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit" <%= u.is_active ? "" : "disabled" %>>Password reset link<span class="sr-only"> for <%= u.name %></span></button></form>
               <form method="post" action="/admin/users/<%= u.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Delete<span class="sr-only"> <%= u.name %></span></button></form>
             <% } %></td>
           </tr>
@@ -54,4 +63,5 @@
   </div>
 </div>
 <script src="/js/mfa.js?v=<%= v %>"></script>
+<script src="/js/share.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>

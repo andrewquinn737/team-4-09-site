@@ -1,5 +1,5 @@
 // Admin > Field entries: review what field staff record before it reaches the public site.
-//   viewer: look   editor/admin: approve, reject, edit numbers, settle conflicts
+//   viewer: look   editor/admin: approve, reject, edit numbers, choose between proposed edits
 //   admin: see field phones and turn off a lost one
 // Only approved entries feed the public Impact page, pillar pages and headline numbers.
 const express = require("express");
@@ -8,6 +8,7 @@ const { requireLogin, requireRole, csrf } = require("../lib/auth");
 const photoStore = require("../lib/photoStore");
 const { audit } = require("../lib/dbadmin");
 const share = require("../lib/share");
+const FE = require("../lib/fieldEntry");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -23,25 +24,28 @@ const ENTRY = `
          coalesce(pr.province, b.province) as province, u.name as recorded_by_name, rv.name as reviewed_by_name,
          (select count(*) from field_photos p where p.entry_uuid = e.client_uuid)::int as photos,
          (select count(*) from field_photos p where p.entry_uuid = e.client_uuid and not p.complete)::int as photos_uploading,
-         (select count(*) from field_entry_conflicts c where c.entry_id = e.id and c.resolved_at is null)::int as open_conflicts
+         (select count(*) from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending')::int as open_edits,
+         ub.name as updated_by_name
   from field_entries e
   left join projects pr on pr.id = e.project_id
   left join businesses b on b.id = e.business_id
   left join users u on u.id = e.recorded_by
   left join users rv on rv.id = e.reviewed_by
-  left join users pb on pb.id = e.posted_by`;
+  left join users pb on pb.id = e.posted_by
+  left join users ub on ub.id = e.updated_by`;
 
 router.get("/", page(async (req, res) => {
-  const status = ["pending", "approved", "rejected", "conflicts", "all"].includes(req.query.status) ? req.query.status : "pending";
-  const where = status === "all" ? "" : status === "conflicts"
-    ? "where exists (select 1 from field_entry_conflicts c where c.entry_id = e.id and c.resolved_at is null)"
+  const asked = req.query.status === "conflicts" ? "edits" : req.query.status; // old links
+  const status = ["pending", "approved", "rejected", "edits", "all"].includes(asked) ? asked : "pending";
+  const where = status === "all" ? "" : status === "edits"
+    ? "where exists (select 1 from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending')"
     : "where e.review_status = $1";
   const { rows } = await pool.query(`${ENTRY} ${where} order by e.entry_date desc, e.id desc limit 300`, where.includes("$1") ? [status] : []);
   const counts = (await pool.query(`select
       count(*) filter (where review_status = 'pending')::int as pending,
       count(*) filter (where review_status = 'approved')::int as approved,
       count(*) filter (where review_status = 'rejected')::int as rejected,
-      (select count(distinct entry_id) from field_entry_conflicts where resolved_at is null)::int as conflicts,
+      (select count(distinct entry_id) from field_entry_revisions where status = 'pending')::int as edits,
       count(*)::int as all
     from field_entries`)).rows[0];
   res.render("admin/field-list", { title: "Field entries", entries: rows, status, counts, notice: req.query.notice || null });
@@ -73,26 +77,128 @@ router.get("/photo/:uuid", page(async (req, res, next) => {
   res.send(data);
 }));
 
+// Show a value the way people read it (project names, entry type names, money).
+async function namesFor() {
+  const [pr, bz] = await Promise.all([pool.query("select id, name from projects"), pool.query("select id, name from businesses")]);
+  return { project_id: new Map(pr.rows.map((r) => [r.id, r.name])), business_id: new Map(bz.rows.map((r) => [r.id, r.name])) };
+}
+const TYPE_NAMES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+function show(names, k, v) {
+  if (v === null || v === undefined || v === "") return "—";
+  if (names[k]) return names[k].get(Number(v)) || `#${v}`;
+  if (k === "entry_type") return TYPE_NAMES[v] || v;
+  if (k === "monthly_revenue") return `SBD ${Number(v).toLocaleString("en-US")}`;
+  if (k === "location_source") return v === "gps" ? "Phone GPS on site" : v === "project" ? "Project's saved location" : "Business's saved location";
+  return String(v);
+}
+
 router.get("/:id(\\d+)", page(async (req, res, next) => {
   const e = (await pool.query(`${ENTRY} where e.id = $1`, [req.params.id])).rows[0];
   if (!e) return next();
-  const [photos, conflicts] = await Promise.all([
-    pool.query(`select p.id, p.client_uuid, p.complete, p.size_bytes, p.shows_children,
+  const [photos, revisions, current, names] = await Promise.all([
+    pool.query(`select p.id, p.client_uuid, p.complete, p.size_bytes, p.shows_children, up.name as uploaded_by_name,
                   coalesce(json_agg(json_build_object('name', c.person_name, 'minor', c.is_minor, 'guardian', c.guardian_name,
                     'guardian_consent', c.guardian_consent, 'at', c.recorded_at) order by c.id) filter (where c.id is not null), '[]') as consents
-                from field_photos p left join photo_consents c on c.field_photo_id = p.id
-                where p.entry_uuid = $1 group by p.id order by p.id`, [e.client_uuid]),
-    pool.query(`select c.*, u.name as submitted_by_name from field_entry_conflicts c left join users u on u.id = c.submitted_by
-                where c.entry_id = $1 and c.resolved_at is null order by c.id`, [e.id]),
+                from field_photos p left join photo_consents c on c.field_photo_id = p.id left join users up on up.id = p.uploaded_by
+                where p.entry_uuid = $1 group by p.id, up.name order by p.id`, [e.client_uuid]),
+    pool.query(`select r.*, u.name as submitted_by_name, d.label as device_label, dc.name as decided_by_name
+                from field_entry_revisions r left join users u on u.id = r.submitted_by
+                left join field_devices d on d.id = r.device_id left join users dc on dc.id = r.decided_by
+                where r.entry_id = $1 order by r.id`, [e.id]),
+    pool.query(`select ${FE.select("e")} from field_entries e where e.id = $1`, [e.id]),
+    namesFor(),
   ]);
-  // Approved entries get ready-to-post Facebook/Instagram drafts.
+  const now = FE.pick(current.rows[0]);
+  // Proposed edits waiting for a decision, oldest first. For each: what they changed, and
+  // whether the entry has moved on since they started (someone else changed the same field).
+  const pending = revisions.rows.filter((r) => r.status === "pending").map((r) => {
+    const data = FE.normalize(r.data);
+    const base = r.base_data ? FE.normalize(r.base_data) : null;
+    const changed = (r.changed && r.changed.length ? r.changed : FE.diff(data, base || now)).filter((k) => FE.FIELDS.includes(k));
+    return { ...r, data, changed, stale: r.base_version < e.version,
+      clash: base ? changed.filter((k) => !FE.eq(base[k], now[k])) : [] };
+  });
+  const rows = FE.FIELDS.filter((k) => pending.some((r) => r.changed.includes(k)));
+  const fmt = (k, v) => show(names, k, v);
+  const history = revisions.rows.slice().reverse().map((r) => ({ ...r, changedLabels: (r.changed || []).map((k) => FE.LABELS[k] || k),
+    appliedLabels: r.applied_fields ? r.applied_fields.map((k) => FE.LABELS[k] || k) : null }));
   let draft = null;
   if (e.review_status === "approved") {
     const pub = await share.approvedEntry(e.id);
     const links = share.links(res.locals.siteUrl, e.id);
     draft = { links, captions: share.captions(pub, links), photos: pub.photos };
   }
-  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, conflicts: conflicts.rows, draft, notice: req.query.notice || null });
+  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, pending, rows, now, fmt, labels: FE.LABELS,
+    history, draft, notice: req.query.notice || null });
+}));
+
+// Use values from proposed edits. picks: { field: revisionId }. close: the proposals this
+// decision settles; each is marked used (all or some of its values) or not used.
+async function decide(req, entryId, { version, picks, close }) {
+  let details;
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const cur = (await client.query(`select e.version, ${FE.select("e")} from field_entries e where e.id = $1 for update`, [entryId])).rows[0];
+    if (!cur) { await client.query("rollback"); return "That entry no longer exists."; }
+    if (Number(version) !== cur.version) { await client.query("rollback"); return "Someone changed this entry while you were looking. Check the edits again, then choose."; }
+    const open = (await client.query("select * from field_entry_revisions where entry_id = $1 and status = 'pending' and id = any($2::int[]) for update",
+      [entryId, close])).rows;
+    if (!open.length) { await client.query("rollback"); return "Those edits were already decided."; }
+    const byId = new Map(open.map((r) => [r.id, r]));
+    const merged = FE.pick(cur);
+    const used = new Map();
+    for (const [k, rid] of Object.entries(picks)) {
+      const r = byId.get(Number(rid));
+      if (!r || !FE.FIELDS.includes(k)) continue;
+      merged[k] = FE.normalize(r.data)[k];
+      used.set(r.id, (used.get(r.id) || []).concat(k));
+    }
+    const changedNow = FE.diff(merged, FE.pick(cur));
+    if (changedNow.length) {
+      const { data, error } = FE.clean(merged);
+      if (error) { await client.query("rollback"); return `That combination can't be saved: ${error}`; }
+      const locError = await FE.fillSiteLocation(client, data);
+      if (locError) { await client.query("rollback"); return `That combination can't be saved: ${locError}`; }
+      await client.query(`update field_entries set ${FE.FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
+          version = version + 1, updated_at = now(), updated_by = $${FE.FIELDS.length + 2} where id = $1`,
+        [entryId, ...FE.FIELDS.map((k) => data[k]), req.session.user.id]);
+    }
+    for (const r of open) {
+      const fields = used.get(r.id) || [];
+      const all = fields.length && (r.changed || []).every((k) => fields.includes(k));
+      await client.query(`update field_entry_revisions set status = $2, applied_fields = $3, decided_by = $4, decided_at = now() where id = $1`,
+        [r.id, fields.length ? "applied" : "dismissed", fields.length && !all ? fields : null, req.session.user.id]);
+    }
+    await client.query("commit");
+    details = { changed: changedNow, used: Object.fromEntries(used), dismissed: open.filter((r) => !used.has(r.id)).map((r) => r.id) };
+  } catch (err) {
+    await client.query("rollback").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  await audit(req, "resolve", "field_entries", entryId, details); // after release: audit needs its own connection
+  return null;
+}
+const back = (res, id, msg, hash = "") => res.redirect(`/admin/field/${id}?notice=${encodeURIComponent(msg)}${hash}`);
+
+// The comparison form: for each field, keep the current value or take one proposal's.
+router.post("/:id(\\d+)/edits/decide", requireRole("editor"), csrf, page(async (req, res) => {
+  const close = [].concat(req.body.rev || []).map(Number).filter(Boolean);
+  const picks = {};
+  for (const k of FE.FIELDS) { const v = req.body[`f_${k}`]; if (v && v !== "current") picks[k] = Number(v); }
+  const err = await decide(req, req.params.id, { version: req.body.version, picks, close });
+  back(res, req.params.id, err || (Object.keys(picks).length ? "Saved your choices. The edits are settled." : "Kept the current version. The proposed edits are marked as not used."), err ? "#edits" : "");
+}));
+
+// One proposal: use everything it changed, or set it aside.
+router.post("/:id(\\d+)/edits/:rid(\\d+)/:act(apply|dismiss)", requireRole("editor"), csrf, page(async (req, res) => {
+  const r = (await pool.query("select changed from field_entry_revisions where id = $1 and entry_id = $2", [req.params.rid, req.params.id])).rows[0];
+  if (!r) return back(res, req.params.id, "That edit no longer exists.");
+  const picks = req.params.act === "apply" ? Object.fromEntries((r.changed || []).map((k) => [k, Number(req.params.rid)])) : {};
+  const err = await decide(req, req.params.id, { version: req.body.version, picks, close: [Number(req.params.rid)] });
+  back(res, req.params.id, err || (req.params.act === "apply" ? "Used that edit." : "Set that edit aside."), "#edits");
 }));
 
 // Approve or reject. Rejections need a short reason, which the field worker sees.
@@ -101,8 +207,8 @@ router.post("/:id(\\d+)/review", requireRole("editor"), csrf, page(async (req, r
   const note = String(req.body.review_note || "").trim().slice(0, 500) || null;
   if (!decision) return res.redirect(`/admin/field/${req.params.id}`);
   if (decision === "rejected" && !note) return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Add a short reason when rejecting, so the field worker knows what to fix.")}`);
-  const open = (await pool.query("select count(*)::int as n from field_entry_conflicts where entry_id = $1 and resolved_at is null", [req.params.id])).rows[0].n;
-  if (open && decision === "approved") return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Settle the conflict first, then approve.")}`);
+  const open = (await pool.query("select count(*)::int as n from field_entry_revisions where entry_id = $1 and status = 'pending'", [req.params.id])).rows[0].n;
+  if (open && decision === "approved") return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Choose between the proposed edits first, then approve.")}#edits`);
   await pool.query(`update field_entries set review_status = $2, review_note = $3, reviewed_by = $4, reviewed_at = now() where id = $1`,
     [req.params.id, decision, decision === "rejected" ? note : null, req.session.user.id]);
   await audit(req, decision === "approved" ? "approve" : "reject", "field_entries", req.params.id, { note });
@@ -132,42 +238,21 @@ router.post("/:id(\\d+)/edit", requireRole("editor"), csrf, page(async (req, res
   if (values.slice(0, 4).some((v) => v !== null && !(Number.isFinite(v) && v >= 0))) {
     return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Numbers must be zero or more.")}`);
   }
-  const before = (await pool.query(`select ${FIELDS.join(", ")} from field_entries where id = $1`, [req.params.id])).rows[0];
+  const row = (await pool.query(`select e.version, ${FE.select("e")} from field_entries e where e.id = $1`, [req.params.id])).rows[0];
+  if (!row) return res.redirect("/admin/field");
+  const before = Object.fromEntries(FIELDS.map((k) => [k, row[k]]));
+  const was = FE.pick(row);
+  const after = { ...was, ...Object.fromEntries(FIELDS.map((k, i) => [k, values[i]])) };
+  const changed = FE.diff(after, was);
+  if (!changed.length) return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Nothing changed.")}`);
   await pool.query(`update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
       version = version + 1, updated_at = now(), updated_by = $${FIELDS.length + 2} where id = $1`,
     [req.params.id, ...values, req.session.user.id]);
+  await pool.query(`insert into field_entry_revisions (entry_id, kind, base_version, base_data, data, changed, submitted_by, edited_at, status, decided_by, decided_at)
+                    values ($1, 'admin_edit', $2, $3, $4, $5, $6, now(), 'applied', $6, now())`,
+    [req.params.id, row.version, JSON.stringify(was), JSON.stringify(FE.normalize(after)), changed, req.session.user.id]);
   await audit(req, "update", "field_entries", req.params.id, { before, after: Object.fromEntries(FIELDS.map((k, i) => [k, values[i]])) });
   res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Saved.")}`);
-}));
-
-// Settle a conflict from the admin site: keep the saved version or the field worker's.
-router.post("/conflicts/:cid(\\d+)/resolve", requireRole("editor"), csrf, page(async (req, res) => {
-  const choice = req.body.choice === "incoming" ? "incoming" : "server";
-  const client = await pool.connect();
-  let entryId;
-  try {
-    await client.query("begin");
-    const c = (await client.query("select * from field_entry_conflicts where id = $1 and resolved_at is null for update", [req.params.cid])).rows[0];
-    if (!c) { await client.query("rollback"); return res.redirect("/admin/field?status=conflicts"); }
-    entryId = c.entry_id;
-    if (choice === "incoming") {
-      const d = c.incoming_data;
-      const cols = ["project_id", "business_id", "entry_type", "entry_date", "latitude", "longitude", "gps_accuracy_m", "location_source", ...FIELDS];
-      await client.query(`update field_entries set ${cols.map((k, i) => `${k} = $${i + 2}`).join(", ")},
-          version = version + 1, review_status = 'pending', updated_at = now(), updated_by = $${cols.length + 2} where id = $1`,
-        [c.entry_id, ...cols.map((k) => d[k] ?? null), req.session.user.id]);
-    }
-    await client.query("update field_entry_conflicts set resolved_at = now(), resolved_by = $2, resolution = $3 where id = $1",
-      [c.id, req.session.user.id, choice]);
-    await client.query("commit");
-  } catch (err) {
-    await client.query("rollback").catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
-  await audit(req, "resolve", "field_entries", entryId, { conflict: Number(req.params.cid), choice, via: "admin site" });
-  res.redirect(`/admin/field/${entryId}?notice=${encodeURIComponent("Conflict settled.")}`);
 }));
 
 module.exports = router;

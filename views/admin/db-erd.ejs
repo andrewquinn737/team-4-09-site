@@ -35,7 +35,7 @@
         <thead><tr><th>Child table . column</th><th>Parent table . column</th><th>Required?</th><th>On delete</th></tr></thead>
         <tbody>
           <% schema.fks.slice().sort(function (a, b) { return (a.from + a.cols).localeCompare(b.from + b.cols); }).forEach(function (fk) { %>
-            <tr><td><a href="/admin/db/t/<%= fk.from %>"><%= fk.from %></a>.<%= fk.cols.join(", ") %></td><td><a href="/admin/db/t/<%= fk.to %>"><%= fk.to %></a>.<%= fk.refCols.join(", ") %></td><td><%= fk.nullable ? "optional" : "required" %><%= fk.unique ? " · one-to-one" : "" %></td><td><%= fk.onDelete %></td></tr>
+            <tr><td><% if (isHidden(fk.from)) { %><%= fk.from %><% } else { %><a href="/admin/db/t/<%= fk.from %>"><%= fk.from %></a><% } %>.<%= fk.cols.join(", ") %></td><td><% if (isHidden(fk.to)) { %><%= fk.to %><% } else { %><a href="/admin/db/t/<%= fk.to %>"><%= fk.to %></a><% } %>.<%= fk.refCols.join(", ") %></td><td><%= fk.nullable ? "optional" : "required" %><%= fk.unique ? " · one-to-one" : "" %></td><td><%= fk.onDelete %></td></tr>
           <% }) %>
         </tbody>
       </table>

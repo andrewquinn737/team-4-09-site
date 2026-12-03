@@ -14,7 +14,7 @@
   heroTitle: text.motto || "About Solomon Rise & Care",
   heroLead: "A non-profit association serving communities across the Solomon Islands through education, basic needs and local jobs.",
   heroPhoto: "about-office-team.jpg",
-  heroTheme: "blue"
+  heroTheme: "coral"
 }) %>
 
 <section class="site-section site-section-sand about-goals">
@@ -92,14 +92,19 @@
 </section>
 <% } %>
 
-<section class="site-section site-section-sand about-page-links">
+<section class="pillar-business-feature" aria-labelledby="about-businesses-heading">
   <div class="wrap">
-    <div class="section-heading">
-      <span class="eyebrow">Learn more</span>
-      <h2>Explore our work and accountability.</h2>
-      <div class="btn-row" style="justify-content:center">
-        <a class="btn" href="/our-businesses">Our Businesses</a>
+    <div class="pillar-business-banner pillar-business-with-photo">
+      <div class="pillar-business-copy">
+        <span class="pillar-business-icon"><%- icon("storefront", 26) %></span>
+        <div>
+          <p class="eyebrow">LOCAL BUSINESSES. LASTING IMPACT.</p>
+          <h2 id="about-businesses-heading">Explore our businesses.</h2>
+          <p>Meet the community businesses creating local jobs and building a more self-sustaining future.</p>
+          <a class="btn btn-sun" href="/our-businesses">Visit Our Businesses <span class="motion-arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
+      <div class="pillar-business-photo"><img src="/img/photos/banner-job-creation.jpg?v=<%= v %>" alt="SRCA staff and community members supporting local businesses" width="1600" height="600" loading="lazy"></div>
     </div>
   </div>
 </section>

@@ -1,7 +1,7 @@
 <%- include("../partials/head", { backHistoryUnsafe: true }) %>
-<%- include("../partials/admin-header") %>
-<div class="wrap"><div class="card auth-card">
-  <h1 class="admin-title-sm">Confirm it's you, <%= name %></h1>
+<%- include("../partials/admin-header", { authPage: true }) %>
+<div class="card auth-card">
+  <h1 class="auth-title">Confirm it's you, <%= name %></h1>
   <p class="muted">Your password was right. One more step.</p>
   <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
 
@@ -31,9 +31,9 @@
     <p class="muted mt8">No codes left? Ask an admin to reset your sign-in security.</p>
   </details>
   <p class="mt16"><a href="/admin/login">Start over</a></p>
-</div></div>
+</div>
 <% if (methods.passkeys) { %>
 <script src="/vendor/simplewebauthn/index.umd.min.js?v=<%= v %>"></script>
 <script src="/js/mfa.js?v=<%= v %>"></script>
 <% } %>
-<%- include("../partials/admin-footer") %>
+<%- include("../partials/admin-footer", { authPage: true }) %>

@@ -1,37 +1,85 @@
 <%
   var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
   var canReview = user.role === "admin" || user.role === "editor";
-  var LABELS = { project_id: "Project", business_id: "Business", entry_type: "Type", entry_date: "Date", latitude: "Latitude", longitude: "Longitude",
-    gps_accuracy_m: "GPS accuracy (m)", people_served: "People served", employees: "Employees", hours_worked: "Hours worked", monthly_revenue: "Monthly revenue", note: "Note" };
+  var LABELS = labels;
   function v(x) { return x === null || x === undefined || x === "" ? "—" : String(x); }
+  function at(d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—"; }
+  var KIND = { create: "Recorded the entry", edit: "Edited in the field app", admin_edit: "Corrected on the admin site" };
+  var OUTCOME = { pending: ["Waiting for a decision", "pending"], applied: ["Used", "approved"], dismissed: ["Not used", "rejected"], superseded: ["Replaced by their newer edit", "completed"] };
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
   <%- include("../partials/back-link", { fallback: "/admin/field" }) %>
   <h1 class="admin-title mt8"><%= e.subject %></h1>
-  <p class="muted"><%= e.subject_kind %> · <%= e.province %> · <%= TYPES[e.entry_type] %> · <%= e.entry_date %> · recorded by <%= e.recorded_by_name || "—" %> · version <%= e.version %></p>
+  <p class="muted"><%= e.subject_kind %> · <%= e.province %> · <%= TYPES[e.entry_type] %> · <%= e.entry_date %> · recorded by <%= e.recorded_by_name || "—" %><%= e.updated_by_name && e.updated_by_name !== e.recorded_by_name ? " · last changed by " + e.updated_by_name : "" %> · version <%= e.version %></p>
   <p><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span>
     <% if (e.reviewed_by_name) { %><span class="muted"> by <%= e.reviewed_by_name %></span><% } %>
     <% if (e.review_note) { %><span class="muted"> · “<%= e.review_note %>”</span><% } %></p>
   <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
 
-  <% conflicts.forEach(function (c) { var keys = Object.keys(LABELS).filter(function (k) { return String(c.server_data[k] ?? "") !== String(c.incoming_data[k] ?? ""); }); %>
-    <section class="panel-card conflict-card mt16">
-      <h2>Two versions need a choice</h2>
-      <p class="muted"><%= c.submitted_by_name || "A field worker" %> edited version <%= c.base_version %> on their phone, but the server already had version <%= c.server_version %>. Nothing was overwritten.</p>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Field</th><th>Saved on the server</th><th>From the field app</th></tr></thead>
-        <tbody><% keys.forEach(function (k) { %><tr><td><%= LABELS[k] %></td><td><%= v(c.server_data[k]) %></td><td><strong><%= v(c.incoming_data[k]) %></strong></td></tr><% }) %></tbody>
-      </table></div>
-      <% if (canReview) { %>
-        <div class="btn-row mt12">
-          <form method="post" action="/admin/field/conflicts/<%= c.id %>/resolve"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="choice" value="server"><button class="btn btn-ghost btn-small" type="submit">Keep the saved version</button></form>
-          <form method="post" action="/admin/field/conflicts/<%= c.id %>/resolve"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="choice" value="incoming"><button class="btn btn-small" type="submit">Use the field app version</button></form>
+  <% if (pending.length) { %>
+    <section class="panel-card edits-card mt16" id="edits">
+      <div class="db-head">
+        <h2 class="m0"><%= pending.length %> proposed edit<%= pending.length === 1 ? "" : "s" %> to choose from</h2>
+        <span class="tag tag-pending">Needs a decision</span>
+      </div>
+      <p class="muted mt8">Field staff edited this entry on their phones, some of them offline at the same time. Nothing has been changed yet. Each column shows only the values that person changed. Pick the value to keep for each row, then save. Edits you don't pick from are marked as not used, and their authors see that in the field app.</p>
+
+      <form method="post" action="/admin/field/<%= e.id %>/edits/decide" class="mt12">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="version" value="<%= e.version %>">
+        <% pending.forEach(function (r) { %><input type="hidden" name="rev" value="<%= r.id %>"><% }) %>
+        <div class="table-wrap"><table class="edits-table">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Current<br><span class="muted">version <%= e.version %></span></th>
+              <% pending.forEach(function (r, i) { %>
+                <th scope="col">
+                  <strong><%= r.submitted_by_name || "A field worker" %></strong>
+                  <span class="edit-meta">Saved on phone <%= at(r.edited_at) %></span>
+                  <span class="edit-meta">Received <%= at(r.received_at) %><%= r.device_label ? " · " + r.device_label : "" %></span>
+                  <span class="edit-meta">Started from version <%= r.base_version %><% if (r.stale) { %> <span class="tag tag-planned">entry changed since</span><% } %></span>
+                </th>
+              <% }) %>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function (k) { %>
+              <tr>
+                <th scope="row"><%= LABELS[k] %></th>
+                <td><label class="edit-pick"><input type="radio" name="f_<%= k %>" value="current" checked> <span><%= fmt(k, now[k]) %></span></label></td>
+                <% pending.forEach(function (r) { %>
+                  <td>
+                    <% if (r.changed.indexOf(k) >= 0) { %>
+                      <label class="edit-pick"><input type="radio" name="f_<%= k %>" value="<%= r.id %>"> <strong><%= fmt(k, r.data[k]) %></strong></label>
+                      <% if (r.clash.indexOf(k) >= 0) { %><span class="edit-meta warn">Changed by someone else after they started</span><% } %>
+                    <% } else { %><span class="muted">not changed</span><% } %>
+                  </td>
+                <% }) %>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+        <% if (user.role === "admin" || user.role === "editor") { %>
+          <div class="btn-row mt12"><button class="btn btn-small" type="submit">Save my choices</button></div>
+        <% } %>
+      </form>
+
+      <% if (user.role === "admin" || user.role === "editor") { %>
+        <div class="edit-quick mt12">
+          <% pending.forEach(function (r) { %>
+            <div class="edit-quick-row">
+              <span><strong><%= r.submitted_by_name || "A field worker" %></strong> <span class="muted">changed <%= r.changed.map(function (k) { return LABELS[k]; }).join(", ") || "nothing" %></span></span>
+              <form method="post" action="/admin/field/<%= e.id %>/edits/<%= r.id %>/apply"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="version" value="<%= e.version %>"><button class="btn btn-ghost btn-small" type="submit">Use all of this edit</button></form>
+              <form method="post" action="/admin/field/<%= e.id %>/edits/<%= r.id %>/dismiss"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="version" value="<%= e.version %>"><button class="btn btn-ghost btn-small" type="submit">Don't use it</button></form>
+            </div>
+          <% }) %>
         </div>
       <% } %>
     </section>
-  <% }) %>
+  <% } %>
 
   <div class="two-col mt16">
     <section class="panel-card">
@@ -54,11 +102,11 @@
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <div class="field"><label for="review_note">Reason (required when rejecting; the field worker sees it)</label><input id="review_note" name="review_note" maxlength="500"></div>
           <div class="btn-row">
-            <button class="btn" name="decision" value="approve" type="submit" <%= conflicts.length || e.photos_uploading ? "disabled" : "" %>>Approve</button>
+            <button class="btn" name="decision" value="approve" type="submit" <%= pending.length || e.photos_uploading ? "disabled" : "" %>>Approve</button>
             <button class="btn btn-outline" name="decision" value="reject" type="submit">Reject</button>
           </div>
           <% if (e.photos_uploading) { %><p class="muted m0"><%= e.photos_uploading %> photo(s) still uploading from the phone. Approve once they arrive.</p><% } %>
-          <% if (conflicts.length) { %><p class="muted m0">Settle the conflict above before approving.</p><% } %>
+          <% if (pending.length) { %><p class="muted m0">Choose between the proposed edits above before approving.</p><% } %>
         </form>
         <details class="mt12">
           <summary><strong>Correct the numbers or note</strong></summary>
@@ -123,6 +171,28 @@
   </section>
   <% } %>
 
+  <section class="panel-card mt16" id="history">
+    <h2>Edit history</h2>
+    <p class="muted">Every version of this entry: who made it, when it was saved on their phone, when it reached the server, and what was decided.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Received</th><th>Who</th><th>What</th><th>Changed</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <% history.forEach(function (r) { var o = OUTCOME[r.status] || [r.status, "completed"]; %>
+          <tr>
+            <td class="nowrap"><%= at(r.received_at) %><% if (r.edited_at && r.kind !== "admin_edit") { %><br><span class="muted">on phone <%= at(r.edited_at) %></span><% } %></td>
+            <td><%= r.submitted_by_name || "—" %><% if (r.device_label) { %><br><span class="muted"><%= r.device_label %></span><% } %></td>
+            <td><%= KIND[r.kind] || r.kind %><br><span class="muted">from version <%= r.base_version %></span></td>
+            <td><%= r.kind === "create" ? "—" : r.changedLabels.join(", ") || "—" %></td>
+            <td><span class="tag tag-<%= o[1] %>"><%= r.kind !== "edit" ? "Saved" : r.appliedLabels ? "Partly used" : o[0] %></span>
+              <% if (r.appliedLabels) { %><br><span class="muted">used: <%= r.appliedLabels.join(", ") %></span><% } %>
+              <% if (r.decision_note) { %><br><span class="muted"><%= r.decision_note %></span><% } else if (r.decided_by_name && r.status !== "superseded") { %><br><span class="muted">by <%= r.decided_by_name %>, <%= at(r.decided_at) %></span><% } %></td>
+          </tr>
+        <% }) %>
+        <% if (!history.length) { %><tr><td colspan="5" class="muted">No history recorded (this entry is older than edit tracking).</td></tr><% } %>
+      </tbody>
+    </table></div>
+  </section>
+
   <section class="mt16">
     <h2 class="underline-coral">Photos (<%= photos.length %>)</h2>
     <div class="gallery mt12">
@@ -134,6 +204,7 @@
             <div class="photo-wait">Still uploading from the phone…</div>
           <% } %>
           <figcaption>
+            <% if (p.uploaded_by_name) { %>Added by <%= p.uploaded_by_name %>. <% } %>
             <% if (!p.consents.length) { %>No identifiable people.
             <% } else { %>Consent recorded for: <%= p.consents.map(function (c) { return c.name + (c.minor ? " (child; guardian " + c.guardian + " consented)" : ""); }).join(", ") %><% } %>
           </figcaption>
