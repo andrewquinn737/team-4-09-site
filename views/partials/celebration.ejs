@@ -1,0 +1,12 @@
+<% if (celebration) { %>
+  <div class="celebration" data-celebration="<%= celebration.id || '' %>" hidden>
+    <div class="celebration__water" aria-hidden="true"></div>
+    <div class="celebration__crossing">
+      <div class="celebration__bubble"><span role="status"></span></div>
+      <div class="celebration__boat" aria-hidden="true">
+        <%- include("celebration-canoe.svg") %>
+      </div>
+    </div>
+  </div>
+  <script src="/js/celebration.js?v=<%= v %>" data-message="<%= celebration.message %>" defer></script>
+<% } %>
