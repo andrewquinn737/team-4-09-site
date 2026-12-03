@@ -7,6 +7,8 @@ const { RANGES, pickRange, getReport, getExportRows, toCsv, csvCell } = require(
 const inq = require("../lib/inquiries");
 const { audit } = require("../lib/dbadmin");
 const mfa = require("../lib/mfa");
+const resets = require("../lib/passwordReset");
+const mailer = require("../lib/mailer");
 
 const router = express.Router();
 // Staff pages are personal and carry one-time form tokens: never let a browser reuse an old copy
@@ -79,7 +81,8 @@ router.get("/login", page(async (req, res) => {
   if (!(await userCount())) return res.redirect("/admin/setup");
   if (req.session.user) return res.redirect("/admin");
   delete req.session.mfaPending;
-  res.render("admin/login", { title: "Staff login", error: null, email: "", next: safeNext(req.query.next) });
+  const NOTICE = { "password-changed": "Your password is changed, and you're signed out everywhere else. Sign in with the new one." };
+  res.render("admin/login", { title: "Staff login", error: null, notice: NOTICE[req.query.notice] || null, email: "", next: safeNext(req.query.next) });
 }));
 
 router.post("/login", loginLimit, page(async (req, res) => {
@@ -196,6 +199,68 @@ router.post("/login/verify/passkey", json, page(async (req, res) => {
 router.post("/logout", csrf, (req, res) => {
   req.session.destroy(() => res.redirect("/admin/login"));
 });
+
+// ---- Forgot password ----------------------------------------------------------------------
+// Ask for a link by email. The answer is the same whether or not the email has an account,
+// and the email is sent in the background, so the page can't be used to find staff emails.
+const resetAsks = new Map();
+router.get("/forgot", (req, res) => {
+  res.render("admin/forgot", { title: "Forgot password", sent: false, error: null, email: "", emailOn: mailer.configured() });
+});
+router.post("/forgot", page(async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase().slice(0, 200);
+  const view = (opts) => res.render("admin/forgot", { title: "Forgot password", sent: false, error: null, email, emailOn: mailer.configured(), ...opts });
+  if (!csrfOk(req)) return view({ error: "This page had expired. Please try again." });
+  if (!mailer.configured()) return view({});
+  const now = Date.now();
+  const recent = (resetAsks.get(req.ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+  if (recent.length >= 5) return res.status(429).render("admin/forgot", { title: "Forgot password", sent: false, email, emailOn: true, error: "Too many requests. Wait 15 minutes and try again." });
+  recent.push(now);
+  resetAsks.set(req.ip, recent);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return view({ error: "Enter the email you sign in with." });
+
+  const siteUrl = res.locals.siteUrl;
+  const ip = req.ip;
+  (async () => {
+    const u = (await pool.query("select id, name, email, role from users where lower(email) = $1 and is_active", [email])).rows[0];
+    if (!u || (await resets.recentCount(u.id)) >= 3) return;
+    const token = await resets.create(u.id, { ip, hours: 1 });
+    await mailer.sendNow({ kind: "password_reset", to: u.email, subject: "Reset your SR&C password",
+      body: `Hi ${u.name},\n\nSomeone (hopefully you) asked to reset the password for your SR&C ${u.role === "field" ? "field app" : "admin"} account.\n\n`
+        + `Set a new password here (the link works once, for 1 hour):\n${siteUrl}/admin/reset/${token}\n\n`
+        + `If you didn't ask for this, ignore this email; your password stays the same.\n\nSolomon Rise & Care Association` });
+  })().catch((err) => console.error("password reset email:", err.message));
+  view({ sent: true });
+}));
+
+// The link from the email (or from an admin): choose a new password.
+router.get("/reset/:token", page(async (req, res) => {
+  res.set("Referrer-Policy", "no-referrer");
+  const r = await resets.find(req.params.token);
+  res.render("admin/reset", { title: "Choose a new password", ok: !!r, who: r, error: null, token: req.params.token });
+}));
+router.post("/reset/:token", page(async (req, res) => {
+  res.set("Referrer-Policy", "no-referrer");
+  const token = req.params.token;
+  const password = String(req.body.password || "");
+  const confirm = String(req.body.confirm || "");
+  const r = await resets.find(token);
+  const again = (error) => res.status(400).render("admin/reset", { title: "Choose a new password", ok: !!r, who: r, error, token });
+  if (!r) return again(null);
+  if (!csrfOk(req)) return again("This page had expired. Please type the new password again.");
+  if (password.length < 12) return again("Use a password of at least 12 characters.");
+  if (password.length > 200) return again("That password is too long.");
+  if (password !== confirm) return again("The two passwords don't match.");
+  if (password.toLowerCase() === r.email.toLowerCase()) return again("Don't use your email as your password.");
+  const done = await resets.complete(token, password);
+  if (!done) return again(null);
+  await pool.query("insert into audit_log (user_id, user_email, action, table_name, row_id, details) values ($1, $2, 'update', 'users', $3, $4)",
+    [done.user_id, done.email, String(done.user_id), JSON.stringify({ password: "changed with a reset link" })]).catch(() => {});
+  req.session.regenerate(() => {
+    if (done.role === "field") return res.render("admin/reset", { title: "Password changed", ok: true, who: done, error: null, token: null, changed: true });
+    res.redirect("/admin/login?notice=password-changed");
+  });
+}));
 
 // Every other admin page: sessions from before two-step sign-in must sign in again, and
 // someone who still has to add a second step can only use Sign-in security (and log out).
@@ -389,7 +454,9 @@ router.get("/users", requireRole("admin"), page(async (req, res) => {
        totp_enabled_at is not null as has_totp,
        (select count(*) from user_passkeys p where p.user_id = users.id)::int as passkeys
      from users order by name`);
-  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {}, query: req.query });
+  const resetLink = req.session.resetLink || null;
+  delete req.session.resetLink; // shown once
+  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {}, query: req.query, resetLink });
 }));
 
 router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
@@ -426,6 +493,17 @@ router.post("/users/:id/update", requireRole("admin"), csrf, page(async (req, re
 }));
 
 // Lost phone or passkey: clear someone's second step. They add a new one at their next sign-in.
+// Make a one-time "set a new password" link for someone (works without email being set up).
+// Shown once to the admin to pass on in person or by message; valid for 24 hours.
+router.post("/users/:id/reset-link", requireRole("admin"), csrf, page(async (req, res) => {
+  const u = (await pool.query("select id, name, email from users where id = $1 and is_active", [req.params.id])).rows[0];
+  if (!u) return res.redirect("/admin/users");
+  const token = await resets.create(u.id, { ip: req.ip, madeBy: req.session.user.id, hours: 24 });
+  await audit(req, "update", "users", u.id, { password_reset_link: "made by an admin" });
+  req.session.resetLink = { name: u.name, url: `${res.locals.siteUrl}/admin/reset/${token}` };
+  res.redirect("/admin/users#reset-link");
+}));
+
 router.post("/users/:id/reset-2fa", requireRole("admin"), csrf, page(async (req, res) => {
   const id = Number(req.params.id);
   if (id && id !== req.session.user.id) {

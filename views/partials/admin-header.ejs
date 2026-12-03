@@ -3,6 +3,8 @@
   // The section matching the current address is highlighted; badges come from res.locals.nav
   // (set in routes/admin.js) and show what needs attention.
   var signedIn = typeof user !== "undefined" && user && user.role !== "field";
+  // Sign-in pages (login, second step, forgot/reset password): one calm full-height screen.
+  var isAuth = typeof authPage !== "undefined" && authPage;
   var here = typeof path !== "undefined" ? path : "";
   var nav = typeof navCounts !== "undefined" && navCounts ? navCounts : {};
   var GROUPS = [
@@ -34,8 +36,12 @@
   }); });
   var iconName = function (n) { try { return icon(n, 18) ? n : "list"; } catch (e) { return "list"; } };
 %>
-<body class="admin-body">
+<body class="admin-body<%= isAuth ? " auth-body" : "" %>">
 <a class="skip" href="#main">Skip to content</a>
+<% if (isAuth) { %>
+<main id="main" class="auth-main">
+  <a class="auth-brand" href="/admin/login"><img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145"><span>SR&amp;C Admin</span></a>
+<% } else { %>
 <header class="admin-header">
   <div class="admin-header-inner">
     <% if (signedIn) { %><button class="admin-menu-btn" type="button" aria-controls="admin-nav" aria-expanded="false" hidden><%- icon("menu", 18) %><span><%= best ? best.label : "Menu" %></span></button><% } %>
@@ -71,4 +77,5 @@
   <main id="main" class="admin-main">
 <% } else { %>
 <main id="main" class="section-tight">
+<% } %>
 <% } %>
