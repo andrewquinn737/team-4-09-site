@@ -77,7 +77,7 @@
         <tr>
           <td class="nowrap"><%= when(d.paid_at || d.created_at) %></td>
           <td><% if (d.contact_id) { %><a href="/admin/inquiries/<%= d.contact_id %>"><%= d.donor_name %></a><% } else { %><%= d.donor_name %><% } %><br><span class="muted"><%= d.donor_email %><%= d.donor_country ? " · " + d.donor_country : "" %></span></td>
-          <td class="nowrap"><strong><%= money(d.amount_cents) %></strong><%= d.frequency === "monthly" ? (d.parent_id ? " monthly (renewal)" : " monthly") : "" %><% if (d.fee_cover_cents) { %><br><span class="muted">+ <%= money(d.fee_cover_cents) %> for fees</span><% } %><% if (d.livemode === false) { %><br><span class="pill">test</span><% } %></td>
+          <td class="nowrap"><strong><%= money(d.amount_cents) %></strong><%= d.frequency === "monthly" ? (d.parent_id ? " monthly (renewal)" : " monthly") : "" %><% if (d.fee_cover_cents) { %><br><span class="muted">+ <%= money(d.fee_cover_cents) %> for fees</span><% } %><% if (d.payment_intent_id === "demo") { %><br><span class="pill">demo</span><% } else if (d.livemode === false) { %><br><span class="pill">test</span><% } %></td>
           <td><%= d.level || d.campaign || "Where it's needed most" %><% if (d.subscription_ended_at) { %><br><span class="muted">monthly gift ended</span><% } %></td>
           <td><%= LABEL[d.status] || d.status %></td>
         </tr>

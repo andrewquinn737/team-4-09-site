@@ -493,6 +493,23 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
 
   const id = randomUUID();
   req.session.demoDonationId = id;
+  // Record the practice gift so staff see it under Admin > Donations (marked "demo"). It's
+  // test mode (livemode false), so it never counts toward goals or real totals, makes no
+  // contact and sends no email.
+  if (checkoutLimit(req)) {
+    const opts = await donateOptions();
+    const dollarsIn = donationDollars(values);
+    const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
+    const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
+    const amountCents = Math.round(dollarsIn * 100);
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 200 ? values.email : "demo@example.invalid";
+    await pool.query(`insert into donations (amount_cents, fee_cover_cents, frequency, status, donor_name, donor_email, newsletter,
+        giving_level_id, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
+      values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
+      [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
+       level ? level.id : null, campaign ? campaign.id : null, `demo_${id}`,
+       ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null]);
+  }
   return req.session.save((err) => {
     if (err) return next(err);
     res.redirect(303, `/give/thanks?demo=${id}`);
