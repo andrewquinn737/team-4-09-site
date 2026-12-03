@@ -38,13 +38,18 @@
       <p class="muted mt8">Facebook and Instagram results for SRCA, and how many website visits and inquiries they bring in.</p>
     </div>
     <% if (connected) { %>
+      <div class="social-head-actions">
       <form method="get" action="/admin/social" class="report-range">
         <label for="days">Time range</label>
         <select id="days" name="days">
           <% Object.keys(ranges).forEach(function (k) { %><option value="<%= k %>" <%= Number(k) === days ? "selected" : "" %>><%= ranges[k] %></option><% }) %>
         </select>
-        <button type="submit" class="btn btn-small">Update</button>
+        <button type="submit" class="btn btn-small btn-ghost">Update</button>
       </form>
+      <% if (canRefresh) { %>
+        <form method="post" action="/admin/social/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small" type="submit">Refresh now</button></form>
+      <% } %>
+      </div>
     <% } %>
   </div>
 
@@ -98,7 +103,8 @@
           <div>
             <strong><%= NAMES[p] %></strong>
             <% if (a) { %>
-              <span class="muted"><%= a.username ? "@" + a.username : a.name %> · updated <%= fmtWhen(a.last_sync_at) %></span>
+              <span class="social-handle"><%= a.username ? "@" + a.username : a.name %></span>
+              <span class="social-updated">Updated <%= fmtWhen(a.last_sync_at) %></span>
               <% if (a.last_error) { %><span class="social-error">Last refresh failed: <%= a.last_error %></span><% } %>
             <% } else { %>
               <span class="muted">Not linked. Link an Instagram Business account to the Facebook Page, then reconnect.</span>
@@ -107,9 +113,6 @@
           <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
         </div>
       <% }) %>
-      <% if (canRefresh) { %>
-        <form method="post" action="/admin/social/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small" type="submit">Refresh now</button></form>
-      <% } %>
     </div>
 
     <h2 class="admin-subtitle mt28">Results · <%= ranges[days].toLowerCase() %></h2>

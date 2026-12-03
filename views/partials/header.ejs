@@ -5,7 +5,8 @@
     { href: "/our-work", label: "Our Work", tab: "work" },
     { href: "/impact", label: "Impact", tab: "impact" },
     { href: "/about", label: "About", tab: "about" },
-  ];
+  ].concat((typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "header"; })
+     .map(function (n) { return { href: "/" + n.slug, label: n.label, tab: n.slug }; }));
   function current(item) {
     if (item.href === "/") return path === "/";
     if (item.tab === "about" && ["/our-businesses", "/accountability"].some(function (p) { return path === p || path.startsWith(p + "/"); })) return true;
@@ -13,17 +14,17 @@
   }
 %>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main"><%= t("header.skip-to-content", "Skip to content") %></a>
 <header class="site-header">
   <div class="wrap">
     <a class="lockup" href="/" aria-label="SR&amp;C home, <%= orgName %>">
       <img src="/img/logo-icon-header.png?v=<%= v %>" alt="" width="142" height="137">
-      <span class="lockup-abbr">SR&amp;C</span>
+      <span class="lockup-abbr"><%= t("header.sr-c", "SR&C") %></span>
       <% var cut = orgName.indexOf(" Care "); %>
       <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
-    <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %>Get Involved</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
+    <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><%= t("header.menu", "Menu") %></button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>
@@ -31,7 +32,7 @@
             <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %></a>
           </li>
         <% }) %>
-        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved" data-tab="involved"<%- path.startsWith("/get-involved") || path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %>Get Involved</a></li>
+        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved" data-tab="involved"<%- path.startsWith("/get-involved") || path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a></li>
       </ul>
     </nav>
   </div>

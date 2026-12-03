@@ -20,6 +20,9 @@ app.locals.icon = icon; // inline SVG icons in every view
 app.locals.imgSize = require("./lib/imgsize").size; // link-preview image sizes
 // Changes on every deploy, so browsers fetch fresh CSS/JS while still caching them for a week.
 app.locals.v = Date.now().toString(36);
+// Editable wording (see routes/public.js); outside the public site it just shows the default.
+app.locals.t = (key, fallback) => fallback;
+app.locals.customNav = [];
 
 // Health check for the load balancer and Beanstalk: fast, no database, no redirects.
 app.get("/health", (req, res) => res.json({ status: "ok" }));

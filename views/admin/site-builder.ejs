@@ -1,0 +1,114 @@
+<%
+  var canEdit = user.role !== "viewer";
+  var isNew = !pg.id;
+  var action = isNew ? "/admin/content/pages/new" : "/admin/content/pages/" + pg.id;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function err(k) { return errors[k] ? '<p class="field-error" role="alert">' + esc(errors[k]) + "</p>" : ""; }
+  var FIELD = {
+    heading: "Heading", body: "Text", intro: "Short intro (optional)", caption: "Caption (optional)", quote: "Quote", name: "Who said it",
+    label: "Button wording", href: "Button goes to (a page like /contact, or a full https:// address)", items: "Cards: one per line, written as Title | text",
+  };
+  function photoSelect(name, current, id) {
+    var out = '<select id="' + id + '" name="' + name + '"><option value="">No photo</option>';
+    photos.forEach(function (p) { out += '<option value="' + esc(p.file) + '"' + (p.file === current ? " selected" : "") + ">" + esc(p.caption || p.alt_text) + "</option>"; });
+    return out + "</select>";
+  }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/content#pages" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= isNew ? "New page" : pg.title %></h1>
+    <% if (!isNew) { %><div class="btn-row"><span class="tag tag-<%= pg.status === "published" ? "approved" : "pending" %>"><%= pg.status === "published" ? "Live" : "Draft" %></span><a class="btn btn-ghost btn-small" href="/<%= pg.slug %>" target="_blank" rel="noopener"><%= pg.status === "published" ? "View page ↗" : "Preview draft ↗" %></a></div><% } %>
+  </div>
+  <p class="muted">Build the page from blocks, top to bottom. In any Text box: leave a blank line for a new paragraph, start a line with <code>- </code> for a list or <code>## </code> for a small heading, write <code>**bold**</code>, and link with <code>[words](/contact)</code>. Only photos with recorded consent can be chosen.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (Object.keys(errors).length) { %><p class="alert" role="alert">Please fix the highlighted parts. Nothing was saved.</p><% } %>
+
+  <form class="form builder-form" method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <%# Pressing Enter in a field saves (the first submit button), not a block button. %>
+    <button type="submit" name="op" value="save" class="sr-only" tabindex="-1" aria-hidden="true">Save</button>
+    <fieldset <%= canEdit ? "" : "disabled" %>>
+
+    <div class="two-col">
+      <section class="panel-card">
+        <h2>Page</h2>
+        <div class="field"><label for="title">Title</label><input id="title" name="title" required maxlength="140" value="<%= pg.title %>"><%- err("title") %></div>
+        <div class="field"><label for="slug">Web address</label>
+          <div class="input-prefix"><span>/</span><input id="slug" name="slug" maxlength="60" value="<%= pg.slug %>" placeholder="made from the title"></div><%- err("slug") %></div>
+        <div class="field"><label for="description">Description for search results and link previews <span class="muted">(optional)</span></label><textarea id="description" name="description" rows="2" maxlength="300"><%= pg.description %></textarea></div>
+        <div class="form-pair">
+          <div class="field"><label for="status">Status</label>
+            <select id="status" name="status"><option value="draft" <%= pg.status !== "published" ? "selected" : "" %>>Draft (staff only)</option><option value="published" <%= pg.status === "published" ? "selected" : "" %>>Live on the website</option></select></div>
+          <div class="field"><label for="nav">Show in</label>
+            <select id="nav" name="nav"><% Object.keys(NAVS).forEach(function (k) { %><option value="<%= k %>" <%= pg.nav === k ? "selected" : "" %>><%= NAVS[k] %></option><% }) %></select></div>
+        </div>
+        <div class="form-pair">
+          <div class="field"><label for="nav_label">Menu wording <span class="muted">(optional)</span></label><input id="nav_label" name="nav_label" maxlength="40" value="<%= pg.nav_label || "" %>"></div>
+          <div class="field"><label for="sort_order">Menu order <span class="muted">(lower first)</span></label><input id="sort_order" name="sort_order" type="number" min="-999" max="999" value="<%= pg.sort_order || 0 %>"></div>
+        </div>
+      </section>
+      <section class="panel-card">
+        <h2>Top banner</h2>
+        <div class="field"><label for="eyebrow">Small label above the title <span class="muted">(optional)</span></label><input id="eyebrow" name="eyebrow" maxlength="80" value="<%= pg.eyebrow %>"></div>
+        <div class="field"><label for="lead">Intro under the title <span class="muted">(optional)</span></label><textarea id="lead" name="lead" rows="3" maxlength="500"><%= pg.lead %></textarea></div>
+        <div class="form-pair">
+          <div class="field"><label for="hero_photo">Photo</label><%- photoSelect("hero_photo", pg.hero_photo, "hero_photo") %></div>
+          <div class="field"><label for="theme">Color</label>
+            <select id="theme" name="theme"><% Object.keys(THEMES).forEach(function (k) { %><option value="<%= k %>" <%= pg.theme === k ? "selected" : "" %>><%= THEMES[k] %></option><% }) %></select></div>
+        </div>
+        <label class="check-row"><input type="checkbox" name="show_cta" <%= pg.show_cta ? "checked" : "" %>> End the page with the "Get involved" banner</label>
+      </section>
+    </div>
+
+    <h2 class="admin-subtitle mt28" id="blocks">Blocks</h2>
+    <% if (!pg.blocks.length) { %><p class="muted">No blocks yet. Add one below.</p><% } %>
+    <% pg.blocks.forEach(function (b, i) { var def = BLOCKS[b.type]; var p = "b" + i + "_"; %>
+      <section class="panel-card builder-block mt12<%= errors["b" + i] ? " has-error" : "" %>" id="block-<%= i %>">
+        <input type="hidden" name="<%= p %>type" value="<%= b.type %>">
+        <div class="builder-block-head">
+          <h3 class="m0"><span class="builder-num"><%= i + 1 %></span><%= def.label %></h3>
+          <div class="btn-row">
+            <label class="builder-bg">Background <select name="<%= p %>bg" aria-label="Block <%= i + 1 %> background"><option value="white">White</option><option value="sand" <%= b.bg === "sand" ? "selected" : "" %>>Sand</option></select></label>
+            <button class="btn btn-ghost btn-small" type="submit" name="op" value="up:<%= i %>" <%= i === 0 ? "disabled" : "" %> aria-label="Move block <%= i + 1 %> up">↑</button>
+            <button class="btn btn-ghost btn-small" type="submit" name="op" value="down:<%= i %>" <%= i === pg.blocks.length - 1 ? "disabled" : "" %> aria-label="Move block <%= i + 1 %> down">↓</button>
+            <button class="btn btn-ghost btn-small" type="submit" name="op" value="del:<%= i %>" data-confirm="Remove this <%= def.label.toLowerCase() %> block?">Remove</button>
+          </div>
+        </div>
+        <%- err("b" + i) %>
+        <% def.fields.forEach(function (f) { var id = p + f; %>
+          <% if (f === "photo") { %>
+            <div class="field"><label for="<%= id %>">Photo</label><%- photoSelect(id, b.photo, id) %></div>
+          <% } else if (f === "side") { %>
+            <div class="field"><label for="<%= id %>">Photo on the</label><select id="<%= id %>" name="<%= id %>"><option value="right">Right</option><option value="left" <%= b.side === "left" ? "selected" : "" %>>Left</option></select></div>
+          <% } else if (f === "body" || f === "items" || f === "quote") { %>
+            <div class="field"><label for="<%= id %>"><%= FIELD[f] %></label><textarea id="<%= id %>" name="<%= id %>" rows="<%= f === "quote" ? 3 : 6 %>" maxlength="8000"><%= b[f] %></textarea></div>
+          <% } else { %>
+            <div class="field"><label for="<%= id %>"><%= FIELD[f] %></label><input id="<%= id %>" name="<%= id %>" maxlength="500" value="<%= b[f] %>"></div>
+          <% } %>
+        <% }) %>
+      </section>
+    <% }) %>
+
+    <% if (canEdit) { %>
+      <div class="builder-add mt16">
+        <label for="add_type">Add a block</label>
+        <select id="add_type" name="add_type"><% Object.keys(BLOCKS).forEach(function (k) { %><option value="<%= k %>"><%= BLOCKS[k].label %></option><% }) %></select>
+        <button class="btn btn-ghost btn-small" type="submit" name="op" value="add">Add</button>
+      </div>
+      <div class="sticky-save"><button class="btn" type="submit" name="op" value="save"><%= isNew ? "Create page" : "Save page" %></button><a class="btn btn-ghost" href="/admin/content#pages">Cancel</a></div>
+    <% } %>
+    </fieldset>
+  </form>
+
+  <% if (!isNew && user.role === "admin") { %>
+    <form method="post" action="/admin/content/pages/<%= pg.id %>/delete" class="mt16" data-confirm="Delete the page &quot;<%= pg.title %>&quot;? This can't be undone.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-outline btn-small" type="submit">Delete page</button>
+    </form>
+  <% } %>
+</div>
+<script src="/js/mfa.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

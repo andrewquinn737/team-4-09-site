@@ -1,0 +1,78 @@
+<%#
+  A page built in Admin > Pages & stories (routes/admin-site.js). Text boxes use the small
+  format in lib/siteText.js richText(): it escapes everything, then allows paragraphs, lists,
+  ## headings, **bold** and links, so nothing typed in the admin can add scripts or markup.
+%>
+<%
+  function photo(file) { return file && photos[file] ? photos[file] : null; }
+  var hero = photo(pg.hero_photo);
+  var draft = pg.status !== "published";
+%>
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+<% if (draft) { %><p class="cp-draft" role="status">Draft: only signed-in staff can see this page. <a href="/admin/content/pages/<%= pg.id %>">Edit it</a> and set it to Live to publish.</p><% } %>
+
+<%- include("partials/page-hero", {
+  heroEyebrow: pg.eyebrow,
+  heroTitle: pg.title,
+  heroLead: pg.lead,
+  heroPhoto: hero ? hero.file : null,
+  heroTheme: pg.theme
+}) %>
+
+<% pg.blocks.forEach(function (b) { var ph = photo(b.photo); %>
+  <% var empty = !(b.heading || b.body || b.intro || b.items || b.quote || ph || b.label); if (empty) return; %>
+  <section class="site-section cp-block<%= b.bg === "sand" ? " site-section-sand" : "" %>">
+    <div class="wrap">
+      <% if (b.type === "text") { %>
+        <div class="cp-text">
+          <% if (b.heading) { %><h2><%= b.heading %></h2><% } %>
+          <%- richText(b.body) %>
+        </div>
+      <% } else if (b.type === "image_text") { %>
+        <div class="cp-split<%= b.side === "left" ? " photo-left" : "" %>">
+          <div class="cp-text">
+            <% if (b.heading) { %><h2><%= b.heading %></h2><% } %>
+            <%- richText(b.body) %>
+          </div>
+          <% if (ph) { %><figure class="cp-split-photo m0"><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="800" height="600" loading="lazy"></figure><% } %>
+        </div>
+      <% } else if (b.type === "cards") { %>
+        <% if (b.heading || b.intro) { %>
+          <div class="section-heading">
+            <% if (b.heading) { %><h2><%= b.heading %></h2><% } %>
+            <% if (b.intro) { %><p class="muted"><%= b.intro %></p><% } %>
+          </div>
+        <% } %>
+        <div class="cp-cards">
+          <% String(b.items || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l, i) { var cut = l.indexOf("|"); %>
+            <div class="pcard theme-<%= ["teal", "coral", "green"][i % 3] %>">
+              <h3><%= cut >= 0 ? l.slice(0, cut).trim() : l %></h3>
+              <% if (cut >= 0) { %><p class="m0"><%= l.slice(cut + 1).trim() %></p><% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } else if (b.type === "quote") { %>
+        <blockquote class="cp-quote">
+          <p>“<%= b.quote %>”</p>
+          <% if (b.name) { %><footer>— <%= b.name %></footer><% } %>
+        </blockquote>
+      <% } else if (b.type === "photo") { %>
+        <% if (ph) { %><figure class="cp-photo"><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="1600" height="900" loading="lazy"><% if (b.caption) { %><figcaption><%= b.caption %></figcaption><% } %></figure><% } %>
+      <% } else if (b.type === "button") { %>
+        <div class="cp-button">
+          <% if (b.heading) { %><h2><%= b.heading %></h2><% } %>
+          <%- richText(b.body) %>
+          <% if (b.label && b.href) { %><a class="btn btn-sun" href="<%= b.href %>"<%- /^https?:/i.test(b.href) ? ' rel="noopener" target="_blank"' : "" %>><%= b.label %> <span class="motion-arrow" aria-hidden="true">→</span></a><% } %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+<% }) %>
+
+<% if (pg.show_cta) { %>
+  <%- include("partials/page-cta") %>
+  <%- include("partials/footer", { greenWaves: true }) %>
+<% } else { %>
+  <%- include("partials/footer") %>
+<% } %>

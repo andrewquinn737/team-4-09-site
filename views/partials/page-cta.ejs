@@ -8,12 +8,12 @@
   <div class="wrap">
     <header class="home-involved-intro">
       <span class="home-involved-icon"><%- icon("heart-handshake", 32) %></span>
-      <span class="eyebrow"><%= typeof ctaEyebrow !== "undefined" && ctaEyebrow ? ctaEyebrow : "GET INVOLVED" %></span>
-      <h2 id="page-cta-heading"><%= typeof ctaTitle !== "undefined" && ctaTitle ? ctaTitle : "Be part of something meaningful." %></h2>
-      <p><%= typeof ctaText !== "undefined" && ctaText ? ctaText : "Together, we can build stronger, more self-sustaining communities." %></p>
+      <span class="eyebrow"><%= typeof ctaEyebrow !== "undefined" && ctaEyebrow ? ctaEyebrow : t("cta.eyebrow", "GET INVOLVED") %></span>
+      <h2 id="page-cta-heading"><%= typeof ctaTitle !== "undefined" && ctaTitle ? ctaTitle : t("cta.title", "Be part of something meaningful.") %></h2>
+      <p><%= typeof ctaText !== "undefined" && ctaText ? ctaText : t("cta.text", "Together, we can build stronger, more self-sustaining communities.") %></p>
     </header>
     <a class="btn home-involved-cta" href="<%= typeof ctaHref !== "undefined" && ctaHref ? ctaHref : "/get-involved" %>">
-      <%= typeof ctaLabel !== "undefined" && ctaLabel ? ctaLabel : "Explore ways to get involved" %> <%- icon("arrow", 18) %>
+      <%= typeof ctaLabel !== "undefined" && ctaLabel ? ctaLabel : t("cta.label", "Explore ways to get involved") %> <%- icon("arrow", 18) %>
     </a>
   </div>
 </section>
