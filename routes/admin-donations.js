@@ -3,6 +3,7 @@
 const express = require("express");
 const { pool } = require("../db");
 const { requireLogin, requireRole, csrf } = require("../lib/auth");
+const { designations } = require("../lib/donation-selection");
 const payments = require("../lib/payments");
 const { csvCell } = require("../lib/reports");
 const { audit } = require("../lib/dbadmin");
@@ -31,7 +32,7 @@ router.get("/", page(async (req, res) => {
       where ($1 = '' or d.status = $1) order by d.created_at desc, d.id desc limit 200`, [status]),
   ]);
   res.render("admin/donations", {
-    title: "Donations", totals: totals.rows[0], list: list.rows, status, statuses: STATUSES,
+    title: "Donations", totals: totals.rows[0], list: list.rows, designations, status, statuses: STATUSES,
     ...payments.status(), dollars: payments.dollars,
     notice: req.query.notice || null, stripeError: req.query.error || null,
   });
@@ -58,7 +59,7 @@ router.post("/stripe/disconnect", requireRole("admin"), csrf, page(async (req, r
 router.get("/export.csv", requireRole("admin"), page(async (req, res) => {
   const { rows } = await pool.query(`select d.id, d.paid_at, d.status, d.frequency, round(d.amount_cents / 100.0, 2) as gift_usd,
       round(d.fee_cover_cents / 100.0, 2) as fee_cover_usd, d.donor_name, d.donor_email, d.donor_country, g.title as gift_option,
-      c.title as goal, d.parent_id as first_gift_id, d.livemode as real_money, d.referral_source, d.created_at
+      c.title as goal, d.designation as designation_preference, d.parent_id as first_gift_id, d.livemode as real_money, d.referral_source, d.created_at
     from donations d left join giving_levels g on g.id = d.giving_level_id left join campaigns c on c.id = d.campaign_id
     order by d.created_at desc`);
   await audit(req, "export", "donations", null, { rows: rows.length });

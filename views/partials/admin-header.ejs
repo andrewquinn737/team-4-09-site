@@ -10,9 +10,12 @@
   var GROUPS = [
     { items: [{ href: "/admin", label: "Overview", icon: "home", exact: true }] },
     { title: "People", items: [
-      { href: "/admin/inquiries", label: "Inquiries", icon: "inbox", badge: nav.inquiries, alert: nav.overdue },
+      { href: "/admin/inquiries", label: "Inquiries", icon: "inbox", badge: nav.inquiries, alert: nav.overdue } ].concat(
+      // Only shown when something is waiting there, so a wrongly flagged message gets noticed.
+      nav.spam ? [{ href: "/admin/inquiries?spam=1", label: "Possible spam", icon: "inbox", badge: nav.spam }] : []).concat([
       { href: "/admin/field", label: "Field entries", icon: "phone", badge: nav.pending },
-      { href: "/admin/reports", label: "Reports", icon: "chart" } ] },
+      { href: "/admin/university", label: "University projects", icon: "cap", badge: nav.uniNew },
+      { href: "/admin/reports", label: "Reports", icon: "chart" } ]) },
     { title: "Giving", items: [
       { href: "/admin/donations", label: "Donations", icon: "heart" },
       { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns", "/admin/records/giving_levels", "/admin/records/campaigns"] } ] },
@@ -77,8 +80,13 @@
         </ul>
       </div>
     <% }) %>
-    <a class="admin-nav-public" href="/" target="_blank" rel="noopener">View public site ↗</a>
-    <% if (user.role === "admin") { %><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-public">Open the field app ↗</button></form><% } %>
+    <div class="admin-nav-group admin-nav-out">
+      <p class="admin-nav-title">Open</p>
+      <ul>
+        <li><a href="/" target="_blank" rel="noopener"><%- icon("eye", 18) %><span>View public site</span><span class="admin-nav-ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>
+        <% if (user.role === "admin") { %><li><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-btn"><%- icon("phone", 18) %><span>Open the field app</span><span class="admin-nav-ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></button></form></li><% } %>
+      </ul>
+    </div>
   </nav>
   <main id="main" class="admin-main">
   <% if (user.role === "viewer") { %><p class="view-only-bar" role="note"><strong>View only.</strong> You can look at everything here, but forms are locked. Ask an admin if you need to make changes.</p><% } %>

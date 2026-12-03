@@ -1,0 +1,57 @@
+<%#
+  AI suggestions card on an inquiry (admin). For the newest message only: the AI's suggested
+  type, pillar, likely value and owner. Editors accept each one or change it; both are logged
+  in ai_triage_reviews (migration 025) and counted on Admin > AI assistant.
+    t        the inquiry's ai_triage    reviews  ai_triage_reviews rows for it
+    staff    [{ id, name }] who can own contacts   pillars [{ slug, name }]
+%>
+<%
+  var byField = {}; (reviews || []).forEach(function (r) { byField[r.field] = r; });
+  var pillarName = function (slug) { if (slug === "none") return "No clear pillar"; var p = pillars.find(function (x) { return x.slug === slug; }); return p ? p.name : slug; };
+  var ownerName = function (id) { var u = staff.find(function (x) { return String(x.id) === String(id); }); return u ? u.name : "Someone no longer on staff"; };
+  var valueName = function (v) { return inq.labelOf(inq.VALUES, v); };
+  var rows = [
+    { field: "type", label: "Type", ai: t.suggested_type, show: function (v) { return inq.labelOf(inq.TYPES, v); }, options: inq.TYPES.map(function (x) { return [x[0], x[1]]; }) },
+    { field: "pillar", label: "Pillar", ai: t.suggested_pillar, show: pillarName, options: pillars.map(function (p) { return [p.slug, p.name]; }).concat([["none", "No clear pillar"]]) },
+    { field: "value", label: "Likely value", ai: t.likely_value, show: valueName, why: t.value_reason, options: inq.VALUES },
+  ];
+  if (t.suggested_owner_id) rows.push({ field: "owner", label: "Owner", ai: String(t.suggested_owner_id), show: ownerName, options: staff.map(function (u) { return [String(u.id), u.name]; }) });
+%>
+<div class="ai-suggest" id="ai-suggestions">
+  <p class="m0"><%- icon("sparkle", 14) %> <strong>AI suggestions</strong> <span class="muted">Accept each one or change it. Your choices are logged to measure how often the AI is right.</span></p>
+  <ul class="ai-suggest-list">
+    <% rows.forEach(function (r) { var done = byField[r.field]; %>
+      <li class="ai-suggest-row">
+        <div class="ai-suggest-what">
+          <span class="ai-suggest-label"><%= r.label %></span>
+          <strong><%= r.show(r.ai) %></strong>
+          <% if (r.why) { %><small class="muted"><%= r.why %></small><% } %>
+        </div>
+        <% if (done) { %>
+          <p class="ai-suggest-done m0 <%= done.accepted ? "is-accepted" : "is-changed" %>">
+            <%- icon(done.accepted ? "check" : "edit", 14) %>
+            <%= done.accepted ? "Accepted" : "Changed to " + r.show(done.staff_value) %><%= done.reviewer ? " by " + done.reviewer : "" %><%= done.how === "manual" ? " (set in the form above)" : "" %>
+          </p>
+        <% } %>
+        <% if (canEdit) { %>
+          <div class="ai-suggest-actions">
+            <% if (!done || !done.accepted) { %>
+              <form method="post" action="/admin/inquiries/<%= c.id %>/ai-review"><input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="field" value="<%= r.field %>"><input type="hidden" name="decision" value="accept">
+                <button class="btn btn-small" type="submit"><%- icon("check", 14) %> Accept</button></form>
+            <% } %>
+            <form method="post" action="/admin/inquiries/<%= c.id %>/ai-review" class="ai-suggest-change"><input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="field" value="<%= r.field %>"><input type="hidden" name="decision" value="change">
+              <label class="sr-only" for="ai-<%= r.field %>">Change <%= r.label.toLowerCase() %> to</label>
+              <select id="ai-<%= r.field %>" name="value" required>
+                <option value="" disabled <%= done && !done.accepted ? "" : "selected" %>>Change to…</option>
+                <% r.options.forEach(function (o) { if (o[0] === r.ai) return; %><option value="<%= o[0] %>" <%= done && done.staff_value === o[0] ? "selected" : "" %>><%= o[1] %></option><% }) %>
+              </select>
+              <button class="btn btn-small btn-ghost" type="submit">Change</button>
+            </form>
+          </div>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+</div>

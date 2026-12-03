@@ -10,7 +10,7 @@
         <h2 class="footer-heading footer-brand-heading">
           <a class="footer-brand" href="/">
             <img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145">
-            <span><strong><%= t("footer.sr-c", "SR&C") %></strong><%= s.org_name || "Solomon Rise & Care Association" %></span>
+            <span><strong><%= t("footer.sr-c", "SR&C") %></strong><%= ts("org_name", s.org_name || "Solomon Rise & Care Association") %></span>
           </a>
         </h2>
         <p><%= t("footer.supporting-stronger-solomon-islands-communities", "Supporting stronger Solomon Islands communities through education, basic needs, and sustainable employment.") %></p>
@@ -39,13 +39,13 @@
       <div>
         <h2 class="footer-heading"><%= t("footer.contact", "Contact") %></h2>
         <ul class="footer-contact">
-          <li><%- icon("mail", 16) %><a href="<%= s.contact_email ? "mailto:" + s.contact_email : "/contact" %>"><%= s.contact_email || "Contact us" %></a></li>
+          <li><%- icon("mail", 16) %><a href="<%= s.contact_email ? "mailto:" + s.contact_email : "/contact" %>"><%= s.contact_email ? ts("contact_email", s.contact_email) : t("footer.contact-us", "Contact us") %></a></li>
           <% if (s.contact_phones) { %>
             <li>
               <%- icon("phone", 16) %>
               <span>
                 <% s.contact_phones.split("·").forEach(function (phone) { %>
-                  <span class="footer-phone"><%= phone.trim() %></span>
+                  <span class="footer-phone"><%= ts("contact_phones", phone.trim()) %></span>
                 <% }) %>
               </span>
             </li>
@@ -62,7 +62,7 @@
     </div>
     <p class="footer-disclosure"><%= t("footer.content-marked-sample-and-the", "Content marked \"sample\" and the illustrations are placeholders until SRCA provides its own text and photos.") %></p>
     <div class="footer-bottom">
-      <p>© <%= new Date().getFullYear() %> <%= s.org_name || "Solomon Rise & Care Association" %>.</p>
+      <p>© <%= new Date().getFullYear() %> <%= ts("org_name", s.org_name || "Solomon Rise & Care Association") %>.</p>
       <a class="footer-privacy" href="/privacy"><%= t("footer.privacy", "Privacy policy") %></a>
       <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.admin-login", "Admin login") %></a>
     </div>

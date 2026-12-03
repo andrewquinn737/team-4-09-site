@@ -16,6 +16,10 @@
   <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
 
   <h2 class="admin-subtitle mt20" id="site">Website pages</h2>
+  <%- include("../partials/visual-editor", { canEdit: canEdit }) %>
+
+  <details class="site-list mt16" id="site-list">
+  <summary>Edit as a list instead (every piece of text, page by page)</summary>
   <div class="site-pages mt12">
     <% builtIn.forEach(function (p) { %>
       <a class="site-page-card" href="/admin/content/page/<%= p.id %>">
@@ -25,6 +29,7 @@
       </a>
     <% }) %>
   </div>
+  </details>
 
   <div class="db-head mt28" id="pages">
     <h2 class="admin-subtitle m0">Pages you've added</h2>
@@ -93,4 +98,5 @@
 
   <p class="muted mt16">Also editable: <a href="/admin/records/people">Board &amp; team</a> · <a href="/admin/records/partners">Partners</a> · <a href="/admin/records/documents">Reports &amp; documents</a> · <a href="/admin/photos">Photos</a> · <a href="/admin/db/t/pillars">Pillars</a></p>
 </div>
+<script src="/js/visual-editor.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>

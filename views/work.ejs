@@ -19,9 +19,9 @@
     <div class="work-pillar-list">
       <%
         const overviewDescriptions = {
-          education: "We aim to expand sponsorships for children and youth from nursery to Form 7, helping them stay in school with tuition, uniforms, books and mentoring.",
-          "basic-needs": "We repair homes and provide water tanks, sinks and sanitation facilities so every family can have safe drinking water and a clean, safe home.",
-          "job-creation": "We hire locally on every project and offer small business classes so families can build the skills to sustain their own progress."
+          education: t("work.overview-education", "We aim to expand sponsorships for children and youth from nursery to Form 7, helping them stay in school with tuition, uniforms, books and mentoring."),
+          "basic-needs": t("work.overview-basic-needs", "We repair homes and provide water tanks, sinks and sanitation facilities so every family can have safe drinking water and a clean, safe home."),
+          "job-creation": t("work.overview-job-creation", "We hire locally on every project and offer small business classes so families can build the skills to sustain their own progress.")
         };
         pillars.forEach(function (p) { %>
         <a class="prow pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>" aria-labelledby="pillar-<%= p.slug %>-title">
@@ -32,11 +32,11 @@
             <div>
               <div class="prow-heading">
                 <span class="pc-icon card-icon theme-<%= p.theme %>"><%- icon(p.icon, 26) %></span>
-                <h2 id="pillar-<%= p.slug %>-title"><%= p.name %></h2>
+                <h2 id="pillar-<%= p.slug %>-title"><%= e("pillars", p, "name") %></h2>
               </div>
-              <% if (p.subtitle) { %><p class="subtitle">(<%= p.subtitle %>)</p><% } %>
+              <% if (p.subtitle) { %><p class="subtitle">(<%= e("pillars", p, "subtitle") %>)</p><% } %>
               <p><%= overviewDescriptions[p.slug] || [p.summary, p.goal_statement].filter(Boolean).join(" ") %></p>
-              <span class="card-link"><%= t("work.explore", "Explore") %> <%= p.name.toLowerCase() %> <%- icon("arrow", 18) %></span>
+              <span class="card-link"><%= t("work.explore", "Explore") %> <%= e("pillars", p, "name", p.name.toLowerCase()) %> <%- icon("arrow", 18) %></span>
             </div>
           </div>
         </a>
@@ -65,8 +65,8 @@
               <% if (u.pillar_name) { %>
                 <span class="work-update-category"><%= u.pillar_name %></span>
               <% } %>
-              <h3 id="work-story-<%= index %>"><%= u.title %></h3>
-              <p class="muted"><%= u.summary %></p>
+              <h3 id="work-story-<%= index %>"><%= e("updates", u, "title") %></h3>
+              <p class="muted"><%= e("updates", u, "summary") %></p>
               <% if (u.storyUrl) { %>
                 <span class="news-card-label"><%= t("work.read-story", "Read story →") %></span>
               <% } %>
@@ -91,8 +91,8 @@
           <a class="card work-project-link" href="/our-work/<%= pr.pillar_slug %>">
             <span class="card-icon"><%- icon("pin", 18) %></span>
             <span>
-              <strong><%= pr.name %></strong>
-              <span class="work-project-detail muted"><%= pr.province %></span>
+              <strong><%= e("projects", pr, "name") %></strong>
+              <span class="work-project-detail muted"><%= e("projects", pr, "province") %></span>
             </span>
             <%- icon("arrow", 18) %>
           </a>
@@ -112,4 +112,4 @@
   </div>
 </section>
 <%- include("partials/page-cta") %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

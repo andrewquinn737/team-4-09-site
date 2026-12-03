@@ -1,0 +1,80 @@
+<%
+  var val = function (k) { return values[k] == null ? "" : values[k]; };
+  var err = function (k) { return errors[k] || ""; };
+  var invalid = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="' + k + '-error"' : ""; };
+  var fe = function (k) { return errors[k] ? '<p class="field-error" id="' + k + '-error">' + String(errors[k]).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</p>" : ""; };
+  var open = pr.status === "open";
+  var draft = !["open", "in_progress"].includes(pr.status);
+%>
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
+<%- include("partials/header") %>
+<% if (draft) { %><p class="cp-draft" role="status">Not public: only signed-in staff can see this problem. <a href="/admin/university/problems/<%= pr.id %>">Edit it</a> and set it to Open to publish.</p><% } %>
+
+<%- include("partials/page-hero", {
+  heroEyebrow: t("university_problem.hero-eyebrow", "University Project Board"),
+  heroTitle: pr.title,
+  heroLead: pr.summary,
+  heroPhoto: null,
+  heroTheme: "navy"
+}) %>
+
+<section class="site-section">
+  <div class="wrap uni-layout">
+    <article class="uni-brief">
+      <%- include("partials/back-link", { fallback: "/university-projects" }) %>
+      <% if (pr.problem) { %><h2><%= t("university_problem.the-problem", "The problem") %></h2><div class="cp-text"><%- richText(pr.problem) %></div><% } %>
+      <% if (pr.deliverables) { %><h2><%= t("university_problem.what-we-hope-for", "What we hope a team will deliver") %></h2><div class="cp-text"><%- richText(pr.deliverables) %></div><% } %>
+      <dl class="uni-details">
+        <% if (pr.pillar_name) { %><dt><%= t("university_problem.area", "Area of work") %></dt><dd><a href="/our-work/<%= pr.pillar_slug %>"><%= pr.pillar_name %></a></dd><% } %>
+        <% if (pr.skills) { %><dt><%= t("university_problem.skills", "Skills that help") %></dt><dd><%= pr.skills %></dd><% } %>
+        <% if (pr.timeframe) { %><dt><%= t("university_problem.time", "Time needed") %></dt><dd><%= pr.timeframe %></dd><% } %>
+        <% if (pr.location) { %><dt><%= t("university_problem.where", "Where") %></dt><dd><%= pr.location %></dd><% } %>
+        <% if (pr.support_note) { %><dt><%= t("university_problem.support", "Support from SRCA") %></dt><dd><%= pr.support_note %></dd><% } %>
+      </dl>
+    </article>
+
+    <div class="panel-card uni-apply" id="apply">
+      <% if (!open) { %>
+        <h2><%= t("university_problem.not-taking", "Not taking applications") %></h2>
+        <p class="muted"><%= t("university_problem.not-taking-text", "A team is already working on this problem. Look at the other open problems, or tell us about your team.") %></p>
+        <a class="btn btn-ghost" href="/university-projects"><%= t("university_problem.other-problems", "See other problems") %></a>
+      <% } else { %>
+        <h2><%= t("university_problem.apply", "Apply as a team") %></h2>
+        <p class="muted"><%= t("university_problem.apply-intro", "One person fills this in for the team. It takes about 10 minutes.") %></p>
+        <% if (formError) { %><p class="alert" role="alert"><%= formError %></p><% } %>
+        <% if (Object.keys(errors).length) { %><p class="alert" role="alert"><%= t("university_problem.fix", "Please fix the highlighted parts and send it again.") %></p><% } %>
+        <form method="post" action="/university-projects/<%= pr.slug %>#apply" class="form" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="started" value="<%= started %>">
+          <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <div class="form-row">
+            <div class="field"><label for="name"><%= t("university_problem.your-name", "Your name") %> *</label><input id="name" name="name" autocomplete="name" maxlength="120" required value="<%= val("name") %>" <%- invalid("name") %>><%- fe("name") %></div>
+            <div class="field"><label for="email"><%= t("university_problem.email", "Email") %> *</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= val("email") %>" <%- invalid("email") %>><%- fe("email") %></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="university"><%= t("university_problem.university", "University") %> *</label><input id="university" name="university" maxlength="200" required value="<%= val("university") %>" <%- invalid("university") %>><%- fe("university") %></div>
+            <div class="field"><label for="program"><%= t("university_problem.program", "Program or course") %> *</label><input id="program" name="program" maxlength="200" required value="<%= val("program") %>" <%- invalid("program") %>><%- fe("program") %></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="country"><%= t("university_problem.country", "Country") %> *</label>
+              <select id="country" name="country" required <%- invalid("country") %>><option value=""><%= t("university_problem.choose", "Choose…") %></option><% COUNTRIES.forEach(function (c) { %><option <%= val("country") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("country") %></div>
+            <div class="field"><label for="us_state"><%= t("university_problem.state", "State (US only)") %></label>
+              <select id="us_state" name="us_state" <%- invalid("us_state") %>><option value=""></option><% US_STATES.forEach(function (c) { %><option <%= val("us_state") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("us_state") %></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="team_size"><%= t("university_problem.team-size", "Team size") %></label><input id="team_size" name="team_size" inputmode="numeric" maxlength="3" value="<%= val("team_size") %>" <%- invalid("team_size") %>><%- fe("team_size") %></div>
+            <div class="field"><label for="supervisor"><%= t("university_problem.supervisor", "Faculty supervisor (name)") %></label><input id="supervisor" name="supervisor" maxlength="200" value="<%= val("supervisor") %>"></div>
+          </div>
+          <div class="field"><label for="approach"><%= t("university_problem.approach", "How would your team approach this problem?") %> *</label>
+            <textarea id="approach" name="approach" rows="7" maxlength="5000" required <%- invalid("approach") %>><%= val("approach") %></textarea><%- fe("approach") %></div>
+          <div class="field"><label for="skills"><%= t("university_problem.your-skills", "What skills does your team bring?") %></label><textarea id="skills" name="skills" rows="3" maxlength="1000"><%= val("skills") %></textarea></div>
+          <div class="field"><label for="timeline"><%= t("university_problem.timeline", "When could you start, and for how long?") %></label><textarea id="timeline" name="timeline" rows="2" maxlength="1000"><%= val("timeline") %></textarea></div>
+          <div class="field"><label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? "checked" : "" %> <%- invalid("consent") %>> <%= t("university_problem.consent", "I agree that SRCA may contact me about this application.") %> *</label><%- fe("consent") %></div>
+          <button class="btn" type="submit"><%= t("university_problem.send", "Send application") %></button>
+          <p class="muted mt8"><a href="/privacy"><%= t("university_problem.privacy", "How we use your information") %></a></p>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include("partials/footer") %>

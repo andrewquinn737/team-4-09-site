@@ -55,9 +55,9 @@
           <div class="home-pillar-body">
             <span class="pc-icon" aria-hidden="true"><%- icon(p.icon, 26) %></span>
             <div class="home-pillar-copy">
-              <h3><%= p.name %></h3>
-              <p><%= p.summary %></p>
-              <span class="home-pillar-explore"><%= t("home.explore", "Explore") %> <%= p.name %> <span class="motion-arrow" aria-hidden="true">→</span></span>
+              <h3><%= e("pillars", p, "name") %></h3>
+              <p><%= e("pillars", p, "summary") %></p>
+              <span class="home-pillar-explore"><%= t("home.explore", "Explore") %> <%= e("pillars", p, "name") %> <span class="motion-arrow" aria-hidden="true">→</span></span>
             </div>
           </div>
         </a>
@@ -120,7 +120,7 @@
       <p class="home-stories-lead"><%= t("home_stories_text", "From installing water systems and repairing family homes to training teachers and teaching small-business skills, our local teams are changing lives across the Solomon Islands.") %></p>
       <a class="btn btn-sun" href="/our-work#stories"><%= t("home.read-our-success-stories", "Read our success stories") %> <%- icon("arrow", 18) %></a>
       <% if (typeof latestStory !== "undefined" && latestStory && latestStory.storyUrl) { %>
-        <p class="home-latest-story"><span><%= t("home.latest-story", "Latest story:") %></span> <a href="<%= latestStory.storyUrl %>"><%= latestStory.title %></a></p>
+        <p class="home-latest-story"><span><%= t("home.latest-story", "Latest story:") %></span> <a href="<%= latestStory.storyUrl %>"><%= e("updates", latestStory, "title") %></a></p>
       <% } %>
     </div>
     <% if (storyPhotos.length) { %>
@@ -146,11 +146,11 @@
       <span class="eyebrow"><%= t("home.our-team", "Our team") %></span>
       <h2 id="home-team-heading"><%= t("home.local-people-local-leadership", "Local people, local leadership.") %></h2>
       <p><%= t("home.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
-      <a class="btn btn-sun" href="/about#team"><%= t("home.meet-the-team", "Meet the team") %> <%- icon("arrow", 18) %></a>
+      <a class="btn btn-sun" href="/staff"><%= t("home.meet-the-team", "Meet the team") %> <%- icon("arrow", 18) %></a>
     </div>
   </div>
 </section>
 
 <%- include("partials/page-cta") %>
 
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

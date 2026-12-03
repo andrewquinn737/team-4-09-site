@@ -3,7 +3,7 @@
   var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "never"; };
   var fmtWhen = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "not yet"; };
   var short = function (s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : (s || "(no caption)"); };
-  var NAMES = { facebook: "Facebook", instagram: "Instagram" };
+  var NAMES = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
   var isAdmin = user.role === "admin";
   var canRefresh = user.role !== "viewer";
 
@@ -35,7 +35,7 @@
   <div class="report-head">
     <div>
       <h1 class="admin-title m0">Social media</h1>
-      <p class="muted mt8">Facebook and Instagram results for SRCA, and how many website visits and inquiries they bring in.</p>
+      <p class="muted mt8">Facebook, Instagram and LinkedIn results for SRCA, and how many website visits and inquiries they bring in.</p>
     </div>
     <% if (connected) { %>
       <div class="social-head-actions">
@@ -110,9 +110,21 @@
               <span class="muted">Not linked. Link an Instagram Business account to the Facebook Page, then reconnect.</span>
             <% } %>
           </div>
-          <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
+          <div class="social-account-links">
+            <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
+            <% if (p === "instagram") { %><a class="btn btn-ghost btn-small" href="https://business.instagram.com/getting-started" target="_blank" rel="noopener">Set up Instagram ↗</a><% } %>
+          </div>
         </div>
       <% }) %>
+      <div class="social-account social-linkedin">
+          <span class="social-badge">in</span>
+          <div>
+            <strong>LinkedIn</strong>
+            <span class="muted">Not connected yet</span>
+            <span class="social-updated social-li-note">Visits and inquiries from LinkedIn are still counted</span>
+          </div>
+          <a class="btn btn-ghost btn-small" href="https://www.linkedin.com/company/setup/new/" target="_blank" rel="noopener">Set up LinkedIn ↗</a>
+        </div>
     </div>
 
     <h2 class="admin-subtitle mt28">Results · <%= ranges[days].toLowerCase() %></h2>
@@ -139,13 +151,27 @@
     </div>
   <% } %>
 
+  <% if (!connected) { %>
+  <div class="social-accounts mt20">
+    <div class="social-account social-linkedin">
+          <span class="social-badge">in</span>
+          <div>
+            <strong>LinkedIn</strong>
+            <span class="muted">Not connected yet</span>
+            <span class="social-updated social-li-note">Visits and inquiries from LinkedIn are still counted</span>
+          </div>
+          <a class="btn btn-ghost btn-small" href="https://www.linkedin.com/company/setup/new/" target="_blank" rel="noopener">Set up LinkedIn ↗</a>
+        </div>
+  </div>
+  <% } %>
+
   <% if (connected || Object.keys(visits || {}).length || (inquiries && inquiries.length)) { %>
     <%# ---- Social → website → inquiries (works even before connecting) ----------------- %>
     <section class="card mt20">
       <h2 class="admin-subtitle m0">From social media to sponsors</h2>
       <p class="muted mt8">Visits to this website that came from a post or profile, and contact-form messages those visitors sent.</p>
       <div class="social-kpis social-funnel mt12">
-        <% ["facebook", "instagram"].forEach(function (p) { var v = (visits || {})[p] || 0, q = (inquiryCounts || {})[p] || 0; %>
+        <% ["facebook", "instagram", "linkedin"].forEach(function (p) { var v = (visits || {})[p] || 0, q = (inquiryCounts || {})[p] || 0; %>
           <div class="stat social-stat-<%= p %>"><strong><%= fmt(v) %></strong><span>Website visits from <%= NAMES[p] %></span></div>
           <div class="stat social-stat-<%= p %>"><strong><%= fmt(q) %></strong><span>Inquiries from <%= NAMES[p] %><%= v ? " · " + Math.round(100 * q / v) + "% of visits" : "" %></span></div>
         <% }) %>
@@ -165,10 +191,11 @@
       <% } %>
       <details class="social-links mt16">
         <summary>Links to use in posts and profiles (so visits are counted)</summary>
-        <p class="muted">The Instagram app often hides where a visitor came from. Use these links in posts, the Facebook "Website" field and the Instagram bio:</p>
+        <p class="muted">The Instagram and LinkedIn apps often hide where a visitor came from. Use these links in posts, the Facebook "Website" field, the Instagram bio and the LinkedIn Page's website:</p>
         <ul>
           <li><strong>Facebook:</strong> <code><%= siteUrl %>/?utm_source=facebook</code></li>
           <li><strong>Instagram:</strong> <code><%= siteUrl %>/?utm_source=instagram</code></li>
+          <li><strong>LinkedIn:</strong> <code><%= siteUrl %>/?utm_source=linkedin</code></li>
           <li><strong>A specific page:</strong> add the same ending, e.g. <code><%= siteUrl %>/get-involved?utm_source=instagram</code></li>
         </ul>
       </details>

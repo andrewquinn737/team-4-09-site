@@ -9,14 +9,15 @@
   var showFor = function (types) { return types.join(" "); };
 %>
 <%- include("partials/head", { backHistoryUnsafe: true }) %>
-<%- include("partials/header") %>
+<%- include("partials/header", { mainClass: "contact-page" }) %>
 
 <%- include("partials/page-hero", {
   heroEyebrow: t("contact.hero-eyebrow", "Contact"),
   heroTitle: t("contact.hero-title", "We'd love to hear from you."),
   heroLead: t("contact.hero-lead", "Questions, partnerships and donations: a real person on our team will reply within 5 business days."),
   heroPhoto: "about-field-officers.jpg",
-  heroTheme: "navy"
+  heroTheme: "navy",
+  heroBack: "/get-involved"
 }) %>
 
 <section class="site-section site-section-sand">
@@ -107,7 +108,7 @@
         <fieldset class="check-group" <%- invalid("pillars") %>>
           <legend id="pillars-legend"><%= t("contact.areas-you-re-interested-in", "Areas you're interested in") %> <span aria-hidden="true">*</span></legend>
           <% pillars.forEach(function (p) { %>
-            <label class="check"><input type="checkbox" name="pillars" value="<%= p.id %>" <%= list("pillars").includes(String(p.id)) ? "checked" : "" %>> <%= p.name %></label>
+            <label class="check"><input type="checkbox" name="pillars" value="<%= p.id %>" <%= list("pillars").includes(String(p.id)) ? "checked" : "" %>> <%= e("pillars", p, "name") %></label>
           <% }) %>
           <% if (err("pillars")) { %><p class="field-error" id="pillars-error"><%= err("pillars") %></p><% } %>
         </fieldset>
@@ -148,15 +149,15 @@
     <aside class="panel-card contact-info-card">
       <div class="section-head"><%- icon("pin", 22) %><h2><%= t("contact.solomon-rise-care-association", "Solomon Rise & Care Association") %></h2></div>
       <ul class="link-list">
-        <% if (text.contact_address) { %><li><%- icon("home", 18) %><span><%= text.contact_address %></span></li><% } %>
-        <% if (text.contact_postal) { %><li><%- icon("mail", 18) %><span><%= text.contact_postal %></span></li><% } %>
-        <% if (text.contact_phones) { %><li><%- icon("phone", 18) %><span><%= text.contact_phones %></span></li><% } %>
-        <% if (text.contact_email) { %><li><%- icon("mail", 18) %><a href="mailto:<%= text.contact_email %>"><%= text.contact_email %></a></li><% } %>
+        <% if (text.contact_address) { %><li><%- icon("home", 18) %><span><%= ts("contact_address") %></span></li><% } %>
+        <% if (text.contact_postal) { %><li><%- icon("mail", 18) %><span><%= ts("contact_postal") %></span></li><% } %>
+        <% if (text.contact_phones) { %><li><%- icon("phone", 18) %><span><%= ts("contact_phones") %></span></li><% } %>
+        <% if (text.contact_email) { %><li><%- icon("mail", 18) %><a href="mailto:<%= text.contact_email %>"><%= ts("contact_email") %></a></li><% } %>
       </ul>
       <% if (contacts.length) { %>
         <h3 class="contact-people-title"><%= t("contact.who-will-reply", "Who will reply") %></h3>
         <% contacts.forEach(function (c) { %>
-          <p class="m0 mt8"><strong><%= c.name %></strong><br><span class="muted"><%= c.title %></span></p>
+          <p class="m0 mt8"><strong><%= e("people", c, "name") %></strong><br><span class="muted"><%= e("people", c, "title") %></span></p>
         <% }) %>
       <% } %>
     </aside>

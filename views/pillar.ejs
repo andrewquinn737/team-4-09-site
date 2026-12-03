@@ -3,69 +3,69 @@
 const isJobCreation = pillar.slug === "job-creation";
 const designs = {
   education: {
-    headline: "Opening doors. Building brighter futures.",
-    introTitle: "A chance to stay in school",
+    headline: t("pillar.edu-opening-doors-building-brighter-futures", "Opening doors. Building brighter futures."),
+    introTitle: t("pillar.edu-a-chance-to-stay-in", "A chance to stay in school"),
     intro: [
-      "School fees and the cost of supplies can make it harder for families to keep children in school.",
-      "SRCA supports learners from nursery to Form 7 and helps students take their next steps into further education or vocational training.",
+      t("pillar.edu-school-fees-and-the-cost", "School fees and the cost of supplies can make it harder for families to keep children in school."),
+      t("pillar.edu-srca-supports-learners-from-nursery", "SRCA supports learners from nursery to Form 7 and helps students take their next steps into further education or vocational training."),
     ],
     introPhoto: "g-education-students.jpg",
-    approach: "Creating pathways to opportunity",
-    steps: [["cap", "Expand access"], ["book", "Provide resources"], ["users", "Support learning"]],
+    approach: t("pillar.edu-creating-pathways-to-opportunity", "Creating pathways to opportunity"),
+    steps: [["cap", t("pillar.edu-expand-access", "Expand access")], ["book", t("pillar.edu-provide-resources", "Provide resources")], ["users", t("pillar.edu-support-learning", "Support learning")]],
     goalBreaks: [1, 2],
     features: [{
       file: "g-education-class.jpg",
-      heading: "Classroom support",
-      description: "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training.",
+      heading: t("pillar.edu-classroom-support", "Classroom support"),
+      description: t("pillar.edu-srca-helps-families-cover-tuition", "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training."),
     }],
-    goal: "Every child deserves a chance to learn.",
+    goal: t("pillar.edu-every-child-deserves-a-chance", "Every child deserves a chance to learn."),
     ctaTitle: t("pillar.cta-title", "Help build a brighter future."),
   },
   "basic-needs": {
-    headline: "Meeting essential needs. Restoring dignity.",
-    introTitle: "A safer place to call home",
+    headline: t("pillar.needs-meeting-essential-needs-restoring-dignity", "Meeting essential needs. Restoring dignity."),
+    introTitle: t("pillar.needs-a-safer-place-to-call", "A safer place to call home"),
     intro: [
-      "A safe home and clean water protect families’ health and help them prepare for natural disasters.",
-      "SRCA repairs homes for widows, older people and single parents, and improves access to water and sanitation close to home.",
+      t("pillar.needs-a-safe-home-and-clean", "A safe home and clean water protect families’ health and help them prepare for natural disasters."),
+      t("pillar.needs-srca-repairs-homes-for-widows", "SRCA repairs homes for widows, older people and single parents, and improves access to water and sanitation close to home."),
     ],
     introPhoto: "g-home-construction.jpg",
-    approach: "Building healthier communities",
-    steps: [["home", "Safe homes"], ["drop", "Clean water"], ["shield", "Better sanitation"]],
+    approach: t("pillar.needs-building-healthier-communities", "Building healthier communities"),
+    steps: [["home", t("pillar.needs-safe-homes", "Safe homes")], ["drop", t("pillar.needs-clean-water", "Clean water")], ["shield", t("pillar.needs-better-sanitation", "Better sanitation")]],
     goalBreaks: [2, 3],
     features: [
       {
         file: "g-home-after.jpg",
-        heading: "Home repairs",
-        description: "A family’s home with failing walls was rebuilt so they had a safe place to live. SRCA’s housing program helps widows, older people and single parents with repairs and aims to make homes more resilient to natural disasters.",
-        takeaway: ["home", "A family home rebuilt"],
+        heading: t("pillar.needs-home-repairs", "Home repairs"),
+        description: t("pillar.needs-a-family-s-home-with", "A family’s home with failing walls was rebuilt so they had a safe place to live. SRCA’s housing program helps widows, older people and single parents with repairs and aims to make homes more resilient to natural disasters."),
+        takeaway: ["home", t("pillar.needs-a-family-home-rebuilt", "A family home rebuilt")],
       },
       {
         file: "g-wash-station.jpg",
-        heading: "Water, sanitation and hygiene",
-        description: "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SRCA’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness.",
-        takeaway: ["drop", "Safe water closer to home"],
+        heading: t("pillar.needs-water-sanitation-and-hygiene", "Water, sanitation and hygiene"),
+        description: t("pillar.needs-local-crews-install-water-tanks", "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SRCA’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness."),
+        takeaway: ["drop", t("pillar.needs-safe-water-closer-to-home", "Safe water closer to home")],
       },
     ],
-    goal: "A foundation for a better life.",
+    goal: t("pillar.needs-a-foundation-for-a-better", "A foundation for a better life."),
     ctaTitle: t("pillar.cta-title-2", "Help meet essential needs."),
   },
   "job-creation": {
-    headline: "Creating opportunities. Building independence.",
-    introTitle: "More ways to earn a living locally",
+    headline: t("pillar.jobs-creating-opportunities-building-independence", "Creating opportunities. Building independence."),
+    introTitle: t("pillar.jobs-more-ways-to-earn-a", "More ways to earn a living locally"),
     intro: [
-      "SRCA hires local people on its projects so the work can provide an income as well as a service to families.",
-      "Hands-on work and small business classes help people build skills they can use to earn a living in their own communities.",
+      t("pillar.jobs-srca-hires-local-people-on", "SRCA hires local people on its projects so the work can provide an income as well as a service to families."),
+      t("pillar.jobs-hands-on-work-and-small", "Hands-on work and small business classes help people build skills they can use to earn a living in their own communities."),
     ],
     introPhoto: "g-project-crew.jpg",
-    approach: "Building skills and livelihoods",
-    steps: [["briefcase", "Create jobs"], ["tools", "Develop skills"], ["leaf", "Build independence"]],
+    approach: t("pillar.jobs-building-skills-and-livelihoods", "Building skills and livelihoods"),
+    steps: [["briefcase", t("pillar.jobs-create-jobs", "Create jobs")], ["tools", t("pillar.jobs-develop-skills", "Develop skills")], ["leaf", t("pillar.jobs-build-independence", "Build independence")]],
     goalBreaks: [1, 3],
     features: [{
       file: "g-business-class.jpg",
-      heading: "Small business classes",
-      description: "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term.",
+      heading: t("pillar.jobs-small-business-classes", "Small business classes"),
+      description: t("pillar.jobs-community-members-learn-practical-skills", "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term."),
     }],
-    goal: "A lasting livelihood close to home.",
+    goal: t("pillar.jobs-a-lasting-livelihood-close-to", "A lasting livelihood close to home."),
     ctaTitle: t("pillar.cta-title-3", "Help create lasting opportunities."),
     ctaLabel: t("pillar.cta-label", "Partner with us"),
     ctaHref: "/contact?type=business",
@@ -104,7 +104,7 @@ const [firstBreak, secondBreak] = design.goalBreaks || [];
 const stepGoals = [goals.slice(0, firstBreak), goals.slice(firstBreak, secondBreak), goals.slice(secondBreak)];
 const number = new Intl.NumberFormat("en-US");
 const otherPillars = navPillars.filter((p) => p.slug !== pillar.slug && Object.hasOwn(designs, p.slug));
-const ctaText = pillar.goal_statement || design.goal;
+const ctaText = pillar.goal_statement ? e("pillars", pillar, "goal_statement") : design.goal;
 function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""; }
 %>
 <%- include("partials/head") %>
@@ -115,9 +115,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   <div class="wrap">
     <%- include("partials/back-link", { fallback: "/our-work" }) %>
     <div class="interior-hero-copy">
-      <% if (design.headline) { %><p class="eyebrow"><%= pillar.name %></p><% } %>
-      <h1 id="pillar-hero-title"><%= design.headline || pillar.name %></h1>
-      <p class="lead"><%= pillar.subtitle ? pillar.subtitle + ". " : "" %><%= pillar.summary %></p>
+      <% if (design.headline) { %><p class="eyebrow"><%= e("pillars", pillar, "name") %></p><% } %>
+      <h1 id="pillar-hero-title"><%= design.headline || e("pillars", pillar, "name") %></h1>
+      <p class="lead"><%= pillar.subtitle ? e("pillars", pillar, "subtitle", pillar.subtitle + ". ") : "" %><%= e("pillars", pillar, "summary") %></p>
     </div>
   </div>
   <div class="interior-hero-photo">
@@ -133,7 +133,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <% } %>
       <div class="pillar-copy">
         <p class="eyebrow"><%= t("pillar.why-it-matters", "Why It Matters") %></p>
-        <h2 id="pillar-intro-heading"><%= design.introTitle || pillar.name %></h2>
+        <h2 id="pillar-intro-heading"><%= design.introTitle || e("pillars", pillar, "name") %></h2>
         <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p class="pillar-intro-paragraph"><%= paragraph %></p><% }) %>
       </div>
     </div>
@@ -154,7 +154,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
         <li>
           <span class="pillar-step-icon"><%- icon(symbol, 30) %></span>
           <h3><%= heading %></h3>
-          <p><%= stepGoals[index].map((goal) => goal.charAt(0).toUpperCase() + goal.slice(1)).join(". ").replace(/([^.!?])$/, "$1.") %></p>
+          <p><%= e("pillars", pillar, "goals", stepGoals[index].map((goal) => goal.charAt(0).toUpperCase() + goal.slice(1)).join(". ").replace(/([^.!?])$/, "$1.")) %></p>
         </li>
       <% }) %>
     </ul>
@@ -189,22 +189,22 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
             <%- graphic %>
           <% } %>
           <div class="pillar-copy pillar-project-copy">
-            <p class="eyebrow"><%= pillar.name %></p>
-            <h3><%= project ? project.name : heading %></h3>
+            <p class="eyebrow"><%= e("pillars", pillar, "name") %></p>
+            <h3><%= project ? e("projects", project, "name") : heading %></h3>
             <% if (project) { %>
               <div class="meta">
                 <span class="tag tag-<%= project.status %>"><%= project.status %></span>
-                <span><%- icon("pin", 16) %><%= project.province %> <%= t("pillar.province", "Province") %></span>
+                <span><%- icon("pin", 16) %><%= e("projects", project, "province") %> <%= t("pillar.province", "Province") %></span>
                 <% if (project.started_on) { %><span><%= t("pillar.since", "Since") %> <%= isJobCreation ? day(project.started_on) : new Date(project.started_on).getUTCFullYear() %></span><% } %>
               </div>
-              <% if (project.summary) { %><p><%= project.summary %></p><% } %>
+              <% if (project.summary) { %><p><%= e("projects", project, "summary") %></p><% } %>
               <% if (entries.length) { %>
                 <h4><%= t("pillar.approved-results", "Approved results") %></h4>
                 <ul class="pillar-result-list" role="list">
                   <% entries.forEach((result) => { %>
                     <li>
                       <a href="/impact/updates/<%= result.id %>"><%= t("pillar.field-update", "Field update,") %> <%= day(result.entry_date) %></a>
-                      <% if (result.note) { %><p><%= result.note %></p><% } %>
+                      <% if (result.note) { %><p><%= e("field_entries", result, "note") %></p><% } %>
                       <% if (result.people_served || result.employees) { %>
                         <ul class="pillar-result-stats" role="list">
                           <% if (result.people_served) { %><li><strong data-count="<%= result.people_served %>"><%= number.format(result.people_served) %></strong> <%= result.people_served === 1 ? "person" : "people" %> <%= t("pillar.served", "served") %></li><% } %>
@@ -242,15 +242,17 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <span class="eyebrow"><%= t("pillar.stories-eyebrow", "Stories") %></span>
       <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work.") %></h2>
     </div>
-    <ul class="pillar-story-list">
-      <% stories.forEach(function (u, i) { var tag = u.storyUrl ? "a" : "div"; %>
+    <ul class="pillar-story-list" role="list">
+      <% stories.forEach((story, index) => { const tag = story.storyUrl ? "a" : "div"; %>
         <li>
-          <<%= tag %> class="card work-update pillar-<%= u.pillar_slug || "general" %><%= u.storyUrl ? " news-card" : "" %>"<% if (u.storyUrl) { %> href="<%= u.storyUrl %>" aria-labelledby="pillar-story-<%= i %>"<% } %>>
-            <div class="work-update-photo"><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy"></div>
+          <<%= tag %> class="card pillar-story-card<%= story.photo ? " pillar-story-with-photo" : "" %><%= story.storyUrl ? " news-card" : "" %>"<% if (story.storyUrl) { %> href="<%= story.storyUrl %>" aria-labelledby="pillar-story-<%= index %>"<% } %>>
+            <% if (story.photo) { %>
+              <div class="work-update-photo"><img src="/img/photos/<%= story.photo %>?v=<%= v %>" alt="<%= story.photo_alt || '' %>" loading="lazy"></div>
+            <% } %>
             <div class="work-update-copy">
-              <h3 id="pillar-story-<%= i %>"><%= u.title %></h3>
-              <p class="muted"><%= u.summary %></p>
-              <% if (u.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story →") %></span><% } %>
+              <h3 id="pillar-story-<%= index %>"><%= e("updates", story, "title") %></h3>
+              <p class="muted"><%= e("updates", story, "summary") %></p>
+              <% if (story.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story →") %></span><% } %>
             </div>
           </<%= tag %>>
         </li>
@@ -291,7 +293,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
         <li>
           <a class="pillar-nav-link pillar-<%= p.slug %>" href="/our-work/<%= p.slug %>">
             <span class="pillar-nav-icon"><%- icon(p.icon, 28) %></span>
-            <strong class="pillar-nav-name"><%= p.name %></strong>
+            <strong class="pillar-nav-name"><%= e("pillars", p, "name") %></strong>
             <%- icon("arrow", 20) %>
           </a>
         </li>
@@ -305,9 +307,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   ctaTitle: design.ctaTitle || "Our Goals",
   ctaText,
   ctaHref: design.ctaHref,
-  ctaLabel: design.ctaLabel || "Get involved"
+  ctaLabel: design.ctaLabel || t("pillar.cta-label-default", "Get involved")
 }) %>
-<%- include("partials/footer-waves", { greenWaves: true }) %>
+<%- include("partials/footer-waves") %>
 <% } %>
 </div>
 <%- include("partials/footer", { hideFooterWaves: Boolean(ctaText) }) %>

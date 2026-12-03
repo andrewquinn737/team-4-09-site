@@ -1,10 +1,10 @@
 <%
   var orgName = (typeof site !== "undefined" && site.org_name) || "Solomon Rise & Care Association";
   var menu = [
-    { href: "/", label: "Home", tab: "home" },
-    { href: "/our-work", label: "Our Work", tab: "work" },
-    { href: "/impact", label: "Impact", tab: "impact" },
-    { href: "/about", label: "About", tab: "about" },
+    { href: "/", label: t("header.nav-home", "Home"), tab: "home" },
+    { href: "/our-work", label: t("header.nav-our-work", "Our Work"), tab: "work" },
+    { href: "/impact", label: t("header.nav-impact", "Impact"), tab: "impact" },
+    { href: "/about", label: t("header.nav-about", "About"), tab: "about" },
   ].concat((typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "header"; })
      .map(function (n) { return { href: "/" + n.slug, label: n.label, tab: n.slug }; }));
   function current(item) {
@@ -13,29 +13,19 @@
     return path.startsWith(item.href);
   }
 %>
-<<<<<<< HEAD
 <body class="public-body">
-<a class="skip" href="#main">Skip to content</a>
-=======
-<body>
 <a class="skip" href="#main"><%= t("header.skip-to-content", "Skip to content") %></a>
->>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
 <header class="site-header">
   <div class="wrap">
     <a class="lockup" href="/" aria-label="SR&amp;C home, <%= orgName %>">
       <img src="/img/logo-icon-header.png?v=<%= v %>" alt="" width="142" height="137">
       <span class="lockup-abbr"><%= t("header.sr-c", "SR&C") %></span>
       <% var cut = orgName.indexOf(" Care "); %>
-      <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
+      <span class="lockup-name"><% if (cut > 0) { %><span><%= ts("org_name", orgName.slice(0, cut)) %></span><span><%= ts("org_name", orgName.slice(cut + 1)) %></span><% } else { %><%= ts("org_name", orgName) %><% } %></span>
     </a>
-<<<<<<< HEAD
-    <a class="btn btn-sun btn-small header-give" href="/get-involved#give"><%- icon("heart", 16) %>Give</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label">Menu</span></button>
-=======
     <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a>
     <a class="btn btn-sun btn-small header-give-phone" href="/give/donate"><%- icon("heart", 16) %><%= t("header.give-phone", "Give") %></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label"><%= t("header.menu", "Menu") %></span></button>
->>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>
@@ -43,7 +33,7 @@
             <a href="<%= m.href %>" data-tab="<%= m.tab %>" <%- current(m) ? 'aria-current="page"' : "" %>><%= m.label %></a>
           </li>
         <% }) %>
-        <li class="nav-cta"><a class="btn btn-sun btn-small" href="/get-involved" data-tab="involved"<%- path.startsWith("/get-involved") || path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a></li>
+        <li class="nav-cta"><a href="/get-involved" data-tab="involved"<%- path.startsWith("/get-involved") || path.startsWith("/give") ? ' aria-current="page"' : "" %>><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a></li>
       </ul>
     </nav>
   </div>

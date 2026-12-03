@@ -2,46 +2,75 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: "Our people",
-  heroTitle: "Meet the People",
-  heroLead: "The people behind Solomon Rise & Care Association and the local team carrying the work forward.",
-  heroPhoto: founderPhoto ? founderPhoto.file : null,
+  heroEyebrow: t("staff.hero-eyebrow", "Our people"),
+  heroTitle: t("staff.hero-title", "Meet the People"),
+  heroLead: t("staff.hero-lead", "The people behind Solomon Rise & Care Association and the local team carrying the work forward."),
+  heroPhoto: "about-office-team.jpg",
   heroTheme: "coral",
-  heroWave: Boolean(founderPhoto)
+  heroBack: "/about"
 }) %>
 
 <section class="site-section site-section-sand staff-founders">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Founders</span>
-      <h2>Leadership rooted in service.</h2>
-      <p>SRCA was founded with local Solomon Islanders after the Lindleys served an 18-month mission in the Solomon Islands.</p>
+      <span class="eyebrow"><%= t("staff.leadership-eyebrow", "Our People") %></span>
+      <h2><%= t("staff.leadership-heading", "Leadership rooted in service.") %></h2>
     </div>
     <% if (founderPhoto) { %>
       <figure class="staff-founder-photo">
         <img src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="1200" height="800" loading="lazy">
-        <figcaption><%= founderPhoto.caption %></figcaption>
+        <figcaption><%= e("photos", founderPhoto, "caption") %></figcaption>
       </figure>
     <% } %>
-    <div class="grid grid-2 staff-profile-grid">
-      <article class="staff-profile pcard theme-teal">
-        <div>
-          <span class="staff-person-photo-frame"><img class="staff-person-photo" src="/img/photos/corey-lindley.png?v=<%= v %>" alt="Corey and Janis Lindley" width="240" height="240" loading="lazy"></span>
-          <p class="eyebrow">Co-founder</p>
-          <h3>Corey Lindley</h3>
-          <p>Corey and Janis Lindley founded SRCA alongside local Solomon Islanders after serving an 18-month mission in the country. The Lindleys continue to fund the association’s work.</p>
-          <a href="https://www.linkedin.com/in/corey-b-lindley-50b3625/" target="_blank" rel="noopener noreferrer">View Corey’s LinkedIn profile</a>
-        </div>
-      </article>
-      <article class="staff-profile pcard theme-coral">
-        <div>
-          <span class="staff-person-photo-frame"><img class="staff-person-photo" src="/img/photos/devin-lindley.png?v=<%= v %>" alt="Devin Lindley" width="240" height="240" loading="lazy"></span>
-          <p class="eyebrow">Founder’s family</p>
-          <h3>Devin Lindley</h3>
-          <p>Devin is Corey Lindley’s son. More biographical details and a verified portrait can be added when available.</p>
-          <a href="https://www.linkedin.com/in/devin-lindley-767074b1/" target="_blank" rel="noopener noreferrer">View Devin’s LinkedIn profile</a>
-        </div>
-      </article>
+    <div class="staff-profile-grid">
+      <%
+        const profiles = [
+          {
+            photo: "corey-lindley.png",
+            alt: "Corey and Janis Lindley",
+            role: t("staff.lindley-role", "Co-founders"),
+            name: t("staff.lindley-name", "Corey & Janis Lindley"),
+            bio: t("staff.lindley-bio", "Corey and Janis Lindley founded SRCA alongside local Solomon Islanders and continue to fund its work."),
+            linkedInUrl: "https://www.linkedin.com/in/corey-b-lindley-50b3625/",
+            linkedInLabel: t("staff.corey-linkedin", "View Corey’s LinkedIn profile"),
+          },
+          {
+            photo: "devin-lindley.png",
+            photoTheme: "staff-person-photo-frame-green",
+            alt: "Devin Lindley",
+            role: t("staff.devin-role", "Founder’s family"),
+            name: t("staff.devin-name", "Devin Lindley"),
+            bio: t("staff.devin-bio", "Devin is Corey Lindley’s son."),
+            linkedInUrl: "https://www.linkedin.com/in/devin-lindley-767074b1/",
+            linkedInLabel: t("staff.devin-linkedin", "View Devin’s LinkedIn profile"),
+          },
+        ];
+      %>
+      <% profiles.forEach(function (profile) { %>
+        <article class="staff-profile">
+          <div class="staff-person-photo-frame<%= profile.photoTheme ? " " + profile.photoTheme : "" %>">
+            <div class="staff-person-photo-crop">
+              <img class="staff-person-photo" src="/img/photos/<%= profile.photo %>?v=<%= v %>" alt="<%= profile.alt %>" width="872" height="768" loading="lazy">
+            </div>
+          </div>
+          <div class="staff-profile-copy">
+            <p class="eyebrow"><%= profile.role %></p>
+            <h3><%= profile.name %></h3>
+            <p class="staff-profile-bio"><%= profile.bio %></p>
+            <a class="staff-profile-link" href="<%= profile.linkedInUrl %>" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect width="24" height="24" rx="3" fill="currentColor"/>
+                <circle cx="6.5" cy="6.5" r="1.5" fill="#fff"/>
+                <path d="M6.5 10.5v7m5-7v7m0-4.5a3 3 0 0 1 6 0v4.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <span><%= profile.linkedInLabel %></span>
+              <svg class="icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12l8-8M6 4h6v6"/>
+              </svg>
+            </a>
+          </div>
+        </article>
+      <% }); %>
     </div>
   </div>
 </section>
@@ -49,18 +78,29 @@
 <section class="site-section staff-local-team">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Across the Solomon Islands</span>
-      <h2>Local Team</h2>
-      <p>Local staff work with communities and Church leaders to carry out each project.</p>
+      <span class="eyebrow"><%= t("staff.local-eyebrow", "THE PEOPLE BEHIND OUR WORK.") %></span>
+      <h2><%= t("staff.local-heading", "Powered by local people.") %></h2>
+      <p><%= t("staff.local-intro", "Local staff work with communities and Church leaders to carry out each project.") %></p>
     </div>
-    <div class="grid grid-3 staff-role-grid">
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 24) %></span><h3>Field Worker</h3><p>Works alongside communities and supports projects in the field.</p></article>
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 24) %></span><h3>Secretary</h3><p>Helps coordinate communication, records, and day-to-day office work.</p></article>
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("users", 24) %></span><h3>Manager</h3><p>Coordinates local operations and supports the team’s work.</p></article>
+    <div class="staff-role-grid">
+      <article class="staff-role card staff-role-field">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 32) %></span>
+        <h3><%= t("staff.local-field-heading", "Field Workers") %></h3>
+        <p><%= t("staff.local-field-description", "Work alongside communities and support projects in the field.") %></p>
+      </article>
+      <article class="staff-role card staff-role-admin">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 32) %></span>
+        <h3><%= t("staff.local-admin-heading", "Administrative Team") %></h3>
+        <p><%= t("staff.local-admin-description", "Helps coordinate communication, records, and day-to-day office work.") %></p>
+      </article>
+      <article class="staff-role card staff-role-management">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("users", 32) %></span>
+        <h3><%= t("staff.local-management-heading", "Local Management") %></h3>
+        <p><%= t("staff.local-management-description", "Coordinates local operations and supports the team’s work.") %></p>
+      </article>
     </div>
-    <p class="staff-note muted">Local team members are shown by role until names and approved portraits are provided.</p>
   </div>
 </section>
 
 <%- include("partials/page-cta") %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

@@ -1,0 +1,52 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var when = function (x) { return new Date(x).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); };
+  var sc = a.scores || {};
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/university#applications" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= a.name %></h1>
+    <div class="btn-row"><a class="btn btn-ghost btn-small" href="/admin/inquiries/<%= a.contact_id %>#reply">Reply and contact details</a></div>
+  </div>
+  <p class="muted"><%= a.university %> · <%= a.program %><%= a.team_size ? " · team of " + a.team_size : "" %> · applied <%= when(a.created_at) %> for <% if (a.problem_id) { %><a href="/admin/university/problems/<%= a.problem_id %>"><%= a.problem_title %></a><% } else { %>a problem that was deleted<% } %></p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (a.is_spam) { %><p class="alert">This contact is in Possible spam. Check it in <a href="/admin/inquiries/<%= a.contact_id %>">Inquiries</a>.</p><% } %>
+
+  <div class="story-grid mt16">
+    <section class="panel-card">
+      <h2>Their application</h2>
+      <dl class="crm-details">
+        <dt>Email</dt><dd><%= a.email %></dd>
+        <dt>Where</dt><dd><%= [a.us_state, a.country].filter(Boolean).join(", ") %></dd>
+        <% if (a.supervisor) { %><dt>Faculty supervisor</dt><dd><%= a.supervisor %></dd><% } %>
+      </dl>
+      <h3 class="mt16">How they'd approach it</h3><p class="crm-message-body"><%= a.approach %></p>
+      <% if (a.skills) { %><h3>Skills</h3><p class="crm-message-body"><%= a.skills %></p><% } %>
+      <% if (a.timeline) { %><h3>Timing</h3><p class="crm-message-body"><%= a.timeline %></p><% } %>
+    </section>
+
+    <form class="panel-card form rubric" method="post" action="/admin/university/applications/<%= a.id %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset <%= canEdit ? "" : "disabled" %>>
+      <h2>Score <span class="muted rubric-total"><%= a.score_total == null ? "" : a.score_total + " / " + board.MAX_TOTAL %></span></h2>
+      <p class="muted">1 = weak, 3 = fine, 5 = strong.<% if (a.reviewer) { %> Last scored by <%= a.reviewer %>, <%= when(a.reviewed_at) %>.<% } %></p>
+      <% board.RUBRIC.forEach(function (r) { %>
+        <div class="rubric-row" role="radiogroup" aria-labelledby="rl-<%= r.key %>">
+          <p class="m0" id="rl-<%= r.key %>"><strong><%= r.label %></strong><br><small class="muted"><%= r.help %></small></p>
+          <div class="rubric-scale">
+            <% for (var n = 1; n <= 5; n++) { %><label><input type="radio" name="score_<%= r.key %>" value="<%= n %>" <%= sc[r.key] === n ? "checked" : "" %>><span><%= n %></span></label><% } %>
+          </div>
+        </div>
+      <% }) %>
+      <div class="field mt12"><label for="score_note">Notes for the team deciding</label><textarea id="score_note" name="score_note" rows="3" maxlength="3000"><%= a.score_note || "" %></textarea></div>
+      <div class="field"><label for="status">Decision</label><select id="status" name="status"><% board.APP_STATUSES.forEach(function (s) { %><option value="<%= s[0] %>" <%= a.status === s[0] ? "selected" : "" %>><%= s[1] %></option><% }) %></select>
+        <p class="muted site-text-hint">The team isn't told automatically. Use <a href="/admin/inquiries/<%= a.contact_id %>#reply">Reply</a> to let them know.</p></div>
+      <% if (canEdit) { %><button class="btn" type="submit">Save score</button><% } %>
+      </fieldset>
+    </form>
+  </div>
+</div>
+<%- include("../partials/admin-footer") %>

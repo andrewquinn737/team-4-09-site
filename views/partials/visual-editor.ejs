@@ -1,0 +1,83 @@
+<%# Visual editor: the public site in a frame (Admin > Pages & stories). public/js/visual-editor.js %>
+<div class="visual-top mt8">
+  <div class="visual-pick">
+    <label for="visual-page">Page</label>
+    <select id="visual-page">
+      <% vPages.forEach(function (p) { %><option value="<%= p.url.split("#")[0] %>" <%= vStart === p.url ? "selected" : "" %>><%= p.label.replace(/ \(.*\)$/, "") %></option><% }) %>
+      <% if (pages.length) { %><optgroup label="Pages you've added"><% pages.forEach(function (c) { %><option value="/<%= c.slug %>" <%= vStart === "/" + c.slug ? "selected" : "" %>><%= c.title %></option><% }) %></optgroup><% } %>
+    </select>
+    <a class="btn btn-ghost btn-small" id="visual-open" href="<%= vStart %>" target="_blank" rel="noopener">Open ↗</a>
+  </div>
+</div>
+
+<div class="visual mt12" id="visual" data-csrf="<%= csrf %>" data-can-edit="<%= canEdit ? "1" : "" %>">
+  <div class="visual-controls">
+    <section class="visual-panel" id="visual-panel" aria-live="polite">
+      <div id="vp-empty">
+        <strong>Click anything on the page below</strong>
+        <p class="muted m0">Text, photos, banners and buttons can all be selected; the selected one gets a dotted outline<%= canEdit ? "" : " (your role can look but not save)" %>. Prefer a list? <a href="#site-list">Edit as a list</a>.</p>
+      </div>
+      <div class="visual-pick-grid" id="vp-body" hidden>
+        <div class="vp-text">
+          <div class="visual-panel-head">
+            <strong id="ve-kind">Text</strong>
+            <button type="button" class="visual-x" id="ve-close" aria-label="Clear the selection">×</button>
+          </div>
+          <p class="muted m0 visual-where" id="ve-where"></p>
+          <div id="ve-edit" hidden>
+            <label class="sr-only" for="ve-value">Wording</label>
+            <textarea id="ve-value" rows="4" maxlength="5000"></textarea>
+            <p class="muted visual-help m0" id="ve-help">**bold** and [link text](/page) work.</p>
+            <label class="check mt8" id="ve-hide-row"><input type="checkbox" id="ve-hide"> Hide on the site</label>
+            <p class="muted visual-orig m0" id="ve-orig" hidden></p>
+            <div class="visual-actions mt8">
+              <button type="button" class="btn btn-small" id="ve-save">Save</button>
+              <button type="button" class="btn btn-ghost btn-small" id="ve-reset" hidden>Use the original</button>
+              <a class="btn btn-ghost btn-small" id="ve-admin" href="#" target="_blank" rel="noopener" hidden>Open the full record ↗</a>
+            </div>
+          </div>
+          <p class="m0 visual-info" id="ve-info" hidden></p>
+          <div class="visual-actions mt8">
+            <a class="btn btn-ghost btn-small" id="ve-go" href="#" hidden>Go to this page →</a>
+          </div>
+          <p class="visual-status m0" id="ve-status" role="status"></p>
+        </div>
+
+        <div class="vp-colors" id="vcol" hidden>
+          <div class="visual-panel-head"><strong>Colors</strong><span class="muted vcol-label" id="vcol-label"></span></div>
+          <p class="muted m0 visual-help" id="vcol-note"></p>
+          <div class="vcol-row"><span class="vcol-name">Background</span><div class="vcol-swatches" id="vcol-bg"></div></div>
+          <div class="vcol-row"><span class="vcol-name">Text</span><div class="vcol-swatches" id="vcol-fg"></div></div>
+          <div class="visual-actions">
+            <button type="button" class="btn btn-small" id="vcol-save">Save colors</button>
+            <button type="button" class="btn btn-ghost btn-small" id="vcol-reset">Original colors</button>
+            <button type="button" class="btn btn-ghost btn-small" id="vcol-up">Select the bigger area</button>
+          </div>
+          <p class="visual-status m0" id="vcol-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="visual-panel visual-chat" id="visual-chat">
+      <div class="visual-panel-head"><span class="visual-chat-title"><%- icon("sparkle", 16) %><strong>Ask AI to make changes</strong></span></div>
+      <% if (!aiOn) { %>
+        <p class="muted m0">The AI assistant is off. <% if (user.role === "admin") { %><a href="/admin/ai">Switch it on</a> to ask for changes in plain words.<% } else { %>Ask an admin to switch it on under AI assistant.<% } %></p>
+      <% } else if (!canEdit) { %>
+        <p class="muted m0">Your role can look but not change the site.</p>
+      <% } else { %>
+        <div class="visual-log" id="vc-log" aria-live="polite">
+          <p class="muted m0">For example: “Make the top banner shorter and friendlier” or “Fix any typos on this page”. You'll see each change before it's saved.</p>
+        </div>
+        <form class="visual-chat-bar" id="vc-form">
+          <label class="sr-only" for="vc-input">What should change on this page?</label>
+          <input id="vc-input" maxlength="2000" autocomplete="off" placeholder="What should change on this page?">
+          <button class="btn btn-small" type="submit" id="vc-send">Ask</button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="visual-frame-box mt12">
+    <iframe id="visual-frame" title="The public website, in edit mode" src="<%= vStart + (vStart.includes("?") ? "&" : "?") %>edit=1"></iframe>
+  </div>
+</div>

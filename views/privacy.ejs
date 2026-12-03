@@ -48,7 +48,7 @@
 
     <h2><%= t("privacy.contact-heading", "Contact us") %></h2>
     <p><%= t("privacy.contact", "For anything about your information, email us or use the contact form, and a member of our team will reply within 5 business days.") %>
-      <% if (email) { %><a href="mailto:<%= email %>"><%= email %></a><% } else { %><a href="/contact"><%= t("privacy.contact-link", "Contact us") %></a><% } %></p>
+      <% if (email) { %><a href="mailto:<%= email %>"><%= ts("contact_email", email) %></a><% } else { %><a href="/contact"><%= t("privacy.contact-link", "Contact us") %></a><% } %></p>
   </div>
 </div></section>
 <%- include("partials/footer") %>

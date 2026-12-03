@@ -92,7 +92,7 @@
               <% } %>
               <div class="work-update-copy">
                 <span class="work-update-category"><%= story.pillar || "Story" %></span>
-                <h3 id="related-story-<%= story.id %>"><%= story.title %></h3>
+                <h3 id="related-story-<%= story.id %>"><%= e("updates", story, "title") %></h3>
                 <span class="work-update-link card-link">Read Story <%- icon("arrow", 16) %></span>
               </div>
             </a>
@@ -103,4 +103,4 @@
   </section>
 <% } %>
 <%- include("page-cta") %>
-<%- include("footer", { greenWaves: true, extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
+<%- include("footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>

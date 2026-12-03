@@ -7,8 +7,10 @@ const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
+const { presets, designations, defaultDesignation, selection } = require("../lib/donation-selection");
 const payments = require("../lib/payments");
 const siteTextLib = require("../lib/siteText");
+const social = require("../lib/social");
 
 const router = express.Router();
 
@@ -32,16 +34,18 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
-    const [pillars, text, nav, hidden] = await Promise.all([
-      pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
+    const [pillars, text, nav, hidden, styles] = await Promise.all([
+      pool.query("select id, slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
       // Pages built in Admin > Pages & stories that should appear in the header or footer.
       pool.query(`select slug, coalesce(nullif(nav_label, ''), title) as label, nav from pages
                   where status = 'published' and nav <> 'none' order by sort_order, title`).catch(() => ({ rows: [] })),
       // Photos the site must not show: children without a guardian's consent, or withdrawn.
       pool.query("select file from photos where status <> 'published' or (shows_children and not guardian_consent)"),
+      pool.query("select scope, selector, bg, fg, extract(epoch from updated_at)::bigint as at from site_styles order by scope, selector").catch(() => ({ rows: [] })),
     ]);
-    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)) };
+    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)),
+               styles: styles.rows, stylesAt: styles.rows.length ? Math.max(...styles.rows.map((r) => Number(r.at))) + "-" + styles.rows.length : null };
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
@@ -49,6 +53,40 @@ router.use(page(async (req, res, next) => {
   const text = chrome.text;
   // A value saved as hidden hides its element; **bold** and [links] work (lib/siteText.js finish()).
   res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? siteTextLib.mark(text[key]) : fallback);
+  // Visual editor: Admin > Pages & stories shows the site in a frame at ?edit=1, where each
+  // editable piece of wording can be clicked (public/js/visual-frame.js).
+  const role = req.session && req.session.user && req.session.user.role;
+  const editing = req.method === "GET" && req.query.edit === "1" && ["viewer", "editor", "admin"].includes(role);
+  // Database text and shared site text, printed with e(table, row, col) and ts(key); in edit
+  // mode they're marked so they can be clicked too. `shown` = the part of the value displayed.
+  res.locals.e = (table, row, col, shown) => {
+    const val = shown !== undefined ? shown : row && row[col];
+    if (!editing || !row || row.id == null || val == null || val === "" || !(siteTextLib.DB_EDIT[table] && siteTextLib.DB_EDIT[table].cols[col])) return val;
+    return siteTextLib.editMark(`db.${table}.${row.id}.${col}`, String(val), false);
+  };
+  res.locals.ts = (key, shown) => {
+    const val = shown !== undefined ? shown : text[key];
+    if (!editing || val == null || val === "" || siteTextLib.SHARED_NO_EDIT.has(key)) return val;
+    return siteTextLib.editMark(`shared.${key}`, String(val), false);
+  };
+  if (editing) {
+    const keys = siteTextLib.editableKeys();
+    res.locals.t = (key, fallback) => {
+      const has = Object.prototype.hasOwnProperty.call(text, key);
+      // Shared rows written as t("key", "default") (no page prefix), e.g. the home stories heading.
+      if (!key.includes(".")) {
+        const val = has ? text[key] : fallback;
+        return key === "core_values" || siteTextLib.SHARED_NO_EDIT.has(key) || !val ? val : siteTextLib.editMark(`shared.${key}`, val, false);
+      }
+      if (!keys.has(key)) return has ? siteTextLib.mark(text[key]) : fallback;
+      const hidden = has && text[key] === "";
+      return siteTextLib.editMark(key, hidden || !has ? fallback : siteTextLib.mark(text[key]), hidden);
+    };
+    const csp = String(res.getHeader("Content-Security-Policy") || "");
+    if (csp) res.setHeader("Content-Security-Policy", csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Cache-Control", "no-store");
+  }
   res.locals.customNav = chrome.nav || [];
   // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
   const hiddenPhotos = chrome.hidden || new Set();
@@ -64,10 +102,38 @@ router.use(page(async (req, res, next) => {
     }
     if (typeof locals === "function") { cb = locals; locals = {}; }
     if (cb) return render(view, locals, cb);
-    return render(view, locals, (err, html) => (err ? req.next(err) : res.send(siteTextLib.finish(html))));
+    return render(view, locals, (err, html) => {
+      if (err) return req.next(err);
+      html = siteTextLib.finish(html, { edit: editing });
+      // Colors chosen in the visual editor: the page's path on <html> so rules can target one page.
+      html = html.replace("<html lang=\"en\">", `<html lang="en" data-path="${pagePath(req.path)}">`);
+      if (chrome.stylesAt) html = html.replace("</head>", `<link rel="stylesheet" href="/site-styles.css?v=${chrome.stylesAt}"></head>`);
+      if (editing) html = html.replace("</body>", `<link rel="stylesheet" href="/css/visual-frame.css?v=${req.app.locals.v}"><script src="/js/visual-frame.js?v=${req.app.locals.v}"></script></body>`);
+      res.send(html);
+    });
   };
   next();
 }));
+// ---- Colors from the visual editor ------------------------------------------------------------
+const pagePath = (p) => (String(p || "/").replace(/\/+$/, "") || "/").replace(/[^A-Za-z0-9/_.-]/g, "");
+// Only simple selectors are stored (tags, #ids, .classes, :nth-of-type(n), >), checked on save too.
+const SAFE_SELECTOR = /^(?:[a-z][a-z0-9]*|[#.][A-Za-z_][A-Za-z0-9_-]*|:nth-of-type\(\d{1,3}\)|\s*>\s*|\s)+$/;
+function stylesCss(rows) {
+  const TEXT = ":is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small,figcaption,label,dt,dd,blockquote,.eyebrow,a:not(.btn)):not(.btn):not(.btn *)";
+  return rows.filter((r) => SAFE_SELECTOR.test(r.selector) && (r.scope === "*" || /^\/[A-Za-z0-9/_.-]*$/.test(r.scope))).map((r) => {
+    const sel = (r.scope === "*" ? "" : `html[data-path="${r.scope}"] `) + r.selector;
+    const out = [];
+    if (r.bg) out.push(`${sel} { background-color: ${r.bg} !important; background-image: none !important; }`);
+    if (r.fg) out.push(`${sel}, ${sel} ${TEXT} { color: ${r.fg} !important; }`);
+    return out.join("\n");
+  }).join("\n");
+}
+router.get("/site-styles.css", (req, res) => {
+  res.type("text/css").set("Cache-Control", "public, max-age=31536000, immutable").send(stylesCss(chrome.styles || []));
+});
+router.SAFE_SELECTOR = SAFE_SELECTOR;
+router.pagePath = pagePath;
+
 // The photo each 1200x630 link-preview crop in public/img/og was cut from.
 const OG_SOURCE = {
   "/img/og/office-team.jpg": "about-office-team.jpg",
@@ -101,7 +167,7 @@ router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, nex
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
+  { type: "university", title: "Universities", cta: "See the project board", href: "/university-projects", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
   { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
   { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project." },
 ];
@@ -134,7 +200,7 @@ const STORY_LIVE = "u.status = 'published' and u.published_on <= current_date";
 const STORY_PHOTO = `case when sp.id is null or (sp.status = 'published' and (not sp.shows_children or sp.guardian_consent))
   then u.photo end as photo`;
 async function newsUpdates(limit, pillarId = null) {
-  const { rows } = await pool.query(`select u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.art, u.photo_alt, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
     from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
     where ${STORY_LIVE} and ($2::int is null or u.pillar_id = $2)
     order by u.published_on desc, u.id desc limit $1`, [limit, pillarId]);
@@ -146,7 +212,7 @@ async function newsUpdates(limit, pillarId = null) {
 router.get("/", page(async (req, res) => {
   const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
     siteText(),
-    pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
+    pool.query("select id, slug, name, subtitle, summary, goal_statement, icon, theme from pillars order by sort_order"),
     headline(),
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
@@ -158,15 +224,15 @@ router.get("/", page(async (req, res) => {
 router.get("/about", page(async (req, res) => {
   const [text, people, partners, photos] = await Promise.all([
     siteText(),
-    pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
-    pool.query("select name, kind, website, since_year from partners order by name"),
-    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
+    pool.query("select id, name, title, bio, group_name, email from people order by group_name, sort_order"),
+    pool.query("select id, name, kind, website, since_year from partners order by name"),
+    pool.query("select id, file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
   ]);
   res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
 router.get("/staff", page(async (req, res) => {
-  const { rows } = await pool.query(`select file, alt_text, caption from photos
+  const { rows } = await pool.query(`select id, file, alt_text, caption from photos
     where file = 'about-founders.jpg' and placement = 'about' and status = 'published'
       and (not shows_children or guardian_consent) limit 1`);
   res.render("staff", {
@@ -178,10 +244,10 @@ router.get("/staff", page(async (req, res) => {
 
 router.get("/our-work", page(async (req, res) => {
   const [pillars, projects, updates] = await Promise.all([
-    pool.query(`select p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
+    pool.query(`select p.id, p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
                 from pillars p left join projects pr on pr.pillar_id = p.id
                 group by p.id order by p.sort_order`),
-    pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
+    pool.query(`select pr.id, pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
     newsUpdates(3),
   ]);
@@ -207,7 +273,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
     recentResults(5, pillar.id),
     newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
-    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
+    pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
   res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
 }));
@@ -383,7 +449,7 @@ router.get("/our-businesses", page(async (req, res) => {
 router.get("/accountability", page(async (req, res) => {
   const [text, docs] = await Promise.all([
     siteText(),
-    pool.query("select title, category, year, url from documents order by sort_order"),
+    pool.query("select id, title, category, year, url from documents order by sort_order"),
   ]);
   res.render("accountability", { title: "Accountability", ogImage: "/img/og/field-officers.jpg", text, documents: docs.rows });
 }));
@@ -400,16 +466,16 @@ const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_4
   : amount < 5000 ? "1000_4999" : amount < 25000 ? "5000_24999" : "25000_plus");
 
 // Get Involved: ways to partner, the current goal, and giving.
+// University Project Board (routes/university.js).
+router.use("/university-projects", require("./university"));
+
 router.get("/get-involved", page(async (req, res) => {
-  const [levels, campaign, text] = await Promise.all([
-    pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
-                from giving_levels g left join pillars p on p.id = g.pillar_id where g.active order by g.sort_order, g.amount`),
-    activeCampaign(),
-    siteText(),
-  ]);
+  const [campaign, text] = await Promise.all([activeCampaign(), siteText()]);
   res.render("get-involved", {
     title: "Get Involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
-    levels: levels.rows, campaign, text,
+    campaign, text, presets, designations,
+    values: { amount: "75", custom: "", frequency: "one_time", designation: defaultDesignation },
+    errors: {}, min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Partner with SRCA or give to fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
@@ -424,17 +490,9 @@ router.get("/give", (req, res) => {
 // ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
 const donationDemoMode = process.env.DONATION_DEMO_MODE === "true";
 
-async function donateOptions() {
-  const [levels, campaign] = await Promise.all([
-    pool.query("select id, amount, title from giving_levels where active order by sort_order, amount"),
-    activeCampaign(),
-  ]);
-  return { levels: levels.rows, campaign };
-}
-
 function renderDonate(res, opts, values, errors, status = 200) {
   res.status(status).render("donate", {
-    title: "Give online", ...opts, values, errors,
+    title: "Give online", ...opts, values, errors, presets, designations,
     online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
@@ -443,15 +501,26 @@ function renderDonate(res, opts, values, errors, status = 200) {
 }
 
 router.get("/give/donate", page(async (req, res) => {
-  const opts = await donateOptions();
-  const level = opts.levels.find((l) => String(l.id) === String(req.query.level));
-  const toGoal = opts.campaign && String(req.query.campaign) === String(opts.campaign.id);
-  renderDonate(res, { ...opts, canceled: req.query.canceled === "1" }, {
-    amount: level ? String(level.amount) : req.query.amount === "other" ? "other"
-      : (toGoal || !opts.levels.length ? "" : String(opts.levels[Math.min(1, opts.levels.length - 1)].amount)),
-    custom: "", campaign: toGoal ? String(opts.campaign.id) : "",
-    frequency: req.query.frequency === "monthly" ? "monthly" : "one_time", cover: "yes",
-  }, {});
+  const campaign = await activeCampaign();
+  const toGoal = campaign && req.query.campaign === String(campaign.id);
+  const values = selection({
+    amount: "75", frequency: "one_time", designation: defaultDesignation, ...req.query,
+  });
+  // Old gift-option links still prefill the amount without selecting a designation.
+  if (!req.query.amount && typeof req.query.level === "string" && /^\d{1,10}$/.test(req.query.level)) {
+    const { rows } = await pool.query("select amount from giving_levels where id::bigint = $1 and active", [req.query.level]);
+    if (rows[0]) {
+      const amount = String(Number(rows[0].amount));
+      values.amount = presets.includes(amount) ? amount : "other";
+      if (values.amount === "other") values.custom = amount;
+    }
+  }
+  const { errors } = validateSelection(values);
+  if (values.amount === "other" && !values.custom && req.query.custom === undefined) delete errors.amount;
+  res.set("Cache-Control", "no-store");
+  renderDonate(res, { campaign, canceled: req.query.canceled === "1" }, {
+    ...values, campaign: toGoal ? String(campaign.id) : "", cover: "yes",
+  }, errors, Object.keys(errors).length ? 400 : 200);
 }));
 
 // At most 8 payment pages per visitor per 10 minutes (slows down stolen-card testing).
@@ -467,16 +536,18 @@ function checkoutLimit(req) {
 
 function donationValues(b) {
   return {
-    amount: String(b.amount || ""), custom: String(b.custom || "").trim(), campaign: String(b.campaign || ""),
-    frequency: b.frequency === "monthly" ? "monthly" : "one_time", cover: b.cover === "yes" ? "yes" : "",
+    ...selection(b), campaign: String(b.campaign || ""),
+    cover: b.cover === "yes" ? "yes" : "",
     name: String(b.name || "").trim(), email: String(b.email || "").trim(), newsletter: b.newsletter === "yes" ? "yes" : "",
   };
 }
 
 function donationDollars(values) {
-  const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
-  const dollars = Number(raw);
-  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
+  if (values.amount !== "other" && !presets.includes(values.amount)) return null;
+  const raw = values.amount === "other" ? values.custom : values.amount;
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw)) return null;
+  const dollars = Number(raw.replace(/[$,]/g, ""));
+  if (dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
     return null;
   }
   return dollars;
@@ -484,12 +555,21 @@ function donationDollars(values) {
 
 const donationAmountError = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
 
+function validateSelection(values) {
+  const errors = {};
+  const dollars = donationDollars(values);
+  if (dollars === null) errors.amount = donationAmountError;
+  if (!["one_time", "monthly"].includes(values.frequency)) errors.frequency = "Choose a donation frequency.";
+  if (!Object.hasOwn(designations, values.designation)) errors.designation = "Choose a designation preference.";
+  return { errors, amountCents: dollars === null ? null : Math.round(dollars * 100) };
+}
+
 router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   if (!donationDemoMode) return next();
   const values = donationValues(req.body);
-  if (donationDollars(values) === null) {
-    return renderDonate(res, await donateOptions(), values, { amount: donationAmountError }, 400);
-  }
+  const { errors, amountCents } = validateSelection(values);
+  const campaign = await activeCampaign();
+  if (Object.keys(errors).length) return renderDonate(res, { campaign }, values, errors, 400);
 
   const id = randomUUID();
   req.session.demoDonationId = id;
@@ -497,18 +577,14 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   // test mode (livemode false), so it never counts toward goals or real totals, makes no
   // contact and sends no email.
   if (checkoutLimit(req)) {
-    const opts = await donateOptions();
-    const dollarsIn = donationDollars(values);
-    const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
-    const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
-    const amountCents = Math.round(dollarsIn * 100);
+    const campaignId = campaign && values.campaign === String(campaign.id) ? campaign.id : null;
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 200 ? values.email : "demo@example.invalid";
     await pool.query(`insert into donations (amount_cents, fee_cover_cents, frequency, status, donor_name, donor_email, newsletter,
-        giving_level_id, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
+        designation, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
       values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
       [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
-       level ? level.id : null, campaign ? campaign.id : null, `demo_${id}`,
-       ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null]);
+       values.designation, campaignId, `demo_${id}`,
+       social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null]);
   }
   return req.session.save((err) => {
     if (err) return next(err);
@@ -517,15 +593,13 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
 }));
 
 router.post("/give/donate", csrf, page(async (req, res) => {
-  const opts = await donateOptions();
+  const opts = { campaign: await activeCampaign() };
   const values = donationValues(req.body);
   if (donationDemoMode) {
     return renderDonate(res, opts, values, { form: "Secure payment is unavailable in demo mode. Use Simulate successful donation to continue." }, 400);
   }
 
-  const errors = {};
-  const dollarsIn = donationDollars(values);
-  if (dollarsIn === null) errors.amount = donationAmountError;
+  const { errors, amountCents } = validateSelection(values);
   if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) {
     errors.email = "Enter a valid email so we can send your receipt.";
@@ -538,17 +612,14 @@ router.post("/give/donate", csrf, page(async (req, res) => {
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
 
-  // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
-  const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
   const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
-  const amountCents = Math.round(dollarsIn * 100);
   try {
     const url = await payments.startCheckout({
       amountCents, feeCoverCents: values.cover ? payments.feeCover(amountCents) : 0, frequency: values.frequency,
       name: values.name, email: values.email, newsletter: !!values.newsletter,
-      levelId: level ? level.id : null, campaignId: campaign ? campaign.id : null,
-      purpose: level ? level.title : campaign ? campaign.title : "where it's needed most",
-      referral: ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null,
+      designation: values.designation, campaignId: campaign ? campaign.id : null,
+      campaignTitle: campaign?.title,
+      referral: social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null,
     }, { siteUrl: res.locals.siteUrl });
     res.redirect(303, url);
   } catch (err) {
@@ -599,13 +670,15 @@ router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), 
 
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {
-  const e = await share.approvedEntry(req.params.id);
-  if (!e) return next();
+  const fieldUpdate = await share.approvedEntry(req.params.id);
+  if (!fieldUpdate) return next();
   const stories = await publishedStories();
+  const location = [fieldUpdate.project, fieldUpdate.province].filter(Boolean).join(", ");
   res.render("update", {
-    title: share.title(e), e, more: relatedStories(stories, e), headlineText: share.headline(e),
-    pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
-    ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
+    title: share.title(fieldUpdate), fieldUpdate, more: relatedStories(stories, fieldUpdate),
+    headlineText: share.headline(fieldUpdate),
+    pageDescription: (fieldUpdate.note || `An update from ${location}.`).slice(0, 200),
+    ogImage: fieldUpdate.photos.length ? `/impact/photo/${fieldUpdate.photos[0]}` : null,
     ogType: "article",
   });
 }));
@@ -643,7 +716,7 @@ const ipHashKey = async () => ipKey || (ipKey = await sessionSecret());
 
 async function renderContact(req, res, { values = {}, errors = {}, formError = "", status = 200 } = {}) {
   const [contacts, pillars, text] = await Promise.all([
-    pool.query("select name, title, email from people where group_name = 'contact' order by sort_order"),
+    pool.query("select id, name, title, email from people where group_name = 'contact' order by sort_order"),
     pool.query("select id, name from pillars order by sort_order"),
     siteText(),
   ]);
@@ -693,8 +766,8 @@ router.post("/contact", csrf, page(async (req, res) => {
   if (Object.keys(errors).length) return renderContact(req, res, { values, errors, status: 422 });
 
   const text = await siteText();
-  // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
-  const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
+  // Credit the inquiry to Facebook/Instagram/LinkedIn when the visitor arrived from there (lib/social.js).
+  const referral = social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null;
   const saved = await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
   // The AI summary runs in the background (when switched on), so the visitor never waits for it.
   if (!saved.spam) setImmediate(() => inq.triageInquiry(saved.inquiryId).catch((err) => console.error("ai triage:", err.message)));

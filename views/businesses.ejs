@@ -18,12 +18,12 @@
   <% businesses.forEach(function (b) { %>
     <article class="card business-card">
       <span class="card-icon"><%- icon("briefcase", 24) %></span>
-      <h3><%= b.name %></h3>
-      <p class="muted"><%= b.what_it_does %></p>
+      <h3><%= e("businesses", b, "name") %></h3>
+      <p class="muted"><%= e("businesses", b, "what_it_does") %></p>
       <div class="business-card-details">
         <div class="meta">
           <span><%- icon("users", 16) %><%= b.people_employed %> <%= t("businesses.people-employed", "people employed") %></span>
-          <span><%- icon("pin", 16) %><%= b.province %></span>
+          <span><%- icon("pin", 16) %><%= e("businesses", b, "province") %></span>
           <% if (b.started_on) { %><span class="business-card-start"><%= t("businesses.started", "Started") %> <%= new Date(b.started_on).toLocaleDateString("en-US", { month: "short", year: "numeric" }) %></span><% } %>
         </div>
         <progress class="progress" max="100" value="<%= b.sustainability_pct %>" aria-label="Progress toward self-sustaining"><%= b.sustainability_pct %>%</progress>
@@ -39,4 +39,4 @@
   ctaLabel: t("businesses.cta-label", "Partner with us"),
   ctaHref: "/contact?type=business"
 }) %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>
