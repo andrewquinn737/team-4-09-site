@@ -3326,9 +3326,16 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
   .records-table td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: #6b6a64; }
 }
 
-/* ---- Field app link in the admin rail (a form button that looks like the link above) ---- */
+/* ---- Rail: "View public site" and "Open the field app" look like the other rail items ---- */
 .admin-nav-field { margin: 0; }
-.admin-body .admin-nav-field .admin-nav-public { margin-top: 6px; border-top: 0; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: .875rem; text-align: left; margin-left: 18px; }
+.admin-nav-out { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+.admin-nav .admin-nav-btn { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--ink); font-weight: 600; }
+.admin-body .admin-nav .admin-nav-btn { min-height: 34px; padding: 0 18px 0 15px; border-radius: 0; border-left: 3px solid transparent; color: var(--a-rail-text); font-size: .875rem; }
+.admin-body .admin-nav .admin-nav-btn svg { color: var(--a-rail-dim); width: 17px; height: 17px; flex: none; }
+.admin-body .admin-nav .admin-nav-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
+.admin-body .admin-nav .admin-nav-btn:hover svg { color: #fff; }
+.admin-nav .admin-nav-btn:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.admin-nav-ext { margin-left: auto; opacity: .6; font-weight: 400; }
 
 /* ---- CRM: spam, AI summaries, replies ---- */
 .spam-box { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: #fff6e5; border: 1px solid #f0d49a; }
@@ -3378,3 +3385,4 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .rubric-scale input:focus-visible + span { outline: 3px solid var(--sun, #f2b632); outline-offset: 2px; }
 .rubric-total { font-weight: 600; }
 .tabs-inline a.is-active { font-weight: 700; text-decoration: none; color: inherit; }
+.rubric fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

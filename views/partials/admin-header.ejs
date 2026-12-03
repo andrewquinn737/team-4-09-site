@@ -78,8 +78,13 @@
         </ul>
       </div>
     <% }) %>
-    <a class="admin-nav-public" href="/" target="_blank" rel="noopener">View public site ↗</a>
-    <% if (user.role === "admin") { %><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-public">Open the field app ↗</button></form><% } %>
+    <div class="admin-nav-group admin-nav-out">
+      <p class="admin-nav-title">Open</p>
+      <ul>
+        <li><a href="/" target="_blank" rel="noopener"><%- icon("eye", 18) %><span>View public site</span><span class="admin-nav-ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>
+        <% if (user.role === "admin") { %><li><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-btn"><%- icon("phone", 18) %><span>Open the field app</span><span class="admin-nav-ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></button></form></li><% } %>
+      </ul>
+    </div>
   </nav>
   <main id="main" class="admin-main">
   <% if (user.role === "viewer") { %><p class="view-only-bar" role="note"><strong>View only.</strong> You can look at everything here, but forms are locked. Ask an admin if you need to make changes.</p><% } %>
