@@ -10,6 +10,7 @@
   var submit = document.getElementById("donate-submit");
   var submitText = document.getElementById("submit-text");
   var canPay = submit && !submit.disabled;
+  var demo = form.hasAttribute("data-demo");
 
   function money(cents) {
     return "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -32,11 +33,11 @@
     if (cents) {
       var f = fee(cents);
       coverLabel.textContent = "Add " + money(f) + " to cover card fees, so SRCA receives your whole " + money(cents) + ".";
-      if (canPay) {
+      if (canPay && !demo) {
         var total = cents + (cover.checked ? f : 0);
         submitText.textContent = "Give " + money(total) + (monthly ? " monthly" : "");
       }
-    } else if (canPay) {
+    } else if (canPay && !demo) {
       submitText.textContent = "Continue to secure payment";
     }
   }
@@ -50,7 +51,10 @@
   var preview = document.querySelector("#pay[data-preview]");
   form.addEventListener("submit", function (e) {
     if (preview) { e.preventDefault(); showClosed(); return; } // payments not switched on yet
-    if (canPay) { submit.disabled = true; submitText.textContent = "Opening secure payment…"; }
+    if (canPay) {
+      submit.disabled = true;
+      if (!demo) submitText.textContent = "Opening secure payment…";
+    }
   });
 
   // ---- Payment details (design preview until Stripe is switched on) -------------------------
