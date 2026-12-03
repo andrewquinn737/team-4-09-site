@@ -258,7 +258,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, stories, photos] = await Promise.all([
+  const [projects, results, photos] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -271,11 +271,10 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                 ) photo on true
                 where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
-    newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
