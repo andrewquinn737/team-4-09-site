@@ -1,6 +1,7 @@
 // Public site for donors, funders and partners.
 // Every page reads its content from the database, so staff can change it without a developer.
 const express = require("express");
+const { randomUUID } = require("node:crypto");
 const { pool } = require("../db");
 const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
@@ -337,6 +338,8 @@ router.get("/give", (req, res) => {
 });
 
 // ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
+const donationDemoMode = process.env.DONATION_DEMO_MODE === "true";
+
 async function donateOptions() {
   const [levels, campaign] = await Promise.all([
     pool.query("select id, amount, title from giving_levels where active order by sort_order, amount"),
@@ -348,7 +351,7 @@ async function donateOptions() {
 function renderDonate(res, opts, values, errors, status = 200) {
   res.status(status).render("donate", {
     title: "Give online", ...opts, values, errors,
-    online: payments.configured(), testMode: payments.testMode(),
+    online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
     ogImage: "/img/og/wash-station.jpg",
@@ -393,10 +396,29 @@ router.post("/give/donate", csrf, page(async (req, res) => {
     errors.amount = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
   }
   if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) errors.email = "Enter a valid email so we can send your receipt.";
-  if (!payments.configured()) errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) {
+    errors.email = donationDemoMode ? "Enter a valid email." : "Enter a valid email so we can send your receipt.";
+  }
+  if (!donationDemoMode) {
+    if (b.demo === "1") {
+      errors.form = "Demo mode has ended. Please review the form before submitting again.";
+    } else if (!payments.configured()) {
+      errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
+    }
+  }
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
+
+  if (donationDemoMode) {
+    const id = randomUUID();
+    req.session.demoDonationId = id;
+    return req.session.save((err) => {
+      if (err) {
+        return renderDonate(res, opts, values, { form: "We couldn't submit your test donation. Please try again." }, 500);
+      }
+      res.redirect(303, `/give/thanks?demo=${id}`);
+    });
+  }
 
   // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
   const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
@@ -418,14 +440,24 @@ router.post("/give/donate", csrf, page(async (req, res) => {
 }));
 
 router.get("/give/thanks", page(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.query.demo !== undefined) {
+    const id = req.query.demo;
+    if (!donationDemoMode || typeof id !== "string" || id !== req.session.demoDonationId) {
+      return res.redirect(303, "/give/donate");
+    }
+    return res.render("donate-thanks", {
+      title: "Thank you", d: null, demo: true,
+      celebration: { id: "demo-donation-" + id, variant: "donation", message: "THANK YOU!!!" },
+    });
+  }
   const text = await siteText();
   const id = String(req.query.session_id || "");
   const d = /^cs_[A-Za-z0-9_]+$/.test(id) ? await payments.confirmSession(id, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl }) : null;
-  res.set("Cache-Control", "no-store");
   res.render("donate-thanks", {
-    title: "Thank you", d, dollars: payments.dollars,
+    title: "Thank you", d, demo: false, dollars: payments.dollars,
     celebration: d?.status === "paid"
-      ? { id: `donation-${d.id}`, message: "Thank you for your support!" }
+      ? { id: `donation-${d.id}`, variant: "donation", message: "THANK YOU!!!" }
       : null,
   });
 }));
