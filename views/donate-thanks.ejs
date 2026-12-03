@@ -1,5 +1,7 @@
 <%
   var paid = d && d.status === "paid";
+  var pending = d && d.status === "pending";
+  var testPayment = paid && d.livemode === false;
   var monthly = d && d.frequency === "monthly";
   var first = d ? d.donor_name.split(" ")[0] : "";
 %>
@@ -7,10 +9,10 @@
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroEyebrow: "Give",
-  heroTitle: paid ? "Thank you, " + first + "!" : d ? "Almost done…" : "Thank you",
-  heroLead: demo ? "Your test donation was submitted successfully. No payment was collected." : paid
+  heroTitle: demo || testPayment ? "Test donation complete" : paid ? "Thank you, " + first + "!" : pending ? "Almost done…" : "Payment not confirmed",
+  heroLead: demo || testPayment ? "Your test donation was submitted successfully. No payment was collected." : paid
     ? "Your " + dollars(d.amount_cents) + (monthly ? " monthly gift" : " gift") + " was received. It pays for materials and local wages on projects led by Solomon Islanders."
-    : d ? "We're confirming your payment with Stripe. This usually takes a few seconds." : "If you just gave, thank you. Your receipt is on its way by email.",
+    : pending ? "We're confirming your payment with Stripe. This usually takes a few seconds." : "There is no confirmed donation for this link.",
   heroTheme: "green",
   heroBack: "/",
   heroWave: false
@@ -18,8 +20,7 @@
 
 <section class="site-section"><div class="wrap donate-thanks">
   <div class="card">
-    <% if (paid) { %>
-      <% if (d.livemode === false) { %><p class="donate-test" role="note"><strong>Test mode:</strong> this was a test payment. No real money moved.</p><% } %>
+    <% if (paid && !testPayment) { %>
       <h2 class="donate-h m0">What happens next</h2>
       <ul class="donate-points">
         <li><%- icon("mail", 20) %><span>A thank-you email from us and a payment receipt from Stripe are on their way to <strong><%= d.donor_email %></strong>.</span></li>
@@ -29,7 +30,7 @@
       <div class="btn-row mt16">
         <a class="btn" href="/impact">See the results <%- icon("arrow", 18) %></a>
       </div>
-    <% } else if (d) { %>
+    <% } else if (pending) { %>
       <p class="muted">If you completed the payment, refresh this page in a moment. Nothing is charged twice.</p>
       <a class="btn" href="/give/thanks?session_id=<%= d.checkout_session_id %>">Refresh</a>
     <% } else { %>
@@ -38,7 +39,7 @@
   </div>
 </div></section>
 
-<% if (!demo) { %>
+<% if (paid && !testPayment) { %>
 <section class="site-section site-section-sand"><div class="wrap">
   <%- include("partials/share-follow", { shareUrl: siteUrl + "/get-involved", shareText: "I just gave to Solomon Rise & Care: clean water, safe homes, schooling and local jobs in the Solomon Islands, led by local people.", shareHeading: "Invite a friend to give too" }) %>
 </div></section>
