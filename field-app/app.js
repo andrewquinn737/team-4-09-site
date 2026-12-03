@@ -45,10 +45,23 @@
     var found = list.find(function (x) { return x.id === id; });
     return found ? found.name : fallback || (data.project_id ? "Project #" : "Business #") + id;
   }
-  // Header brand: the SR&C logo and the app's name.
-  function brand() {
-    return h("span", { class: "brand" }, [h("img", { src: "/field/logo.png", alt: "", width: "36", height: "35" }), h("strong", { text: "SR&C Field" })]);
+  // Header lockup, the same as the main site's: logo, SR&C, and the full name.
+  function lockup() {
+    return h("span", { class: "lockup", "aria-label": "SR&C, Solomon Rise & Care Association" }, [
+      h("img", { src: "/field/logo.png", alt: "", width: "142", height: "137" }),
+      h("span", { class: "lockup-abbr", text: "SR&C" }),
+      h("span", { class: "lockup-name", "aria-hidden": "true" }, [h("span", { text: "Solomon Rise &" }), h("span", { text: "Care Association" })]),
+    ]);
   }
+  // Navy page hero like the site's: diamonds down the edge, a short eyebrow, the headline, a wave into the page.
+  function hero(cls, children) {
+    return h("section", { class: "hero " + (cls || "") }, [
+      h("div", { class: "hero-copy" }, [h("p", { class: "eyebrow", text: "Field app" })].concat(children)),
+      h("img", { class: "hero-wave", src: "/field/wave.svg", alt: "", "aria-hidden": "true" }),
+    ]);
+  }
+  // Pillar names for the label on each entry
+  var PILLAR_NAMES = { edu: "Education", needs: "Basic Needs", jobs: "Job Creation" };
   // Which pillar an entry belongs to, for its colored edge. SRCA businesses are Job Creation.
   function pillarOf(data) {
     if (data.business_id) return "jobs";
@@ -144,7 +157,7 @@
         h("img", { class: "welcome-logo", src: "/field/logo.png", alt: "Solomon Rise & Care Association", width: "142", height: "137" }),
         h("h1", { text: "SR&C Field" }),
       ]),
-      h("main", { class: "page" }, [h("h2", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
+      h("main", { class: "page" }, [h("div", { class: "card" }, [h("h2", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form])]),
     ]);
   }
 
@@ -157,17 +170,19 @@
     var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed && !heldPhoto(p); }).length;
     var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
-    var details = [];
-    if (state.syncing) details.push("Syncing now.");
-    if (waiting) details.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload.");
-    if (photoWaiting) details.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting to upload.");
-    if (photoFailed) details.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload.");
-    if (!waiting && !photoWaiting && !photoFailed) details.push("Everything is uploaded.");
-    details.push("Last synced " + ago(last) + ".");
-    var head = !navigator.onLine ? "Offline" : state.syncing ? "Uploading" : photoFailed ? "A photo needs attention" : "Online";
-    statusEl.replaceChildren(h("strong", { text: head }), " ", h("span", { text: details.join(" ") }));
-    var band = statusEl.parentNode;
-    if (band) band.className = "status " + (!navigator.onLine ? "offline" : photoFailed ? "problem" : waiting || photoWaiting || state.syncing ? "waiting" : "online");
+    var plural = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
+    var queued = [waiting ? plural(waiting, "entry", "entries") : null, photoWaiting ? plural(photoWaiting, "photo", "photos") : null].filter(Boolean).join(" and ");
+    var title, lead = "Last synced " + ago(last) + ".";
+    if (!navigator.onLine) {
+      title = "You're offline.";
+      lead = (queued ? queued + " saved on this phone. They upload when you have a signal. " : "Everything you record saves on this phone. ") + lead;
+    } else if (state.syncing) title = "Uploading…";
+    else if (photoFailed) { title = plural(photoFailed, "photo", "photos") + " couldn't upload."; lead = "Open the entry marked “Photo problem” to fix it. " + lead; }
+    else if (queued) title = queued + " waiting to upload.";
+    else title = "Everything is uploaded.";
+    statusEl.replaceChildren(h("strong", { class: "status-title", text: title }), h("span", { class: "lead", text: lead }));
+    var band = statusEl.closest(".status");
+    if (band) band.dataset.state = !navigator.onLine ? "offline" : photoFailed ? "problem" : queued || state.syncing ? "waiting" : "online";
   }
 
   function failedPhoto(e, photos) {
@@ -238,6 +253,7 @@
         showForm(e);
       } }, [
         h("span", { class: "entry-main" }, [
+          PILLAR_NAMES[pillarOf(e.data)] ? h("span", { class: "entry-pillar", text: PILLAR_NAMES[pillarOf(e.data)] }) : null,
           h("strong", { text: nameFor(e.data, e.subject) }),
           h("small", { text: TYPES[e.data.entry_type] + " on " + niceDate(e.data.entry_date) + ", by " + (by === "You" ? "you" : by) }),
           count || (e.data.location_source && e.data.location_source !== "gps") ? h("small", { class: "entry-extra", text: [
@@ -260,14 +276,14 @@
     }
     screen("home", [
       h("header", { class: "bar" }, [
-        brand(),
-        h("button", { class: "link", type: "button", text: "Sign out", onclick: signOut }),
+        lockup(),
+        h("button", { class: "header-btn", type: "button", text: "Sign out", onclick: signOut }),
+      ]),
+      hero("status", [
+        statusEl,
+        h("button", { class: "btn btn-sun btn-small", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
       ]),
       h("main", { class: "page" }, [
-        h("div", { class: "status", id: "status" }, [
-          statusEl,
-          h("button", { class: "status-sync", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
-        ]),
         held.length ? h("p", { class: "note", role: "note", text: held.map(function (x) {
           return x.name + " has " + x.count + " unsent item" + (x.count === 1 ? "" : "s") + " on this phone. " +
             "They'll upload when " + firstName(x.name) + " signs in here, so they're credited to " + firstName(x.name) + ".";
