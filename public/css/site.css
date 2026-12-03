@@ -3273,6 +3273,14 @@ html { scroll-behavior: smooth; }
 .article-hero-nav .back-link { margin-bottom: 0; }
 .interior-hero { --back-color: #fff; }
 .interior-hero:is(.site-hero-sand, .site-hero-sun) { --back-color: var(--navy); }
+:is(.university-page, .contact-page) .interior-hero .wrap:has(> .back-link) {
+  position: relative;
+  padding-block: 48px calc(2 * var(--hero-padding) + var(--hero-wave-clearance) - 48px);
+}
+:is(.university-page, .contact-page) .interior-hero .wrap > .back-link {
+  position: absolute;
+  inset-block-start: 0;
+}
 
 #give, #partner { scroll-margin-top: 96px; }
 
@@ -3433,6 +3441,12 @@ html:has(> body.auth-body) { background: #0C1F33; }
   }
   .interior-hero .wrap:has(.back-link) { padding-top: 6px; }
   .interior-hero .back-link { margin-bottom: 4px; }
+  :is(.university-page, .contact-page) .interior-hero .wrap:has(> .back-link) {
+    padding-block: 36px 8px;
+  }
+  :is(.university-page, .contact-page) .interior-hero .wrap > .back-link {
+    min-height: 32px;
+  }
   .interior-hero:has(+ .staff-founders) .wrap:has(> .back-link) {
     padding-block: 0 8px;
   }
