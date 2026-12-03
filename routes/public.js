@@ -15,10 +15,10 @@ const social = require("../lib/social");
 const router = express.Router();
 
 const CONTACT_CELEBRATIONS = {
-  volunteer: "Let's make a difference!",
-  business: "Let's work together!",
-  funder: "Let's work together!",
-  university: "Thank you for applying!",
+  volunteer: "Let’s make a difference!",
+  business: "Let’s work together!",
+  funder: "Let’s work together!",
+  university: "Thank you for getting in touch!",
 };
 
 // Site text (mission, history...) as { key: value }, shared by many pages.
@@ -169,7 +169,7 @@ router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, nex
 const INQUIRY_PATHS = [
   { type: "university", title: "Universities", cta: "See the project board", href: "/university-projects", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
   { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
-  { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project." },
+  { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families, and congregations can fund a whole water system, home repair, or school term, and get reports from that exact project." },
 ];
 
 // Headline numbers for Home, from approved field entries (projects with results,
@@ -236,7 +236,7 @@ router.get("/staff", page(async (req, res) => {
     where file = 'about-founders.jpg' and placement = 'about' and status = 'published'
       and (not shows_children or guardian_consent) limit 1`);
   res.render("staff", {
-    title: "Meet the People",
+    title: "Meet the team",
     ogImage: rows[0] ? `/img/photos/${rows[0].file}` : null,
     founderPhoto: rows[0] || null,
   });
@@ -251,14 +251,14 @@ router.get("/our-work", page(async (req, res) => {
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
     newsUpdates(3),
   ]);
-  res.render("work", { title: "Our Work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates });
+  res.render("work", { title: "Our work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates });
 }));
 
 router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, stories, photos] = await Promise.all([
+  const [projects, results, photos] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -271,11 +271,10 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                 ) photo on true
                 where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
-    newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -435,7 +434,7 @@ router.get("/impact", page(async (req, res) => {
     mapData(),
     recentResults(null), // The Impact page filters and reveals all approved results client-side.
   ]);
-  res.render("impact", { title: "Our Impact", ...map, results, stats: await headline() });
+  res.render("impact", { title: "Our impact", ...map, results, stats: await headline() });
 }));
 
 // The map now lives on the Impact page.
@@ -443,7 +442,7 @@ router.get("/impact-map", (req, res) => res.redirect(301, "/impact#projects-map"
 
 router.get("/our-businesses", page(async (req, res) => {
   const { rows } = await pool.query("select * from businesses order by started_on");
-  res.render("businesses", { title: "Our Businesses", ogImage: "/img/og/business-class.jpg", businesses: rows });
+  res.render("businesses", { title: "Our businesses", ogImage: "/img/og/business-class.jpg", businesses: rows });
 }));
 
 router.get("/accountability", page(async (req, res) => {
@@ -472,11 +471,11 @@ router.use("/university-projects", require("./university"));
 router.get("/get-involved", page(async (req, res) => {
   const [campaign, text] = await Promise.all([activeCampaign(), siteText()]);
   res.render("get-involved", {
-    title: "Get Involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
+    title: "Get involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
     campaign, text, presets, designations,
     values: { amount: "75", custom: "", frequency: "one_time", designation: defaultDesignation },
     errors: {}, min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
-    pageDescription: "Partner with SRCA or give to fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
+    pageDescription: "Partner with SR&C or give to fund clean water, safe homes, schooling, and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
 
@@ -495,7 +494,7 @@ function renderDonate(res, opts, values, errors, status = 200) {
     title: "Give online", ...opts, values, errors, presets, designations,
     online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
-    pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
+    pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay, or Google Pay.",
     ogImage: "/img/og/wash-station.jpg",
   });
 }
@@ -607,7 +606,7 @@ router.post("/give/donate", csrf, page(async (req, res) => {
   if (req.body.demo === "1") {
     errors.form = "Demo mode has ended. Please review the form before submitting again.";
   } else if (!payments.configured()) {
-    errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
+    errors.form = "Online card payments are still being set up, so nothing was charged. Contact us about your gift, and we’ll explain how to give.";
   }
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
@@ -624,7 +623,7 @@ router.post("/give/donate", csrf, page(async (req, res) => {
     res.redirect(303, url);
   } catch (err) {
     console.error("Stripe checkout failed:", err.message);
-    renderDonate(res, opts, values, { form: "We couldn't open the payment page just now. Nothing was charged. Please try again in a minute." }, 502);
+    renderDonate(res, opts, values, { form: "We couldn’t open the payment page just now. Nothing was charged. Please try again in a minute." }, 502);
   }
 }));
 
@@ -637,7 +636,7 @@ router.get("/give/thanks", page(async (req, res) => {
     }
     return res.render("donate-thanks", {
       title: "Thank you", d: null, demo: true,
-      celebration: { id: "demo-donation-" + id, variant: "donation", message: "THANK YOU!!!" },
+      celebration: { id: "demo-donation-" + id, variant: "donation", message: "Thank you!" },
     });
   }
   const text = await siteText();
@@ -646,7 +645,7 @@ router.get("/give/thanks", page(async (req, res) => {
   res.render("donate-thanks", {
     title: "Thank you", d, demo: false, dollars: payments.dollars,
     celebration: d?.status === "paid"
-      ? { id: `donation-${d.id}`, variant: "donation", message: "THANK YOU!!!" }
+      ? { id: `donation-${d.id}`, variant: "donation", message: "Thank you!" }
       : null,
   });
 }));
@@ -670,13 +669,15 @@ router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), 
 
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {
-  const e = await share.approvedEntry(req.params.id);
-  if (!e) return next();
+  const fieldUpdate = await share.approvedEntry(req.params.id);
+  if (!fieldUpdate) return next();
   const stories = await publishedStories();
+  const location = [fieldUpdate.project, fieldUpdate.province].filter(Boolean).join(", ");
   res.render("update", {
-    title: share.title(e), e, more: relatedStories(stories, e), headlineText: share.headline(e),
-    pageDescription: (e.note || `An update from ${e.project}, ${e.province}.`).slice(0, 200),
-    ogImage: e.photos.length ? `/impact/photo/${e.photos[0]}` : null,
+    title: share.title(fieldUpdate), fieldUpdate, more: relatedStories(stories, fieldUpdate),
+    headlineText: share.headline(fieldUpdate),
+    pageDescription: (fieldUpdate.note || `An update from ${location}.`).slice(0, 200),
+    ogImage: fieldUpdate.photos.length ? `/impact/photo/${fieldUpdate.photos[0]}` : null,
     ogType: "article",
   });
 }));
@@ -698,13 +699,13 @@ router.post("/unsubscribe/:id/:token", page(async (req, res, next) => {
 // GET shows a button and POST confirms, so email link scanners can't confirm on someone's behalf.
 router.get("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
   if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
-  res.render("newsletter-confirm", { title: "Confirm updates", done: false, action: req.originalUrl });
+  res.render("newsletter-confirm", { title: "Confirm update emails", done: false, action: req.originalUrl });
 }));
 router.post("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
   if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
   await pool.query(`update contacts set newsletter = true, newsletter_confirmed_at = now(), unsubscribed_at = null, updated_at = now()
     where id = $1`, [Number(req.params.id)]);
-  res.render("newsletter-confirm", { title: "Confirmed", done: true, action: null });
+  res.render("newsletter-confirm", { title: "You’re signed up", done: true, action: null });
 }));
 
 // ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
@@ -756,7 +757,7 @@ router.post("/contact", csrf, page(async (req, res) => {
   const ipHash = inq.hashIp(req.ip, await ipHashKey());
   if (await inq.isRateLimited(ipHash)) {
     return renderContact(req, res, { values: req.body, status: 429,
-      formError: "We've received several messages from your network in the last hour. Please wait a little and try again, or email us directly." });
+      formError: "We’ve received several messages from your network in the last hour. Please wait a little and try again, or email us directly." });
   }
 
   const pillarIds = (await pool.query("select id from pillars")).rows.map((r) => r.id);
@@ -770,7 +771,7 @@ router.post("/contact", csrf, page(async (req, res) => {
   // The AI summary runs in the background (when switched on), so the visitor never waits for it.
   if (!saved.spam) setImmediate(() => inq.triageInquiry(saved.inquiryId).catch((err) => console.error("ai triage:", err.message)));
   req.session.inquiryFirstName = values.name.split(" ")[0];
-  req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We'll be in touch soon!";
+  req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We’ll be in touch soon!";
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));
 

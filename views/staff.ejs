@@ -2,8 +2,8 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: t("staff.hero-eyebrow", "Our people"),
-  heroTitle: t("staff.hero-title", "Meet the People"),
+  heroEyebrow: t("staff.hero-eyebrow", "OUR PEOPLE"),
+  heroTitle: t("staff.hero-title", "Meet the team"),
   heroLead: t("staff.hero-lead", "The people behind Solomon Rise & Care Association and the local team carrying the work forward."),
   heroPhoto: "about-office-team.jpg",
   heroTheme: "coral",
@@ -13,7 +13,7 @@
 <section class="site-section site-section-sand staff-founders">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("staff.leadership-eyebrow", "Our People") %></span>
+      <span class="eyebrow"><%= t("staff.leadership-eyebrow", "OUR PEOPLE") %></span>
       <h2><%= t("staff.leadership-heading", "Leadership rooted in service.") %></h2>
     </div>
     <% if (founderPhoto) { %>
@@ -26,19 +26,19 @@
       <%
         const profiles = [
           {
-            photo: "corey-lindley.png",
+            photo: "corey-lindley.jpg",
             alt: "Corey and Janis Lindley",
-            role: t("staff.lindley-role", "Co-founders"),
+            role: t("staff.lindley-role", "CO-FOUNDERS"),
             name: t("staff.lindley-name", "Corey & Janis Lindley"),
-            bio: t("staff.lindley-bio", "Corey and Janis Lindley founded SRCA alongside local Solomon Islanders and continue to fund its work."),
+            bio: t("staff.lindley-bio", "Corey and Janis Lindley founded SR&C alongside local Solomon Islanders and continue to fund its work."),
             linkedInUrl: "https://www.linkedin.com/in/corey-b-lindley-50b3625/",
             linkedInLabel: t("staff.corey-linkedin", "View Corey’s LinkedIn profile"),
           },
           {
-            photo: "devin-lindley.png",
+            photo: "devin-lindley.jpg",
             photoTheme: "staff-person-photo-frame-green",
             alt: "Devin Lindley",
-            role: t("staff.devin-role", "Founder’s family"),
+            role: t("staff.devin-role", "FOUNDER’S FAMILY"),
             name: t("staff.devin-name", "Devin Lindley"),
             bio: t("staff.devin-bio", "Devin is Corey Lindley’s son."),
             linkedInUrl: "https://www.linkedin.com/in/devin-lindley-767074b1/",
@@ -78,24 +78,24 @@
 <section class="site-section staff-local-team">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("staff.local-eyebrow", "THE PEOPLE BEHIND OUR WORK.") %></span>
+      <span class="eyebrow"><%= t("staff.local-eyebrow", "THE PEOPLE BEHIND OUR WORK") %></span>
       <h2><%= t("staff.local-heading", "Powered by local people.") %></h2>
       <p><%= t("staff.local-intro", "Local staff work with communities and Church leaders to carry out each project.") %></p>
     </div>
     <div class="staff-role-grid">
       <article class="staff-role card staff-role-field">
         <span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 32) %></span>
-        <h3><%= t("staff.local-field-heading", "Field Workers") %></h3>
+        <h3><%= t("staff.local-field-heading", "Field officers") %></h3>
         <p><%= t("staff.local-field-description", "Work alongside communities and support projects in the field.") %></p>
       </article>
       <article class="staff-role card staff-role-admin">
         <span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 32) %></span>
-        <h3><%= t("staff.local-admin-heading", "Administrative Team") %></h3>
+        <h3><%= t("staff.local-admin-heading", "Administrative team") %></h3>
         <p><%= t("staff.local-admin-description", "Helps coordinate communication, records, and day-to-day office work.") %></p>
       </article>
       <article class="staff-role card staff-role-management">
         <span class="staff-role-icon" aria-hidden="true"><%- icon("users", 32) %></span>
-        <h3><%= t("staff.local-management-heading", "Local Management") %></h3>
+        <h3><%= t("staff.local-management-heading", "Local management") %></h3>
         <p><%= t("staff.local-management-description", "Coordinates local operations and supports the team’s work.") %></p>
       </article>
     </div>
@@ -103,4 +103,4 @@
 </section>
 
 <%- include("partials/page-cta") %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

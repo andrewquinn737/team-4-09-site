@@ -45,13 +45,13 @@
     }
     if (cents) {
       var f = fee(cents);
-      coverLabel.textContent = "Add " + money(f) + " to cover card fees, so SRCA receives your whole " + money(cents) + ".";
+      coverLabel.textContent = "Add " + money(f) + " to cover card fees, so SR&C receives your whole " + money(cents) + ".";
       if (canPay && !demo) {
         var total = cents + (cover.checked ? f : 0);
         submitText.textContent = "Give " + money(total) + (monthly ? " monthly" : "");
       }
     } else {
-      coverLabel.textContent = "Add about 3% to cover card fees, so SRCA receives your whole gift.";
+      coverLabel.textContent = "Add about 3% to cover card fees, so SR&C receives your whole gift.";
       if (canPay && !demo) submitText.textContent = "Continue to secure payment";
     }
   }
@@ -73,7 +73,7 @@
     if (preview) { e.preventDefault(); showClosed(); return; } // payments not switched on yet
     if (canPay) {
       submit.disabled = true;
-      submitText.textContent = "Opening secure payment…";
+      submitText.textContent = "Opening secure payment";
     }
   });
 

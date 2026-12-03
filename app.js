@@ -115,7 +115,7 @@ async function start() {
   app.use("/admin", require("./routes/admin"));
 
   // 404 and error pages.
-  app.use((req, res) => res.status(404).render("error", { title: "Page not found", message: "We couldn't find that page." }));
+  app.use((req, res) => res.status(404).render("error", { title: "Page not found", message: "We couldn’t find that page." }));
   app.use((err, req, res, next) => {
     console.error(err);
     res.status(500).render("error", { title: "Something went wrong", message: "Please try again in a moment." });

@@ -2,30 +2,32 @@
   var STATUS = { open: t("university.status-open", "Open for applications"), in_progress: t("university.status-in-progress", "A team is working on it") };
 %>
 <%- include("partials/head") %>
-<%- include("partials/header") %>
+<%- include("partials/header", { mainClass: "university-page" }) %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: t("university.hero-eyebrow", "University Project Board"),
+  heroEyebrow: t("university.hero-eyebrow", "UNIVERSITY PROJECT BOARD"),
   heroTitle: t("university.hero-title", "Real problems for student teams."),
-  heroLead: t("university.hero-lead", "Each problem below comes from SRCA's work with communities in the Solomon Islands. Pick one your team can help with and apply. We reply within 5 business days."),
-  heroPhoto: "about-field-officers.jpg",
-  heroTheme: "navy"
+  heroLead: t("university.hero-lead", "Each problem below comes from SR&C’s work with communities in the Solomon Islands. Choose a project your team can help with and apply. We reply within 5 business days."),
+  heroPhoto: "g-water-install.jpg",
+  heroTheme: "navy",
+  heroBack: "/get-involved"
 }) %>
 
 <section class="site-section site-section-sand">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("university.open-problems", "Open problems") %></span>
-      <h2><%= t("university.choose-a-problem", "Choose a problem to work on.") %></h2>
-      <p class="muted"><%= t("university.how-it-works", "Teams work mostly from their campus, with regular calls with our local staff. Local people run whatever is built after the students finish.") %></p>
+      <span class="eyebrow"><%= t("university.projects-eyebrow", "UNIVERSITY PROJECTS") %></span>
+      <h2><%= t("university.projects-heading", "Real challenges. Meaningful solutions.") %></h2>
     </div>
-    <% if (!list.length) { %>
+    <% if (!list.some(p => p.status === "open")) { %>
       <div class="panel-card uni-empty">
-        <h3><%= t("university.none-open", "No problems are posted right now.") %></h3>
-        <p class="muted"><%= t("university.none-open-text", "New problems are added as our field work turns them up. Tell us about your team and what you can offer, and we'll be in touch.") %></p>
+        <span class="about-value-icon about-value-icon-blue uni-empty-icon"><%- icon("cap", 30) %></span>
+        <h3><%= t("university.empty-heading", "Your next project starts here.") %></h3>
+        <p class="muted"><%= t("university.empty-text", "We’ll post new opportunities as we identify local needs. In the meantime, send us a general inquiry to share what your team can offer.") %></p>
         <a class="btn" href="/contact?type=university"><%= t("university.tell-us", "Tell us about your team") %> <%- icon("arrow", 18) %></a>
       </div>
-    <% } else { %>
+    <% } %>
+    <% if (list.length) { %>
       <div class="uni-grid">
         <% list.forEach(function (p) { %>
           <a class="card uni-card" href="/university-projects/<%= p.slug %>">
@@ -39,6 +41,36 @@
       </div>
       <p class="muted mt20"><%= t("university.own-idea", "Have a different idea that fits our work?") %> <a href="/contact?type=university"><%= t("university.tell-us-about-it", "Tell us about it") %></a>.</p>
     <% } %>
+  </div>
+</section>
+<section class="site-section" aria-labelledby="uni-steps-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <h2 id="uni-steps-heading"><%= t("university.steps-heading", "How it works") %></h2>
+    </div>
+    <ol class="uni-steps" role="list">
+      <li>
+        <span class="about-value-icon about-value-icon-blue"><%- icon("list") %></span>
+        <div>
+          <h3><%= t("university.step-find", "Find a project") %></h3>
+          <p class="muted"><%= t("university.step-find-text", "Browse the board for a project that fits your team’s skills and schedule.") %></p>
+        </div>
+      </li>
+      <li>
+        <span class="about-value-icon about-value-icon-yellow"><%- icon("users") %></span>
+        <div>
+          <h3><%= t("university.step-apply", "Apply as a team") %></h3>
+          <p class="muted"><%= t("university.step-apply-text", "Use the project’s application form to introduce your team and explain how you can help.") %></p>
+        </div>
+      </li>
+      <li>
+        <span class="about-value-icon about-value-icon-green"><%- icon("heart-handshake") %></span>
+        <div>
+          <h3><%= t("university.step-impact", "Create lasting impact") %></h3>
+          <p class="muted"><%= t("university.step-impact-text", "Work with local staff from campus and build a solution the community can run after your project ends.") %></p>
+        </div>
+      </li>
+    </ol>
   </div>
 </section>
 <%- include("partials/page-cta") %>

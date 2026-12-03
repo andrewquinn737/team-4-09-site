@@ -3,14 +3,14 @@
   const facts = [
     { label: "Location", iconName: "pin", value: e.province },
     { label: "Date", iconName: "calendar", value: dateLabel },
-    { label: "Pillar", iconName: e.pillar_icon || "briefcase", value: e.pillar || "SRCA business" },
+    { label: "Pillar", iconName: e.pillar_icon || "briefcase", value: e.pillar || "SR&C business" },
     { label: "Update type", iconName: "doc", value: types[e.entry_type] || "Update" }
   ];
 %>
 <div class="article-result">
   <% if (e.project_summary || e.what_it_does) { %>
     <section aria-labelledby="article-result-title">
-      <h2 id="article-result-title"><%= e.pillar_slug || e.project_summary ? "About the Project" : "About the Business" %></h2>
+      <h2 id="article-result-title"><%= e.pillar_slug || e.project_summary ? "About the project" : "About the business" %></h2>
       <p><%= e.project_summary || e.what_it_does %></p>
     </section>
   <% } %>
@@ -29,5 +29,5 @@
       <% }) %>
     </div>
   <% } %>
-  <p class="field-update-source"><%- icon("shield-check", 16) %>Recorded by SRCA's field team and checked by staff before publishing. Photos are shown only with recorded consent.</p>
+  <p class="field-update-source"><%- icon("shield-check", 16) %>Recorded by SR&C’s field team and reviewed and approved by staff. Photos are shown only with recorded consent.</p>
 </div>

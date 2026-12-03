@@ -1,7 +1,7 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("accountability.hero-eyebrow", "Accountability"),
+  heroEyebrow: t("accountability.hero-eyebrow", "ACCOUNTABILITY"),
   heroTitle: t("accountability.hero-title", "Built on trust. Open about where the money goes."),
   heroLead: ts("where_money_goes", text.where_money_goes),
   heroPhoto: "g-project-crew.jpg",
@@ -11,7 +11,7 @@
 <% docGroups.forEach(function (g, i) { var list = documents.filter(function (d) { return d.category === g[0]; }); %>
 <section class="site-section<%= i % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap">
   <div class="section-heading section-heading-left">
-    <span class="eyebrow"><%= t("accountability.documents", "Documents") %></span>
+    <span class="eyebrow"><%= t("accountability.documents", "DOCUMENTS") %></span>
     <h2><%= g[1] %></h2>
   </div>
   <ul class="list">
@@ -21,6 +21,6 @@
   </ul>
 </div></section>
 <% }) %>
-<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note"><%= t("accountability.document-links-are-placeholders-until", "Document links are placeholders until SRCA uploads its real reports.") %></p></div></section>
+<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note"><%= t("accountability.document-links-are-placeholders-until", "Document links are placeholders until SR&C uploads its real reports.") %></p></div></section>
 <%- include("partials/page-cta") %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>
