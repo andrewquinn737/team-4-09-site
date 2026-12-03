@@ -2217,7 +2217,37 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .home-hero ~ .home-pillars .home-pillar-explore { padding-top: 20px; font-size: 1rem; }
 .story-photo { margin: 0 0 16px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .story-photo img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; }
-.thanks-follow { max-width: 640px; margin: 0 auto; }
+
+/* Message confirmation */
+.contact-thanks,
+.contact-thanks + .footer-waves { background: var(--navy); }
+.contact-thanks-follow {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(85, 194, 255, .3);
+}
+.contact-thanks-follow a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #fff;
+  font-size: .95rem;
+  text-decoration: none;
+}
+.contact-thanks-follow .icon {
+  flex: none;
+  margin-top: .2em;
+  color: var(--wave);
+}
+.contact-thanks-facebook {
+  color: var(--wave);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.contact-thanks-follow a:is(:hover, :focus-visible) { text-decoration: underline; }
+.contact-thanks-follow a:focus-visible { outline-color: var(--wave); }
 
 /* ---- Give online (/give/donate) and its thank-you page ---- */
 .donate-layout { display: grid; gap: 20px; align-items: start; }
