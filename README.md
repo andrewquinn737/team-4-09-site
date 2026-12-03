@@ -92,8 +92,14 @@ stories, photos with per-person consent, GPS location and a short note.
   GPS from the file), then uploaded in 256 KB chunks. The server tracks which chunks
   arrived, so an interrupted upload resumes. Finished photos go to S3
   (`FIELD_PHOTO_BUCKET`); without a bucket, local development stores them in `.field-photos/`.
-- **Conflicts.** Each entry has a version. An edit made from an old version is stored as a
-  conflict (both versions kept) instead of overwriting; the field worker or an editor chooses.
+- **Shared entries and proposed edits.** Every field staff member sees every entry (the
+  newest 500 are kept on the phone) and can edit any of them offline. An edit is saved
+  straight onto the entry only when nobody else is involved (the recorder, editing the
+  latest version of an unapproved entry with no edits waiting). Otherwise it's stored as a
+  proposed edit (`field_entry_revisions`) with who, which phone, when it was saved on the
+  phone and when it arrived. In Admin → Field entries an editor sees all proposed edits
+  side by side, field by field, and picks which values to keep. Each entry keeps a full
+  edit history.
 - **Review.** New and edited entries are `pending` until an editor approves them in
   Admin → Field entries. Only approved entries feed the public Impact page, pillar pages
   and headline numbers.

@@ -1,6 +1,6 @@
 // Sync engine, shared by the page and the service worker (Background Sync).
 // Order: 1) send new/edited entries  2) upload photos in chunks (resuming)
-//        3) fetch review status and conflicts  4) refresh the project list.
+//        3) fetch the team's entries, review status and decisions  4) refresh the project list.
 // Every step is safe to repeat: entries and photos are keyed by IDs made on the phone,
 // so a retry after a dropped connection updates instead of duplicating.
 (function (root) {
@@ -24,23 +24,43 @@
     });
   }
 
+  function newId() {
+    if (self.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var x = Array.from(b, function (v) { return v.toString(16).padStart(2, "0"); }).join("");
+    return x.slice(0, 8) + "-" + x.slice(8, 12) + "-" + x.slice(12, 16) + "-" + x.slice(16, 20) + "-" + x.slice(20);
+  }
+
+  // Send entries made or edited on this phone. An edit to an existing entry carries the
+  // version (and data) it started from, so the server can tell what this person changed.
   async function pushEntries(token, report) {
     var all = await FieldDB.all("entries");
-    var pending = all.filter(function (e) { return e.sync_state === "pending"; });
+    var pending = all.filter(function (e) { return e.sync_state === "pending" || e.sync_state === "conflict"; });
+    for (var n = 0; n < pending.length; n++) {
+      // Older app versions parked clashing edits as "conflict": send them as proposed edits now.
+      var old = pending[n];
+      if (old.sync_state === "conflict") { old.sync_state = "pending"; old.conflict = null; old.conflict_id = null; if (!old.edit_uuid && old.base_version) old.edit_uuid = newId(); await FieldDB.put("entries", old); }
+    }
     for (var i = 0; i < pending.length; i += 20) {
       var batch = pending.slice(i, i + 20);
       var out = await api("/entries/sync", { method: "POST", json: { entries: batch.map(function (e) {
-        return { client_uuid: e.client_uuid, base_version: e.base_version || 0, data: e.data };
+        return { client_uuid: e.client_uuid, edit_uuid: e.edit_uuid || null, base_version: e.base_version || 0,
+                 base_data: e.base_data || null, edited_at: e.updated_at || null, data: e.data };
       }) } }, token);
       for (var j = 0; j < out.results.length; j++) {
         var r = out.results[j];
         var e = await FieldDB.get("entries", r.client_uuid);
         if (!e) continue;
         if (r.status === "created" || r.status === "updated" || r.status === "unchanged") {
-          e.sync_state = "synced"; e.base_version = r.version; e.review_status = r.review_status; e.last_error = null;
+          if (r.data) e.data = r.data;
+          e.sync_state = "synced"; e.base_version = r.version; e.base_data = Object.assign({}, e.data); e.edit_uuid = null;
+          e.review_status = r.review_status; e.last_error = null; e.outcome = null;
+          if (r.status === "created") e.mine = true;
           report.entries++;
-        } else if (r.status === "conflict") {
-          e.sync_state = "conflict"; e.conflict_id = r.conflict_id; e.base_version = e.base_version || 0;
+        } else if (r.status === "proposed") {
+          // Sent as a proposed edit: a reviewer chooses. Kept here until they decide.
+          e.sync_state = "proposed"; e.last_error = null; e.outcome = null;
+          report.entries++;
         } else {
           e.last_error = r.error;
         }
@@ -92,22 +112,48 @@
     }
   }
 
-  async function pullStatus(token) {
-    var out = await api("/entries", {}, token);
+  // Fetch the team's entries: every entry anyone recorded, so it can be opened and edited
+  // with no signal. Only changes since the last fetch, plus a full refresh every 6 hours.
+  async function pullEntries(token) {
+    var since = await FieldDB.get("kv", "pull_since");
+    var lastFull = await FieldDB.get("kv", "pull_full_at");
+    var full = !since || !lastFull || Date.now() - new Date(lastFull).getTime() > 6 * 3600 * 1000;
+    var out = await api("/entries" + (full ? "" : "?since=" + encodeURIComponent(since)), {}, token);
+    var seen = {};
     for (var i = 0; i < out.entries.length; i++) {
       var s = out.entries[i];
-      var e = await FieldDB.get("entries", s.client_uuid);
-      if (!e || e.sync_state === "pending") continue; // don't overwrite unsent edits
-      e.review_status = s.review_status;
-      e.review_note = s.review_note;
-      if (s.conflict_id) {
-        e.sync_state = "conflict"; e.conflict_id = s.conflict_id; e.conflict = { server: s.server_data, mine: s.incoming_data };
-      } else if (e.sync_state === "conflict") {
-        e.sync_state = "synced"; e.conflict_id = null; e.conflict = null;
+      seen[s.client_uuid] = true;
+      var e = await FieldDB.get("entries", s.client_uuid) || { client_uuid: s.client_uuid, created_at: s.created_at, sync_state: "synced" };
+      e.review_status = s.review_status; e.review_note = s.review_note; e.mine = s.mine;
+      e.recorded_by_name = s.recorded_by_name; e.updated_by_name = s.updated_by_name; e.subject = s.subject;
+      e.server_photos = s.photos; e.pending_edits = s.pending_edits; e.server_version = s.version; e.changed_at = s.changed_at;
+      if (e.sync_state === "proposed") {
+        var mineEdit = s.my_edit;
+        if (!mineEdit || mineEdit.uuid !== e.edit_uuid || mineEdit.status !== "pending") {
+          // A reviewer decided on this person's edit: show the outcome and the entry as saved now.
+          e.outcome = mineEdit && mineEdit.uuid === e.edit_uuid ? { status: mineEdit.status, fields: mineEdit.applied_fields } : null;
+          e.sync_state = "synced"; e.edit_uuid = null;
+        }
       }
-      if (e.sync_state === "synced") e.base_version = s.version;
+      if (e.sync_state === "synced") {
+        e.data = s.data; e.base_version = s.version; e.base_data = Object.assign({}, s.data);
+      }
       await FieldDB.put("entries", e);
     }
+    if (out.full) {
+      // Gone from the server (or no longer among the newest): drop the copy, unless this phone still has something to send.
+      var local = await FieldDB.all("entries");
+      for (var k = 0; k < local.length; k++) {
+        var x = local[k];
+        if (seen[x.client_uuid] || x.sync_state !== "synced" || !x.base_version) continue;
+        var ph = await FieldDB.byEntry(x.client_uuid);
+        if (ph.some(function (p) { return !p.complete; })) continue;
+        for (var m = 0; m < ph.length; m++) await FieldDB.del("photos", ph[m].uuid);
+        await FieldDB.del("entries", x.client_uuid);
+      }
+      await FieldDB.put("kv", new Date().toISOString(), "pull_full_at");
+    }
+    await FieldDB.put("kv", out.server_time, "pull_since");
   }
 
   async function run(opts) {
@@ -120,7 +166,7 @@
       try {
         await pushEntries(token, report);
         await pushPhotos(token, report, opts && opts.onProgress);
-        await pullStatus(token);
+        await pullEntries(token);
         var cat = await FieldDB.get("kv", "catalog");
         if (!cat || Date.now() - new Date(cat.at).getTime() > 6 * 3600 * 1000) {
           await FieldDB.put("kv", await api("/catalog", {}, token), "catalog");

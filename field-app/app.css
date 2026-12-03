@@ -59,3 +59,11 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 html, body { max-width: 100%; overflow-x: hidden; }
 .stack > * { min-width: 0; max-width: 100%; }
+
+/* Everyone / Mine switch on the entry list. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: #E7ECF2; border-radius: 12px; }
+.tab { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--navy); font: inherit; font-weight: 800; cursor: pointer; }
+.tab.is-active { background: var(--paper); box-shadow: 0 1px 3px rgba(18, 59, 92, .18); }
+.small { font-size: .9rem; }
+.warn-text { color: var(--amber) !important; font-weight: 700; }
+.ok-text { color: var(--green) !important; font-weight: 700; }

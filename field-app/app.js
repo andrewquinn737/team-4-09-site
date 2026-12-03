@@ -3,7 +3,7 @@
 // so the whole app stays small enough for slow, expensive connections.
 (function () {
   var app = document.getElementById("app");
-  var state = { user: null, catalog: null, progress: {}, syncing: false, lastReport: null };
+  var state = { user: null, catalog: null, progress: {}, syncing: false, lastReport: null, filter: "all" };
 
   // ---------- helpers ----------
   function h(tag, attrs, children) {
@@ -31,12 +31,16 @@
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
   }
   var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
-  function nameFor(data) {
+  function nameFor(data, fallback) {
     var c = state.catalog || { projects: [], businesses: [] };
     var list = data.project_id ? c.projects : c.businesses;
     var id = data.project_id || data.business_id;
     var found = list.find(function (x) { return x.id === id; });
-    return found ? found.name : (data.project_id ? "Project #" : "Business #") + id;
+    return found ? found.name : fallback || (data.project_id ? "Project #" : "Business #") + id;
+  }
+  function when(iso) {
+    if (!iso) return "";
+    return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   }
   function toast(msg) {
     var t = h("div", { class: "toast", role: "status", text: msg });
@@ -125,8 +129,8 @@
   function badge(e, photos) {
     var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
     var unsent = mine.filter(function (p) { return !p.complete; }).length;
-    if (e.sync_state === "conflict") return h("span", { class: "badge warn", text: "Needs your choice" });
-    if (e.sync_state === "pending") return h("span", { class: "badge", text: "Saved on phone" });
+    if (e.sync_state === "pending" || e.sync_state === "conflict") return h("span", { class: "badge", text: "Saved on phone" });
+    if (e.sync_state === "proposed") return h("span", { class: "badge warn", text: "Your edit · waiting for reviewer" });
     if (state.progress[e.client_uuid] != null) return h("span", { class: "badge", text: "Uploading " + Math.round(state.progress[e.client_uuid] * 100) + "%" });
     if (unsent) return h("span", { class: "badge", text: unsent + " photo" + (unsent === 1 ? "" : "s") + " waiting" });
     if (e.review_status === "approved") return h("span", { class: "badge ok", text: "Approved" });
@@ -135,21 +139,35 @@
   }
 
   async function showHome() {
-    var entries = (await FieldDB.all("entries")).sort(function (a, b) { return (b.updated_at || "").localeCompare(a.updated_at || ""); });
+    function sortKey(e) { var a = e.updated_at || "", b = e.changed_at || ""; return a > b ? a : b; }
+    var everything = (await FieldDB.all("entries")).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); });
+    var isMine = function (e) { return e.mine !== false; }; // entries made on this phone are mine; the server says for the rest
+    var entries = state.filter === "mine" ? everything.filter(isMine) : everything;
     var photos = await FieldDB.all("photos");
     statusEl = h("p", { class: "status", role: "status" });
+    var OUTCOME = { applied: "Reviewer used your edit", dismissed: "Reviewer kept another version", superseded: "Replaced by your newer edit" };
     var list = h("ul", { class: "entries" }, entries.map(function (e) {
-      var count = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
-      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { e.sync_state === "conflict" ? showConflict(e) : showForm(e); } }, [
+      var local = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
+      var count = Math.max(local, e.server_photos || 0);
+      var by = isMine(e) ? "You" : (e.recorded_by_name || "A teammate");
+      var others = (e.pending_edits || 0) - (e.sync_state === "proposed" ? 1 : 0);
+      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { showForm(e); } }, [
         h("span", { class: "entry-main" }, [
-          h("strong", { text: nameFor(e.data) }),
-          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") }),
+          h("strong", { text: nameFor(e.data, e.subject) }),
+          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") }),
+          e.updated_by_name && e.updated_by_name !== e.recorded_by_name ? h("small", { class: "muted", text: "Last changed by " + e.updated_by_name }) : null,
+          others > 0 ? h("small", { class: "warn-text", text: others + " proposed edit" + (others === 1 ? "" : "s") + " from the team waiting for review" }) : null,
+          e.outcome && OUTCOME[e.outcome.status] ? h("small", { class: e.outcome.status === "applied" ? "ok-text" : "muted", text: OUTCOME[e.outcome.status] + (e.outcome.status === "applied" && e.outcome.fields ? " (some of it)" : "") }) : null,
           e.review_status === "rejected" && e.review_note ? h("small", { class: "bad-text", text: "Reviewer: " + e.review_note }) : null,
           e.last_error ? h("small", { class: "bad-text", text: e.last_error }) : null,
         ]),
         badge(e, photos),
       ])]);
     }));
+    function tab(key, label, n) {
+      return h("button", { class: "tab" + (state.filter === key ? " is-active" : ""), type: "button", "aria-pressed": state.filter === key ? "true" : "false",
+        text: label + " (" + n + ")", onclick: function () { state.filter = key; showHome(); } });
+    }
     screen("home", [
       h("header", { class: "bar" }, [
         h("strong", { text: "SR&C Field" }),
@@ -159,8 +177,10 @@
         statusEl,
         h("button", { class: "btn big", type: "button", text: "+ New entry", onclick: function () { showForm(null); } }),
         h("button", { class: "btn ghost", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
-        h("h2", { text: "My entries" }),
-        entries.length ? list : h("p", { class: "muted", text: "Nothing recorded yet. Tap New entry to start. It works without a signal." }),
+        h("h2", { text: "Entries" }),
+        h("div", { class: "tabs", role: "group", "aria-label": "Show entries" }, [tab("all", "Everyone", everything.length), tab("mine", "Mine", everything.filter(isMine).length)]),
+        h("p", { class: "muted small", text: "Anyone on the team can open and edit any entry, even offline. Edits to an entry other people are working on go to a reviewer, who chooses what to keep." }),
+        entries.length ? list : h("p", { class: "muted", text: state.filter === "mine" ? "You haven't recorded anything yet. Tap New entry to start. It works without a signal." : "Nothing recorded yet. Tap New entry to start. It works without a signal." }),
       ]),
     ]);
     renderStatus();
@@ -169,7 +189,7 @@
   async function signOut() {
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
-    var unsent = entries.filter(function (e) { return e.sync_state !== "synced"; }).length + photos.filter(function (p) { return !p.complete; }).length;
+    var unsent = entries.filter(function (e) { return e.sync_state === "pending" || e.sync_state === "conflict"; }).length + photos.filter(function (p) { return !p.complete; }).length;
     if (unsent && !confirm(unsent + " item(s) haven't uploaded yet and will be lost if you sign out. Sign out anyway?")) return;
     var token = await FieldDB.get("kv", "token");
     if (navigator.onLine && token) FieldSync.api("/logout", { method: "POST", json: {} }, token).catch(function () {});
@@ -344,9 +364,16 @@
       });
       if (problems.length) { err.replaceChildren.apply(err, problems.map(function (p) { return h("span", { text: p }); })); err.hidden = false; err.scrollIntoView({ block: "center" }); return; }
 
-      var record = existing ? Object.assign({}, existing) : { client_uuid: entryUuid, base_version: 0, created_at: new Date().toISOString() };
+      var record = existing ? Object.assign({}, existing) : { client_uuid: entryUuid, base_version: 0, created_at: new Date().toISOString(), mine: true };
+      // Editing an entry that's already on the server starts a new edit (its own id), which
+      // remembers the version it started from. Re-saving before it uploads keeps the same one.
+      if (existing && existing.sync_state !== "pending" && existing.base_version) {
+        record.edit_uuid = uuid();
+        if (!record.base_data) record.base_data = Object.assign({}, existing.data);
+      }
       record.data = Object.assign({}, data);
-      record.sync_state = record.sync_state === "conflict" ? "conflict" : "pending";
+      record.sync_state = "pending";
+      record.outcome = null;
       record.updated_at = new Date().toISOString();
       await FieldDB.put("entries", record);
       for (var i = 0; i < newPhotos.length; i++) {
@@ -367,7 +394,14 @@
         h("strong", { text: existing ? "Edit entry" : "New entry" }),
       ]),
       h("main", { class: "page" }, [
-        existing && existing.review_status === "approved" ? h("p", { class: "note", text: "This entry is approved. Saving changes sends it back for review." }) : null,
+        existing ? h("p", { class: "muted small", text: "Recorded by " + (existing.mine !== false ? "you" : existing.recorded_by_name || "a teammate") + (existing.updated_by_name ? " · last changed by " + existing.updated_by_name : "") + (existing.changed_at ? " · " + when(existing.changed_at) : "") }) : null,
+        existing && existing.sync_state === "proposed" ? h("p", { class: "note", text: "Your edit to this entry is waiting for a reviewer. You're seeing your version. Saving again replaces your earlier edit." }) : null,
+        existing && existing.base_version && (existing.mine === false || existing.review_status === "approved" || existing.pending_edits) && existing.sync_state !== "proposed"
+          ? h("p", { class: "note", text: existing.mine === false
+              ? "This is a teammate's entry. Your changes go to a reviewer as a proposed edit, next to anyone else's edits, and the reviewer chooses what to keep."
+              : existing.review_status === "approved"
+                ? "This entry is approved and public. Your changes go to a reviewer as a proposed edit; the public page keeps the current version until they decide."
+                : "Teammates have edits waiting on this entry, so your changes go to a reviewer as a proposed edit too." }) : null,
         h("form", { class: "stack", onsubmit: save, novalidate: true }, [
           h("h2", { text: "What" }),
           h("label", { for: "what", text: "Project or business" }), what,
@@ -379,6 +413,7 @@
           h("h2", { text: "Numbers" }), metrics,
           h("h2", { text: "Photos" }),
           h("p", { class: "muted", text: "Record consent for every person shown. Children need their guardian's consent." }),
+          existing && existing.server_photos > photos.filter(function (p) { return p.complete; }).length ? h("p", { class: "muted small", text: (existing.server_photos - photos.filter(function (p) { return p.complete; }).length) + " more photo(s) from teammates are on the server. Photos you add here are added alongside them." }) : null,
           photoList,
           fileInput,
           h("label", { for: "photo-input", class: "btn ghost", text: "+ Take or add a photo" }),
@@ -392,54 +427,6 @@
     drawTypes();
     drawPhotos();
     if (data.latitude == null) getGps(); else showGps();
-  }
-
-  // ---------- conflict: two versions, staff choose ----------
-  function showConflict(e) {
-    var c = e.conflict || { server: {}, mine: e.data };
-    var fields = [["project_id", "Project"], ["business_id", "Business"], ["entry_type", "Type"], ["entry_date", "Date"],
-      ["people_served", "People served"], ["employees", "Employees"], ["hours_worked", "Hours worked"], ["monthly_revenue", "Monthly revenue"], ["note", "Note"]];
-    function fmt(k, v) {
-      if (v == null || v === "") return "—";
-      if (k === "project_id") return nameFor({ project_id: v });
-      if (k === "business_id") return nameFor({ business_id: v });
-      if (k === "entry_type") return TYPES[v] || v;
-      return String(v);
-    }
-    var differing = fields.filter(function (f) { return String(c.server[f[0]] ?? "") !== String(c.mine[f[0]] ?? ""); });
-    var picks = {};
-    var rows = differing.map(function (f) {
-      picks[f[0]] = "mine";
-      return h("fieldset", { class: "diff" }, [
-        h("legend", { text: f[1] }),
-        h("label", { class: "check" }, [h("input", { type: "radio", name: f[0], checked: true, onchange: function () { picks[f[0]] = "mine"; } }), "Mine: " + fmt(f[0], c.mine[f[0]])]),
-        h("label", { class: "check" }, [h("input", { type: "radio", name: f[0], onchange: function () { picks[f[0]] = "server"; } }), "Saved on the server: " + fmt(f[0], c.server[f[0]])]),
-      ]);
-    });
-    async function resolve(choice) {
-      var token = await FieldDB.get("kv", "token");
-      if (!navigator.onLine) return toast("You need a connection to settle this. Your version is kept until then.");
-      var merged = Object.assign({}, c.server);
-      Object.keys(picks).forEach(function (k) { if (picks[k] === "mine") merged[k] = c.mine[k]; });
-      try {
-        var out = await FieldSync.api("/conflicts/" + e.conflict_id + "/resolve", { method: "POST", json: { choice: choice, data: merged } }, token);
-        e.data = choice === "server" ? Object.assign({}, c.server) : choice === "incoming" ? Object.assign({}, c.mine) : merged;
-        e.sync_state = "synced"; e.base_version = out.version; e.conflict = null; e.conflict_id = null; e.review_status = "pending";
-        await FieldDB.put("entries", e);
-        toast("Saved your choice.");
-        showHome();
-      } catch (ex) { toast(ex.message); }
-    }
-    screen("conflict", [
-      h("header", { class: "bar" }, [h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }), h("strong", { text: "Two versions" })]),
-      h("main", { class: "page" }, [
-        h("p", { text: "Someone changed this entry on the server while your edit was waiting to upload. Nothing has been lost: choose which version to keep for each difference." }),
-        h("div", { class: "stack" }, rows.length ? rows : [h("p", { class: "muted", text: "The two versions are the same." })]),
-        h("button", { class: "btn big", type: "button", text: "Save my choices", onclick: function () { resolve("merged"); } }),
-        h("button", { class: "btn ghost", type: "button", text: "Keep mine for everything", onclick: function () { resolve("incoming"); } }),
-        h("button", { class: "btn ghost", type: "button", text: "Keep the server version", onclick: function () { resolve("server"); } }),
-      ]),
-    ]);
   }
 
   // ---------- start ----------

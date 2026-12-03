@@ -2851,3 +2851,19 @@ html { scroll-behavior: smooth; }
   .pay-brands { display: none; }
   .pay-method span { font-size: .9rem; padding: 0 6px; }
 }
+
+/* Admin > Field entry: proposed edits from several field staff, side by side. */
+.edits-card { border-left: 4px solid #C98A1B; }
+.edits-table th[scope="col"] { vertical-align: bottom; min-width: 170px; }
+.edits-table th[scope="row"] { white-space: nowrap; }
+.edits-table td { vertical-align: top; }
+.edit-meta { display: block; font-size: .78rem; font-weight: 500; color: var(--muted, #56616E); text-transform: none; letter-spacing: 0; }
+.edit-meta.warn { color: #8A5300; font-weight: 700; }
+.edit-pick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; margin: 0; font-weight: 400; }
+.edit-pick input { margin-top: 4px; flex: none; }
+.edit-pick:has(input:checked) { color: var(--navy); }
+.edit-pick:has(input:checked) > :last-child { background: #FDF0DC; border-radius: 4px; padding: 0 4px; }
+.edit-quick { display: grid; gap: 8px; border-top: 1px solid #DCE2E7; padding-top: 12px; }
+.edit-quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.edit-quick-row > span { flex: 1 1 260px; }
+.edit-quick-row form { margin: 0; }
