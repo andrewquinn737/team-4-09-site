@@ -1,10 +1,7 @@
 <%
   // values = what the visitor chose (kept after an error); errors = { field: message }.
-  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
   var err = function (k) { return errors[k] || ""; };
   var invalid = function (k) { return errors[k] ? 'aria-invalid="true" aria-describedby="' + k + '-error"' : ""; };
-  var presetAmounts = levels.map(function (l) { return String(l.amount); });
-  var isOther = values.amount === "other" || (values.amount && presetAmounts.indexOf(values.amount) === -1);
   var toGoal = campaign && values.campaign === String(campaign.id);
   // Until Stripe is connected (Admin > Donations) the payment form is a preview whose button
   // plays the thank-you animation; nothing typed is sent and nothing is charged.
@@ -36,28 +33,7 @@
       <% if (demoMode) { %><input type="hidden" name="demo" value="1"><% } %>
       <% if (toGoal) { %><input type="hidden" name="campaign" value="<%= campaign.id %>"><% } %>
 
-      <fieldset class="donate-freq">
-        <legend><%= t("donate.how-often", "How often?") %></legend>
-        <label class="seg"><input type="radio" name="frequency" value="one_time" <%= values.frequency !== "monthly" ? "checked" : "" %>><span><%= t("donate.once", "Once") %></span></label>
-        <label class="seg"><input type="radio" name="frequency" value="monthly" <%= values.frequency === "monthly" ? "checked" : "" %>><span><%= t("donate.monthly", "Monthly") %></span></label>
-      </fieldset>
-
-      <fieldset class="donate-amounts" <%- invalid("amount") %>>
-        <legend><%= t("donate.amount-us-dollars", "Amount (US dollars)") %></legend>
-        <div class="amount-grid">
-          <% levels.forEach(function (l) { %>
-            <label class="amount-chip"><input type="radio" name="amount" value="<%= l.amount %>" <%= values.amount === String(l.amount) ? "checked" : "" %>>
-              <span><strong>$<%= n(l.amount) %></strong><small><%= e("giving_levels", l, "title") %></small></span></label>
-          <% }) %>
-          <label class="amount-chip amount-chip-other"><input type="radio" name="amount" value="other" <%= isOther ? "checked" : "" %>>
-            <span><strong><%= t("donate.other", "Other") %></strong><small><%= t("donate.any-amount-where-it-s", "Any amount, where it's needed most") %></small></span></label>
-        </div>
-        <div class="field donate-custom" id="custom-wrap">
-          <label for="custom"><%= t("donate.other-amount", "Other amount") %></label>
-          <div class="donate-dollar"><span aria-hidden="true">$</span><input id="custom" name="custom" inputmode="decimal" autocomplete="off" placeholder="<%= min %>–<%= n(max) %>" value="<%= isOther ? (values.custom || (values.amount !== "other" ? values.amount : "")) : "" %>"></div>
-        </div>
-        <% if (err("amount")) { %><p class="field-error" id="amount-error"><%= err("amount") %></p><% } %>
-      </fieldset>
+      <%- include("partials/donation-selection") %>
 
       <label class="check donate-cover"><input type="checkbox" name="cover" value="yes" id="cover" <%= values.cover ? "checked" : "" %>>
         <span id="cover-label"><%= t("donate.add-about-3-to-cover", "Add about 3% to cover card fees, so SRCA receives your whole gift.") %></span></label>

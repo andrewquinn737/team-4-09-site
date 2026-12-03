@@ -7,6 +7,7 @@ const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
+const { presets, designations, defaultDesignation, selection } = require("../lib/donation-selection");
 const payments = require("../lib/payments");
 const siteTextLib = require("../lib/siteText");
 const social = require("../lib/social");
@@ -469,15 +470,12 @@ const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_4
 router.use("/university-projects", require("./university"));
 
 router.get("/get-involved", page(async (req, res) => {
-  const [levels, campaign, text] = await Promise.all([
-    pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
-                from giving_levels g left join pillars p on p.id = g.pillar_id where g.active order by g.sort_order, g.amount`),
-    activeCampaign(),
-    siteText(),
-  ]);
+  const [campaign, text] = await Promise.all([activeCampaign(), siteText()]);
   res.render("get-involved", {
     title: "Get Involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
-    levels: levels.rows, campaign, text,
+    campaign, text, presets, designations,
+    values: { amount: "75", custom: "", frequency: "one_time", designation: defaultDesignation },
+    errors: {}, min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Partner with SRCA or give to fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
@@ -492,17 +490,9 @@ router.get("/give", (req, res) => {
 // ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
 const donationDemoMode = process.env.DONATION_DEMO_MODE === "true";
 
-async function donateOptions() {
-  const [levels, campaign] = await Promise.all([
-    pool.query("select id, amount, title from giving_levels where active order by sort_order, amount"),
-    activeCampaign(),
-  ]);
-  return { levels: levels.rows, campaign };
-}
-
 function renderDonate(res, opts, values, errors, status = 200) {
   res.status(status).render("donate", {
-    title: "Give online", ...opts, values, errors,
+    title: "Give online", ...opts, values, errors, presets, designations,
     online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay or Google Pay.",
@@ -511,15 +501,26 @@ function renderDonate(res, opts, values, errors, status = 200) {
 }
 
 router.get("/give/donate", page(async (req, res) => {
-  const opts = await donateOptions();
-  const level = opts.levels.find((l) => String(l.id) === String(req.query.level));
-  const toGoal = opts.campaign && String(req.query.campaign) === String(opts.campaign.id);
-  renderDonate(res, { ...opts, canceled: req.query.canceled === "1" }, {
-    amount: level ? String(level.amount) : req.query.amount === "other" ? "other"
-      : (toGoal || !opts.levels.length ? "" : String(opts.levels[Math.min(1, opts.levels.length - 1)].amount)),
-    custom: "", campaign: toGoal ? String(opts.campaign.id) : "",
-    frequency: req.query.frequency === "monthly" ? "monthly" : "one_time", cover: "yes",
-  }, {});
+  const campaign = await activeCampaign();
+  const toGoal = campaign && req.query.campaign === String(campaign.id);
+  const values = selection({
+    amount: "75", frequency: "one_time", designation: defaultDesignation, ...req.query,
+  });
+  // Old gift-option links still prefill the amount without selecting a designation.
+  if (!req.query.amount && typeof req.query.level === "string" && /^\d{1,10}$/.test(req.query.level)) {
+    const { rows } = await pool.query("select amount from giving_levels where id::bigint = $1 and active", [req.query.level]);
+    if (rows[0]) {
+      const amount = String(Number(rows[0].amount));
+      values.amount = presets.includes(amount) ? amount : "other";
+      if (values.amount === "other") values.custom = amount;
+    }
+  }
+  const { errors } = validateSelection(values);
+  if (values.amount === "other" && !values.custom && req.query.custom === undefined) delete errors.amount;
+  res.set("Cache-Control", "no-store");
+  renderDonate(res, { campaign, canceled: req.query.canceled === "1" }, {
+    ...values, campaign: toGoal ? String(campaign.id) : "", cover: "yes",
+  }, errors, Object.keys(errors).length ? 400 : 200);
 }));
 
 // At most 8 payment pages per visitor per 10 minutes (slows down stolen-card testing).
@@ -535,16 +536,18 @@ function checkoutLimit(req) {
 
 function donationValues(b) {
   return {
-    amount: String(b.amount || ""), custom: String(b.custom || "").trim(), campaign: String(b.campaign || ""),
-    frequency: b.frequency === "monthly" ? "monthly" : "one_time", cover: b.cover === "yes" ? "yes" : "",
+    ...selection(b), campaign: String(b.campaign || ""),
+    cover: b.cover === "yes" ? "yes" : "",
     name: String(b.name || "").trim(), email: String(b.email || "").trim(), newsletter: b.newsletter === "yes" ? "yes" : "",
   };
 }
 
 function donationDollars(values) {
-  const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
-  const dollars = Number(raw);
-  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
+  if (values.amount !== "other" && !presets.includes(values.amount)) return null;
+  const raw = values.amount === "other" ? values.custom : values.amount;
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw)) return null;
+  const dollars = Number(raw.replace(/[$,]/g, ""));
+  if (dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
     return null;
   }
   return dollars;
@@ -552,12 +555,21 @@ function donationDollars(values) {
 
 const donationAmountError = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
 
+function validateSelection(values) {
+  const errors = {};
+  const dollars = donationDollars(values);
+  if (dollars === null) errors.amount = donationAmountError;
+  if (!["one_time", "monthly"].includes(values.frequency)) errors.frequency = "Choose a donation frequency.";
+  if (!Object.hasOwn(designations, values.designation)) errors.designation = "Choose a designation preference.";
+  return { errors, amountCents: dollars === null ? null : Math.round(dollars * 100) };
+}
+
 router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   if (!donationDemoMode) return next();
   const values = donationValues(req.body);
-  if (donationDollars(values) === null) {
-    return renderDonate(res, await donateOptions(), values, { amount: donationAmountError }, 400);
-  }
+  const { errors, amountCents } = validateSelection(values);
+  const campaign = await activeCampaign();
+  if (Object.keys(errors).length) return renderDonate(res, { campaign }, values, errors, 400);
 
   const id = randomUUID();
   req.session.demoDonationId = id;
@@ -565,17 +577,13 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   // test mode (livemode false), so it never counts toward goals or real totals, makes no
   // contact and sends no email.
   if (checkoutLimit(req)) {
-    const opts = await donateOptions();
-    const dollarsIn = donationDollars(values);
-    const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
-    const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
-    const amountCents = Math.round(dollarsIn * 100);
+    const campaignId = campaign && values.campaign === String(campaign.id) ? campaign.id : null;
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 200 ? values.email : "demo@example.invalid";
     await pool.query(`insert into donations (amount_cents, fee_cover_cents, frequency, status, donor_name, donor_email, newsletter,
-        giving_level_id, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
+        designation, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
       values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
       [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
-       level ? level.id : null, campaign ? campaign.id : null, `demo_${id}`,
+       values.designation, campaignId, `demo_${id}`,
        social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null]);
   }
   return req.session.save((err) => {
@@ -585,15 +593,13 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
 }));
 
 router.post("/give/donate", csrf, page(async (req, res) => {
-  const opts = await donateOptions();
+  const opts = { campaign: await activeCampaign() };
   const values = donationValues(req.body);
   if (donationDemoMode) {
     return renderDonate(res, opts, values, { form: "Secure payment is unavailable in demo mode. Use Simulate successful donation to continue." }, 400);
   }
 
-  const errors = {};
-  const dollarsIn = donationDollars(values);
-  if (dollarsIn === null) errors.amount = donationAmountError;
+  const { errors, amountCents } = validateSelection(values);
   if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) {
     errors.email = "Enter a valid email so we can send your receipt.";
@@ -606,16 +612,13 @@ router.post("/give/donate", csrf, page(async (req, res) => {
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
 
-  // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
-  const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
   const campaign = opts.campaign && values.campaign === String(opts.campaign.id) ? opts.campaign : null;
-  const amountCents = Math.round(dollarsIn * 100);
   try {
     const url = await payments.startCheckout({
       amountCents, feeCoverCents: values.cover ? payments.feeCover(amountCents) : 0, frequency: values.frequency,
       name: values.name, email: values.email, newsletter: !!values.newsletter,
-      levelId: level ? level.id : null, campaignId: campaign ? campaign.id : null,
-      purpose: level ? level.title : campaign ? campaign.title : "where it's needed most",
+      designation: values.designation, campaignId: campaign ? campaign.id : null,
+      campaignTitle: campaign?.title,
       referral: social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null,
     }, { siteUrl: res.locals.siteUrl });
     res.redirect(303, url);

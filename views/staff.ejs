@@ -5,9 +5,9 @@
   heroEyebrow: t("staff.hero-eyebrow", "Our people"),
   heroTitle: t("staff.hero-title", "Meet the People"),
   heroLead: t("staff.hero-lead", "The people behind Solomon Rise & Care Association and the local team carrying the work forward."),
-  heroPhoto: founderPhoto ? founderPhoto.file : null,
+  heroPhoto: "about-office-team.jpg",
   heroTheme: "coral",
-  heroWave: Boolean(founderPhoto)
+  heroBack: "/about"
 }) %>
 
 <section class="site-section site-section-sand staff-founders">
@@ -75,19 +75,30 @@
   </div>
 </section>
 
-<section class="site-section staff-local-team">
+<section class="site-section site-section-sand staff-local-team">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("staff.across-the-solomon-islands", "Across the Solomon Islands") %></span>
-      <h2><%= t("staff.local-team", "Local Team") %></h2>
-      <p><%= t("staff.local-staff-work-with-communities", "Local staff work with communities and Church leaders to carry out each project.") %></p>
+      <span class="eyebrow"><%= t("staff.local-eyebrow", "THE PEOPLE BEHIND OUR WORK.") %></span>
+      <h2><%= t("staff.local-heading", "Powered by local people.") %></h2>
+      <p><%= t("staff.local-intro", "Local staff work with communities and Church leaders to carry out each project.") %></p>
     </div>
-    <div class="grid grid-3 staff-role-grid">
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 24) %></span><h3><%= t("staff.field-worker", "Field Worker") %></h3><p><%= t("staff.works-alongside-communities-and-supports", "Works alongside communities and supports projects in the field.") %></p></article>
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 24) %></span><h3><%= t("staff.secretary", "Secretary") %></h3><p><%= t("staff.helps-coordinate-communication-records-and", "Helps coordinate communication, records, and day-to-day office work.") %></p></article>
-      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("users", 24) %></span><h3><%= t("staff.manager", "Manager") %></h3><p><%= t("staff.coordinates-local-operations-and-supports", "Coordinates local operations and supports the team’s work.") %></p></article>
+    <div class="staff-role-grid">
+      <article class="staff-role card staff-role-field">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 32) %></span>
+        <h3><%= t("staff.local-field-heading", "Field Workers") %></h3>
+        <p><%= t("staff.local-field-description", "Work alongside communities and support projects in the field.") %></p>
+      </article>
+      <article class="staff-role card staff-role-admin">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 32) %></span>
+        <h3><%= t("staff.local-admin-heading", "Administrative Team") %></h3>
+        <p><%= t("staff.local-admin-description", "Helps coordinate communication, records, and day-to-day office work.") %></p>
+      </article>
+      <article class="staff-role card staff-role-management">
+        <span class="staff-role-icon" aria-hidden="true"><%- icon("users", 32) %></span>
+        <h3><%= t("staff.local-management-heading", "Local Management") %></h3>
+        <p><%= t("staff.local-management-description", "Coordinates local operations and supports the team’s work.") %></p>
+      </article>
     </div>
-    <p class="staff-note muted"><%= t("staff.local-team-members-are-shown", "Local team members are shown by role until names and approved portraits are provided.") %></p>
   </div>
 </section>
 
