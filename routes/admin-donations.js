@@ -2,7 +2,7 @@
 //   any staff role: view   admin: export CSV
 const express = require("express");
 const { pool } = require("../db");
-const { requireLogin, requireRole } = require("../lib/auth");
+const { requireLogin, requireRole, csrf } = require("../lib/auth");
 const payments = require("../lib/payments");
 const { csvCell } = require("../lib/reports");
 const { audit } = require("../lib/dbadmin");
@@ -32,9 +32,27 @@ router.get("/", page(async (req, res) => {
   ]);
   res.render("admin/donations", {
     title: "Donations", totals: totals.rows[0], list: list.rows, status, statuses: STATUSES,
-    online: payments.configured(), testMode: payments.testMode(), webhook: !!process.env.STRIPE_WEBHOOK_SECRET,
-    dollars: payments.dollars,
+    ...payments.status(), dollars: payments.dollars,
+    notice: req.query.notice || null, stripeError: req.query.error || null,
   });
+}));
+
+// ---- Connect Stripe (admins): paste the keys, the site checks them with Stripe -------------
+router.post("/stripe", requireRole("admin"), csrf, page(async (req, res) => {
+  try {
+    const acct = await payments.connect({ secretKey: req.body.secret_key, webhook: req.body.webhook_secret });
+    await audit(req, "connect", "app_secrets", "stripe", { account: acct.name, live: acct.live });
+    const msg = `Connected to Stripe (${acct.name}). ${acct.live ? "Real gifts can now be made on the website." : "Test mode: use card 4242 4242 4242 4242; no real money moves."}`
+      + (acct.live && !acct.chargesEnabled ? " Stripe hasn't finished checking the account yet, so it may refuse payments until it does." : "");
+    res.redirect(`/admin/donations?notice=${encodeURIComponent(msg)}`);
+  } catch (err) {
+    res.redirect(`/admin/donations?error=${encodeURIComponent(err.message)}#stripe`);
+  }
+}));
+router.post("/stripe/disconnect", requireRole("admin"), csrf, page(async (req, res) => {
+  await payments.disconnect();
+  await audit(req, "disconnect", "app_secrets", "stripe", {});
+  res.redirect(`/admin/donations?notice=${encodeURIComponent("Disconnected from Stripe. The Give online page is back to the preview.")}`);
 }));
 
 router.get("/export.csv", requireRole("admin"), page(async (req, res) => {

@@ -2,8 +2,8 @@
 // and finishes uploads in the background (Background Sync) where the phone supports it.
 // Only the app's own files are cached. API calls always go to the network.
 importScripts("/field/idb.js", "/field/sync.js");
-var CACHE = "srca-field-v6"; // bump when app files change so phones pick up the new version
-var SHELL = ["/field/", "/field/app.js", "/field/app.css", "/field/idb.js", "/field/sync.js", "/field/manifest.webmanifest", "/field/icon-192.png"];
+var CACHE = "srca-field-v13"; // bump when app files change so phones pick up the new version
+var SHELL = ["/field/", "/field/app.js", "/field/app.css", "/field/idb.js", "/field/sync.js", "/field/manifest.webmanifest", "/field/icon-192.png", "/field/logo.png", "/field/wave.svg"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

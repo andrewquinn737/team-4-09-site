@@ -14,12 +14,12 @@
        alt="" width="1388" height="1246" fetchpriority="high">
   <div class="wrap">
     <div class="home-hero-copy">
-      <span class="eyebrow">Solomon Rise &amp; Care</span>
-      <h1>Creating lasting change.</h1>
-      <p>We partner with local communities to expand education, meet basic needs, and create sustainable jobs.</p>
+      <span class="eyebrow"><%= t("home.solomon-rise-care", "Solomon Rise & Care") %></span>
+      <h1><%= t("home.creating-lasting-change", "Creating lasting change.") %></h1>
+      <p><%= t("home.we-partner-with-local-communities", "We partner with local communities to expand education, meet basic needs, and create sustainable jobs.") %></p>
       <div class="btn-row">
-        <a class="btn btn-sun" href="/our-work">Our work <span class="motion-arrow" aria-hidden="true">→</span></a>
-        <a class="btn home-hero-secondary" href="/get-involved">Get involved</a>
+        <a class="btn btn-sun" href="/our-work"><%= t("home.our-work", "Our work") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
+        <a class="btn home-hero-secondary" href="/get-involved"><%= t("home.get-involved", "Get involved") %></a>
       </div>
     </div>
   </div>
@@ -30,10 +30,10 @@
 <section class="page-section home-pillars">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Our Work</span>
-      <h2>Three pillars. One purpose.</h2>
+      <span class="eyebrow"><%= t("home.our-work-2", "Our Work") %></span>
+      <h2><%= t("home.three-pillars-one-purpose", "Three pillars. One purpose.") %></h2>
       <p class="muted">
-        Building stronger, more self-sustaining communities.
+        <%= t("home.building-stronger-more-self-sustaining", "Building stronger, more self-sustaining communities.") %>
       </p>
     </div>
 
@@ -48,7 +48,7 @@
         <a class="pcard theme-<%= p.theme %>" href="/our-work/<%= p.slug %>">
           <% if (pillarPhotos.has(p.slug)) { %>
             <div class="home-pillar-frame">
-              <img class="home-pillar-photo" src="/img/photos/<%= pillarPhotos.get(p.slug) %>"
+              <img class="home-pillar-photo" src="/img/photos/<%= photo(pillarPhotos.get(p.slug), "banner-village.jpg") %>"
                    alt="" width="800" height="600" loading="lazy">
             </div>
           <% } %>
@@ -57,7 +57,7 @@
             <div class="home-pillar-copy">
               <h3><%= p.name %></h3>
               <p><%= p.summary %></p>
-              <span class="home-pillar-explore">Explore <%= p.name %> <span class="motion-arrow" aria-hidden="true">→</span></span>
+              <span class="home-pillar-explore"><%= t("home.explore", "Explore") %> <%= p.name %> <span class="motion-arrow" aria-hidden="true">→</span></span>
             </div>
           </div>
         </a>
@@ -70,10 +70,10 @@
 <section class="page-section home-impact">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Our Impact</span>
-      <h2>Making a difference, together.</h2>
+      <span class="eyebrow"><%= t("home.our-impact", "Our Impact") %></span>
+      <h2><%= t("home.making-a-difference-together", "Making a difference, together.") %></h2>
       <p class="muted">
-        Creating lasting change across the Solomon Islands.
+        <%= t("home.creating-lasting-change-across-the", "Creating lasting change across the Solomon Islands.") %>
       </p>
     </div>
 
@@ -81,30 +81,30 @@
       <div class="istat">
         <%- icon("gear", 36) %>
         <strong class="stat-number" data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
-        <span>Projects</span>
+        <span><%= t("home.projects", "Projects") %></span>
       </div>
 
       <div class="istat">
         <%- icon("people", 36) %>
         <strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
-        <span>People served</span>
+        <span><%= t("home.people-served", "People reached across visits") %></span>
       </div>
 
       <div class="istat">
         <%- icon("bag", 36) %>
         <strong class="stat-number" data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
-        <span>Local jobs</span>
+        <span><%= t("home.local-jobs", "Local jobs") %></span>
       </div>
     </div>
 
     <% if (stats.as_of) { %>
       <p class="as-of">
-        From approved field reports, as of <%= day(stats.as_of) %>.
+        <%= t("home.from-approved-field-reports-as", "From approved field reports, as of") %> <%= day(stats.as_of) %>.
       </p>
     <% } %>
 
     <a class="btn" href="/impact">
-      Explore our impact <%- icon("arrow", 18) %>
+      <%= t("home.explore-our-impact", "Explore our impact") %> <%- icon("arrow", 18) %>
     </a>
   </div>
 </section>
@@ -115,10 +115,13 @@
 <section class="page-section home-stories" aria-labelledby="home-stories-heading">
   <div class="wrap home-stories-grid">
     <div class="home-stories-copy">
-      <span class="eyebrow">Success stories</span>
-      <h2 id="home-stories-heading"><%= text.home_stories_heading || "Real change, one community at a time." %></h2>
-      <p class="home-stories-lead"><%= text.home_stories_text || "From installing water systems and repairing family homes to training teachers and teaching small-business skills, our local teams are changing lives across the Solomon Islands." %></p>
-      <a class="btn btn-sun" href="/our-work#stories">Read our success stories <%- icon("arrow", 18) %></a>
+      <span class="eyebrow"><%= t("home.success-stories", "Success stories") %></span>
+      <h2 id="home-stories-heading"><%= t("home_stories_heading", "Real change, one community at a time.") %></h2>
+      <p class="home-stories-lead"><%= t("home_stories_text", "From installing water systems and repairing family homes to training teachers and teaching small-business skills, our local teams are changing lives across the Solomon Islands.") %></p>
+      <a class="btn btn-sun" href="/our-work#stories"><%= t("home.read-our-success-stories", "Read our success stories") %> <%- icon("arrow", 18) %></a>
+      <% if (typeof latestStory !== "undefined" && latestStory && latestStory.storyUrl) { %>
+        <p class="home-latest-story"><span><%= t("home.latest-story", "Latest story:") %></span> <a href="<%= latestStory.storyUrl %>"><%= latestStory.title %></a></p>
+      <% } %>
     </div>
     <% if (storyPhotos.length) { %>
       <div class="home-stories-mosaic home-stories-mosaic-<%= storyPhotos.length %>">
@@ -140,10 +143,10 @@
       </div>
     <% } %>
     <div class="home-team-copy">
-      <span class="eyebrow">Our team</span>
-      <h2 id="home-team-heading">Local people, local leadership.</h2>
-      <p>Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.</p>
-      <a class="btn btn-sun" href="/about#team">Meet the team <%- icon("arrow", 18) %></a>
+      <span class="eyebrow"><%= t("home.our-team", "Our team") %></span>
+      <h2 id="home-team-heading"><%= t("home.local-people-local-leadership", "Local people, local leadership.") %></h2>
+      <p><%= t("home.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
+      <a class="btn btn-sun" href="/about#team"><%= t("home.meet-the-team", "Meet the team") %> <%- icon("arrow", 18) %></a>
     </div>
   </div>
 </section>

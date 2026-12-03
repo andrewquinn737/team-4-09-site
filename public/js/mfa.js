@@ -69,7 +69,5 @@
     });
   });
   document.querySelectorAll("[data-print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
-  document.querySelectorAll("form[data-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function (e) { if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault(); });
-  });
+  // Confirm-before-delete lives in admin-nav.js (loaded on every admin page).
 })();

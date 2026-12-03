@@ -5,7 +5,8 @@
   var todo = [];
   if (s.overdue_inquiries) todo.push({ href: "/admin/inquiries", icon: "mail", alert: true, text: plural(s.overdue_inquiries, "inquiry has", "inquiries have") + " waited 5+ business days for a reply" });
   if (s.new_contacts) todo.push({ href: "/admin/inquiries", icon: "mail", text: plural(s.new_contacts, "new inquiry", "new inquiries") + " to look at" });
-  if (s.pending) todo.push({ href: "/admin/field", icon: "phone", text: plural(s.pending, "field entry is", "field entries are") + " waiting for review" });
+  if (s.pending) todo.push({ href: "/admin/field?status=pending", icon: "phone", text: plural(s.pending, "field entry is", "field entries are") + " waiting for review" });
+  if (s.entries_with_edits) todo.push({ href: "/admin/field?status=edits", icon: "phone", text: plural(s.entries_with_edits, "field entry has", "field entries have") + " proposed edits to choose between" });
   if (s.emails_failed) todo.push({ href: "/admin/email", icon: "mail", alert: true, text: plural(s.emails_failed, "email", "emails") + " failed to send" });
   if (!mailOn) todo.push({ href: "/admin/email", icon: "mail", text: "Email sending isn't set up yet" + (s.emails_queued ? " (" + s.emails_queued + " waiting)" : "") });
   if (!payOn) todo.push({ href: "/admin/donations", icon: "heart", text: "Online giving isn't switched on yet" });
@@ -28,6 +29,14 @@
       </ul>
     <% } %>
   </section>
+
+  <h2 class="admin-subtitle mt28">All time</h2>
+  <div class="mail-kpis mt12">
+    <a class="stat stat-link" href="/admin/donations"><strong><%= payOn ? money(s.gifts_total_cents) : "—" %></strong><span><% if (!payOn) { %>online giving isn't switched on yet<% } else { %><%= payTest ? "in test gifts" : "given online" %><%= s.donors_total ? " by " + plural(s.donors_total, "donor", "donors") : "" %><% } %></span></a>
+    <a class="stat stat-link" href="/admin/reports"><strong><%= Number(s.people_reached).toLocaleString("en-US") %></strong><span>people reached across visits (approved entries)</span></a>
+    <a class="stat stat-link" href="/admin/field?status=approved"><strong><%= s.results_total %></strong><span>field result<%= s.results_total === 1 ? "" : "s" %> approved</span></a>
+    <a class="stat stat-link<%= s.awaiting ? " stat-alert" : "" %>" href="/admin/field?status=pending"><strong><%= s.awaiting %></strong><span>entr<%= s.awaiting === 1 ? "y" : "ies" %> awaiting a decision</span></a>
+  </div>
 
   <h2 class="admin-subtitle mt28">Last 28 days</h2>
   <div class="mail-kpis mt12">

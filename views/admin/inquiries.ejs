@@ -2,14 +2,17 @@
   var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : ""; };
   var sel = function (a, b) { return String(a || "") === String(b) ? "selected" : ""; };
   var filtered = ["type", "status", "pillar", "owner", "overdue"].some(function (k) { return filters[k]; });
+  var spamView = filters.spam === "1";
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
   <div class="report-head">
     <div>
-      <h1 class="admin-title m0">Inquiries</h1>
-      <p class="muted mt8">Everyone who has used the contact form, one row per person. Repeat messages from the same email are grouped together.</p>
+      <h1 class="admin-title m0"><%= spamView ? "Possible spam" : "Inquiries" %></h1>
+      <p class="muted mt8"><%= spamView ? "Messages that looked like spam (sales pitches, lots of links, crypto offers). They got no automatic reply and staff weren't emailed. Open one and press \"Not spam\" to move it back." : "Everyone who has used the contact form, one row per person. Repeat messages from the same email are grouped together." %></p>
+      <% if (typeof notice !== "undefined" && notice) { %><p class="db-notice mt8" role="status"><%= notice %></p><% } %>
+      <p class="mt8"><% if (spamView) { %><a href="/admin/inquiries">← Back to the inbox</a><% } else if (summary.spam) { %><a href="/admin/inquiries?spam=1">Possible spam (<%= summary.spam %>)</a><% } %></p>
     </div>
     <% if (user.role === "admin") { %>
       <a class="btn btn-ghost btn-small" href="/admin/inquiries/export.csv"><%- icon("download", 16) %>Export CSV</a>
@@ -33,6 +36,7 @@
     <div class="field"><label for="f-owner">Owner</label>
       <select id="f-owner" name="owner"><option value="">Anyone</option><option value="none" <%= sel(filters.owner, "none") %>>No owner yet</option><% staff.forEach(function (u) { %><option value="<%= u.id %>" <%= sel(filters.owner, u.id) %>><%= u.name %></option><% }) %></select></div>
     <label class="check crm-overdue"><input type="checkbox" name="overdue" value="1" <%= filters.overdue === "1" ? "checked" : "" %>> Only waiting 5+ business days</label>
+    <% if (spamView) { %><input type="hidden" name="spam" value="1"><% } %>
     <div class="crm-filter-actions">
       <button class="btn btn-small" type="submit">Filter</button>
       <% if (filtered) { %><a class="btn btn-ghost btn-small" href="/admin/inquiries">Clear</a><% } %>
@@ -46,7 +50,9 @@
         <% contacts.forEach(function (c) { %>
           <tr class="<%= c.overdue_since ? "row-alert" : "" %>">
             <td><a href="/admin/inquiries/<%= c.id %>"><strong><%= c.name %></strong></a><br><small class="muted"><%= c.organization || c.email %></small>
-              <% if (c.inquiry_count > 1) { %><br><small class="muted"><%= c.inquiry_count %> messages</small><% } %></td>
+              <% if (c.inquiry_count > 1) { %><br><small class="muted"><%= c.inquiry_count %> messages</small><% } %>
+              <% if (c.ai_triage && c.ai_triage.summary && !spamView) { %><br><small class="crm-ai-line"><%- icon("sparkle", 12) %> <%= c.ai_triage.summary %></small><% } %>
+              <% if (!c.is_spam && c.spam_score >= 5) { %><br><small class="overdue-flag">Looks like spam</small><% } %></td>
             <td><%= inq.labelOf(inq.TYPES, c.inquiry_type) %></td>
             <td><%= c.pillars || "—" %></td>
             <td><span class="tag status-<%= c.status %>"><%= inq.labelOf(inq.STATUSES, c.status) %></span>
@@ -55,7 +61,7 @@
             <td><%= fmtDate(c.submitted_at) %></td>
           </tr>
         <% }) %>
-        <% if (!contacts.length) { %><tr><td colspan="6"><%= filtered ? "No inquiries match these filters." : "No inquiries yet. They appear here when someone uses the contact form." %></td></tr><% } %>
+        <% if (!contacts.length) { %><tr><td colspan="6"><%= spamView ? "Nothing in spam." : filtered ? "No inquiries match these filters." : "No inquiries yet. They appear here when someone uses the contact form." %></td></tr><% } %>
       </tbody>
     </table>
   </div>

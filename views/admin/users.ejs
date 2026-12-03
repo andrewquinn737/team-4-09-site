@@ -2,11 +2,12 @@
 <%- include("../partials/admin-header") %>
 <div class="wrap">
   <h1 class="admin-title mt8">Staff users</h1>
+  <% if (typeof userNotice !== "undefined" && userNotice) { %><p class="db-notice" role="status"><%= userNotice %></p><% } %>
   <% if (typeof query !== "undefined" && query.reset) { %><p class="notice" role="status">Two-step sign-in reset. They'll set it up again next time they sign in.</p><% } %>
   <% if (typeof resetLink !== "undefined" && resetLink) { %>
     <section class="panel-card codes-card mt12" id="reset-link">
-      <h2 class="admin-subtitle m0">Password reset link for <%= resetLink.name %></h2>
-      <p class="mt8">Send this to <%= resetLink.name %> privately (in person, by text or by phone). It lets them choose a new password, works <strong>once</strong>, and stops working in 24 hours. <strong>It won't be shown again.</strong></p>
+      <h2 class="admin-subtitle m0"><%= resetLink.welcome ? "Added " + resetLink.name + ": their set-up link" : "Password reset link for " + resetLink.name %></h2>
+      <p class="mt8"><% if (resetLink.emailed) { %>We emailed this link to <%= resetLink.name %>. If it doesn't arrive, send it <% } else { %>Send this to <%= resetLink.name %> <% } %>privately (in person, by text or by phone). It lets them choose <%= resetLink.welcome ? "their" : "a new" %> password, works <strong>once</strong>, and stops working in <%= resetLink.hours || 24 %> hours. <strong>It won't be shown again.</strong></p>
       <p class="reset-link-box"><code><%= resetLink.url %></code></p>
       <p class="m0"><button class="btn btn-ghost btn-small" type="button" data-copy="<%= resetLink.url %>">Copy link</button></p>
     </section>
@@ -41,7 +42,7 @@
             </td>
             <td class="user-actions"><% if (!me) { %>
               <form method="post" action="/admin/users/<%= u.id %>/reset-link"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit" <%= u.is_active ? "" : "disabled" %>>Password reset link<span class="sr-only"> for <%= u.name %></span></button></form>
-              <form method="post" action="/admin/users/<%= u.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Delete<span class="sr-only"> <%= u.name %></span></button></form>
+              <form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Delete <%= u.name %>'s account? This can't be undone. (To keep their history, untick Active instead.)"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Delete<span class="sr-only"> <%= u.name %></span></button></form>
             <% } %></td>
           </tr>
         <% }) %>
@@ -49,15 +50,15 @@
     </table>
   </div>
 
-  <div class="card mt20 narrow">
+  <div class="card mt20 add-staff">
     <h2 class="admin-subtitle">Add a staff member</h2>
     <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-    <form class="form" method="post" action="/admin/users">
+    <form class="form add-staff-form" method="post" action="/admin/users">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="field"><label for="n">Name</label><input id="n" name="name" required value="<%= form.name || "" %>"></div>
       <div class="field"><label for="e">Email</label><input id="e" name="email" type="email" required value="<%= form.email || "" %>"></div>
       <div class="field"><label for="r">Role</label><select id="r" name="role"><% ["viewer", "editor", "admin", "field"].forEach(function (r) { %><option <%= r === (form.role || "viewer") ? "selected" : "" %>><%= r %></option><% }) %></select></div>
-      <div class="field"><label for="p">Temporary password (12+ characters)</label><input id="p" name="password" type="password" minlength="12" required autocomplete="new-password"></div>
+      <div class="field"><label for="p">Temporary password <span class="muted">(optional: leave empty and they get a link to choose their own)</span></label><input id="p" name="password" type="password" minlength="12" autocomplete="new-password"></div>
       <button class="btn" type="submit">Add user</button>
     </form>
   </div>

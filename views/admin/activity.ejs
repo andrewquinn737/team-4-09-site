@@ -1,0 +1,46 @@
+<%
+  function when(d) { return new Date(d).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); }
+  function qs(extra) { var p = { who: userId || "", area: table || "", page: "" }; for (var k in extra) p[k] = extra[k]; return "?" + Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + "=" + encodeURIComponent(p[k]); }).join("&"); }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <h1 class="admin-title mt8">Activity log</h1>
+  <p class="muted">Everything staff have changed on the website and in the database, newest first. Nothing here can be edited or deleted. (The same record as a raw table: <a href="/admin/db/t/audit_log">Database › audit_log</a>.)</p>
+
+  <form class="activity-filter" method="get" action="/admin/activity">
+    <label>Who <select name="who"><option value="">Everyone</option><% people.forEach(function (p) { %><option value="<%= p.id %>" <%= userId === p.id ? "selected" : "" %>><%= p.name %></option><% }) %></select></label>
+    <label>What <select name="area"><option value="">Everything</option><% tables.forEach(function (t) { %><option value="<%= t.value %>" <%= table === t.value ? "selected" : "" %>><%= t.label.charAt(0).toUpperCase() + t.label.slice(1) %>s</option><% }) %></select></label>
+    <button class="btn btn-small" type="submit">Show</button>
+    <% if (userId || table) { %><a class="btn btn-ghost btn-small" href="/admin/activity">Clear</a><% } %>
+  </form>
+
+  <% if (!items.length) { %><p class="muted mt16">Nothing recorded yet<%= userId || table ? " for this filter" : "" %>.</p><% } %>
+  <ol class="activity-list">
+    <% items.forEach(function (a) { %>
+      <li class="activity-item activity-<%= a.action %>">
+        <div class="activity-head">
+          <span class="activity-sentence"><%= a.sentence %></span>
+          <time class="muted" datetime="<%= new Date(a.at).toISOString() %>"><%= when(a.at) %></time>
+        </div>
+        <% if (a.lines.length) { %>
+          <ul class="activity-lines">
+            <% a.lines.slice(0, 12).forEach(function (l) { %>
+              <li><span class="activity-field"><%= l.name %>:</span>
+                <% if (l.from !== undefined) { %><span class="activity-from"><%= l.from %></span> <span aria-label="changed to">→</span> <strong><%= l.to %></strong>
+                <% } else if (l.code) { %><code><%= l.text %></code>
+                <% } else { %><%= l.text %><% } %></li>
+            <% }) %>
+            <% if (a.lines.length > 12) { %><li class="muted">and <%= a.lines.length - 12 %> more</li><% } %>
+          </ul>
+        <% } %>
+        <% if (a.href) { %><a class="activity-open" href="<%= a.href %>">Open</a><% } %>
+      </li>
+    <% }) %>
+  </ol>
+  <div class="btn-row mt16">
+    <% if (pageNum > 1) { %><a class="btn btn-ghost btn-small" href="/admin/activity<%= qs({ page: pageNum - 1 }) %>">← Newer</a><% } %>
+    <% if (more) { %><a class="btn btn-ghost btn-small" href="/admin/activity<%= qs({ page: pageNum + 1 }) %>">Older →</a><% } %>
+  </div>
+</div>
+<%- include("../partials/admin-footer") %>

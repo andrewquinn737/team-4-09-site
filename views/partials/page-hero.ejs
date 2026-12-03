@@ -16,7 +16,8 @@
 %>
 <%
   var hTheme = typeof heroTheme !== "undefined" && heroTheme ? heroTheme : "blue";
-  var hPhoto = typeof heroPhoto !== "undefined" && heroPhoto ? heroPhoto : null;
+  // photo() drops a withdrawn photo or one showing children without guardian consent.
+  var hPhoto = typeof heroPhoto !== "undefined" && heroPhoto ? photo(heroPhoto, null) : null;
   var hWave = typeof heroWave !== "undefined" ? heroWave : Boolean(hPhoto);
 %>
 <section class="interior-hero site-hero site-hero-<%= hTheme %><%= hPhoto ? "" : " interior-hero-nophoto" %><%= hWave ? " interior-hero-waved" : "" %>" aria-labelledby="page-hero-title">

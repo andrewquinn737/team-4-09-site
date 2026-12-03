@@ -20,19 +20,45 @@
       <div class="stat"><strong><%= totals.monthly_donors %></strong><span>monthly donor<%= totals.monthly_donors === 1 ? "" : "s" %></span></div>
     </div>
     <p class="muted mt8"><%= testMode ? "Totals show test gifts only." : "Totals show real gifts only (test gifts are left out)." %> Amounts are the gifts themselves; extra added for card fees isn't counted.</p>
-    <% if (!online || testMode) { %>
-      <details class="mt12" <%= online ? "" : "open" %>>
-        <summary><strong>How to switch on online giving (Stripe)</strong></summary>
-        <ol class="mail-steps">
-          <li>Create a Stripe account for SRCA at <strong>dashboard.stripe.com/register</strong>. It starts in <em>test mode</em>, which needs no bank account.</li>
-          <li><strong>Developers → API keys</strong>: copy the <em>Secret key</em> (<code>sk_test_…</code>).</li>
-          <li><strong>Developers → Webhooks → Add endpoint</strong>: URL <code><%= siteUrl %>/give/stripe-webhook</code>, events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>invoice.paid</code>, <code>customer.subscription.deleted</code>, <code>charge.refunded</code>. Copy its <em>Signing secret</em> (<code>whsec_…</code>).</li>
-          <li>Elastic Beanstalk → Configuration → Environment properties: add <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code>.</li>
-          <li>Later, to take real gifts: activate the account in Stripe (organization details and the bank account), then swap in the <em>live</em> keys and add the same webhook in live mode.</li>
-        </ol>
-        <p class="muted">Full steps: <code>docs/payments-setup.md</code>.</p>
-      </details>
+  </section>
+
+  <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>
+  <section class="panel-card mt16" id="stripe">
+    <h2>Connect Stripe (the bank account for online gifts)</h2>
+    <% if (fromEnv) { %>
+      <p class="muted m0">Stripe is set up in the server's settings (Elastic Beanstalk environment properties), which take priority. Change it there.</p>
+    <% } else if (online) { %>
+      <p class="m0">Connected<%= testMode ? " in test mode" : "" %>.<% if (!webhook) { %> <span class="muted">Add the webhook signing secret so monthly renewals and refunds are recorded.</span><% } %></p>
+    <% } else { %>
+      <p class="m0">Until Stripe is connected, the Give online page shows the payment form as a preview: its button plays the thank-you animation and says online giving opens soon. Nothing is sent or charged. Once you connect, the same button takes donors to Stripe's secure page, and the animation plays when their gift goes through.</p>
     <% } %>
+    <% if (stripeError) { %><p class="alert mt12" role="alert"><%= stripeError %></p><% } %>
+    <% if (!fromEnv && user.role === "admin") { %>
+      <form class="form stripe-form mt12" method="post" action="/admin/donations/stripe" autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="secret_key">Secret key <span class="muted">(Stripe → Developers → API keys; starts with sk_test_ or sk_live_)</span></label>
+          <input id="secret_key" name="secret_key" type="password" required spellcheck="false" placeholder="<%= online ? "Saved. Paste a new key to replace it." : "sk_live_…" %>"></div>
+        <div class="field"><label for="webhook_secret">Webhook signing secret <span class="muted">(optional at first; starts with whsec_)</span></label>
+          <input id="webhook_secret" name="webhook_secret" type="password" spellcheck="false" placeholder="<%= webhook ? "Saved. Paste a new one to replace it." : "whsec_…" %>"></div>
+        <div class="btn-row"><button class="btn" type="submit"><%= online ? "Replace keys" : "Connect Stripe" %></button></div>
+      </form>
+      <% if (online) { %>
+        <form method="post" action="/admin/donations/stripe/disconnect" class="mt12" data-confirm="Disconnect Stripe? The Give online page goes back to the preview and can't take gifts.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-small" type="submit">Disconnect Stripe</button>
+        </form>
+      <% } %>
+    <% } else if (!fromEnv) { %>
+      <p class="muted mt8">Only an admin can connect Stripe.</p>
+    <% } %>
+    <details class="mt12" <%= online ? "" : "open" %>>
+      <summary><strong>Where to find the keys</strong></summary>
+      <ol class="mail-steps">
+        <li>SRCA's Stripe account at <strong>dashboard.stripe.com</strong>. A new account starts in <em>test mode</em>, which needs no bank account. To take real gifts, finish Stripe's activation (organization details and the bank account), then use the <em>live</em> keys.</li>
+        <li><strong>Developers → API keys</strong>: copy the <em>Secret key</em>.</li>
+        <li><strong>Developers → Webhooks → Add endpoint</strong>: URL <code><%= siteUrl %>/give/stripe-webhook</code>, events <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>invoice.paid</code>, <code>customer.subscription.deleted</code>, <code>charge.refunded</code>. Copy its <em>Signing secret</em>.</li>
+        <li>Paste both above. The keys are checked with Stripe, then stored encrypted; they're never shown again.</li>
+      </ol>
+    </details>
   </section>
 
   <div class="db-head mt28">
@@ -60,4 +86,5 @@
   </table></div>
   <p class="muted mt8">To refund a gift or stop a monthly gift, do it in the Stripe dashboard; this page updates automatically.</p>
 </div>
+<script src="/js/mfa.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>

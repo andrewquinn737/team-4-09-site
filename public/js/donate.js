@@ -60,11 +60,22 @@
 
   // ---- Payment details (design preview until Stripe is switched on) -------------------------
   // The card boxes belong to no form and have no name, so what's typed never leaves the page.
+  // Its buttons need nothing filled in: they play the thank-you animation, then say online
+  // giving isn't switched on yet. Once Stripe is connected this preview isn't on the page.
   var closed = document.getElementById("pay-closed");
-  function showClosed() {
+  var playing = false;
+  function note() {
     if (!closed) return;
     closed.hidden = false;
     closed.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function showClosed(e) {
+    if (e) e.preventDefault();
+    if (playing) return;
+    if (closed) closed.hidden = true;
+    if (typeof window.srcaCelebrate !== "function") return note();
+    playing = true;
+    window.srcaCelebrate(null, function () { playing = false; note(); });
   }
   if (preview) {
     var panels = preview.querySelectorAll("[data-pay]");

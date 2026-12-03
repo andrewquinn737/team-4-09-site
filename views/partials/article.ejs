@@ -13,6 +13,7 @@
 %>
 <%- include("head") %>
 <%- include("header") %>
+<% if (typeof articlePreview !== "undefined" && articlePreview) { %><p class="cp-draft" role="status">Preview: <%= articlePreview.status !== "published" ? "this story is a draft" : "this story is scheduled for " + new Date(articlePreview.published_on).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }) %>, so only signed-in staff can see it. <a href="/admin/stories/<%= articlePreview.id %>">Back to editing</a></p><% } %>
 <article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
   <header class="article-hero">
     <div class="wrap article-hero-nav">
@@ -51,6 +52,7 @@
   <div class="article-pattern" aria-hidden="true"></div>
 
   <div class="wrap article-flow">
+    <% if (typeof articleBody !== "undefined" && articleBody) { %><div class="cp-text article-body"><%- richText(articleBody) %></div><% } %>
     <% if (fieldUpdate) { %>
       <%- include("article-result", { e: fieldUpdate, dateLabel }) %>
     <% } %>

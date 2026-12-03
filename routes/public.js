@@ -8,6 +8,7 @@ const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
 const payments = require("../lib/payments");
+const siteTextLib = require("../lib/siteText");
 
 const router = express.Router();
 
@@ -31,15 +32,71 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
-    const [pillars, text] = await Promise.all([
+    const [pillars, text, nav, hidden] = await Promise.all([
       pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
+      // Pages built in Admin > Pages & stories that should appear in the header or footer.
+      pool.query(`select slug, coalesce(nullif(nav_label, ''), title) as label, nav from pages
+                  where status = 'published' and nav <> 'none' order by sort_order, title`).catch(() => ({ rows: [] })),
+      // Photos the site must not show: children without a guardian's consent, or withdrawn.
+      pool.query("select file from photos where status <> 'published' or (shows_children and not guardian_consent)"),
     ]);
-    chrome = { at: Date.now(), pillars: pillars.rows, text };
+    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)) };
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
+  // t("page.key", "default wording"): any wording on the public pages, editable in Admin > Site.
+  const text = chrome.text;
+  // A value saved as hidden hides its element; **bold** and [links] work (lib/siteText.js finish()).
+  res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? siteTextLib.mark(text[key]) : fallback);
+  res.locals.customNav = chrome.nav || [];
+  // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
+  const hiddenPhotos = chrome.hidden || new Set();
+  res.locals.photo = (file, fallback) => (hiddenPhotos.has(file) ? fallback : file);
+  // Link previews (Facebook, messages) must follow the same rule: drop a preview image whose
+  // source photo was withdrawn or shows children without consent; the default one is used.
+  const render = res.render.bind(res);
+  res.render = (view, locals, cb) => {
+    const og = locals && locals.ogImage;
+    if (og) {
+      const source = OG_SOURCE[og] || (og.startsWith("/img/photos/") ? og.slice(12) : null);
+      if (source && hiddenPhotos.has(source)) locals = { ...locals, ogImage: null };
+    }
+    if (typeof locals === "function") { cb = locals; locals = {}; }
+    if (cb) return render(view, locals, cb);
+    return render(view, locals, (err, html) => (err ? req.next(err) : res.send(siteTextLib.finish(html))));
+  };
   next();
+}));
+// The photo each 1200x630 link-preview crop in public/img/og was cut from.
+const OG_SOURCE = {
+  "/img/og/office-team.jpg": "about-office-team.jpg",
+  "/img/og/field-officers.jpg": "about-field-officers.jpg",
+  "/img/og/business-class.jpg": "g-business-class.jpg",
+  "/img/og/wash-station.jpg": "g-wash-station.jpg",
+  "/img/og/bathroom.jpg": "g-new-bathroom.jpg",
+  "/img/og/water-tanks.jpg": "g-water-tank-team.jpg",
+  "/img/og/home-repair.jpg": "g-home-construction.jpg",
+};
+// Admin > Site calls this after a save so the change shows at once instead of within a minute.
+router.refresh = () => { chrome.at = 0; };
+
+// Photos and PDFs uploaded in the admin (lib/files.js). Built-in files in public/ are served
+// first by express.static; these routes only run when no such file exists. A withdrawn
+// uploaded photo, or one showing children without consent, is only shown to signed-in staff.
+router.get("/img/photos/:name([a-z0-9][a-z0-9._-]+)", page(async (req, res, next) => {
+  const f = await require("../lib/files").get(req.params.name);
+  if (!f || f.kind !== "photo") return next();
+  const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (!staff && res.locals.photo(f.name, null) === null) return next();
+  res.set({ "Content-Type": f.mime, "Cache-Control": staff ? "private, no-store" : "public, max-age=604800" });
+  res.end(f.bytes);
+}));
+router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, next) => {
+  const f = await require("../lib/files").get(req.params.name);
+  if (!f || f.kind !== "document") return next();
+  res.set({ "Content-Type": f.mime, "Cache-Control": "public, max-age=86400", "Content-Disposition": `inline; filename="${f.name}"` });
+  res.end(f.bytes);
 }));
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
@@ -67,15 +124,23 @@ const STORY_PHOTOS = ["g-water-tank-team.jpg", "g-home-after.jpg", "g-business-c
 const TEAM_PHOTOS = ["about-office-team.jpg", "about-field-officers.jpg"];
 const publishedPhotos = (preferred, placement, count) => pool.query(
   `select file, alt_text from photos
-   where status = 'published' and placement = $2
+   where status = 'published' and placement = $2 and (not shows_children or guardian_consent)
    order by array_position($1::text[], file) nulls last, sort_order
    limit $3`, [preferred, placement, count]);
 
-async function newsUpdates(limit) {
-  const { rows } = await pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
-    from updates u left join pillars p on p.id = u.pillar_id
-    order by u.published_on desc, u.id desc limit $1`, [limit]);
-  return withStoryUrls(rows);
+// Stories the public may see: published, dated today or earlier. A story's photo is left out
+// (its illustration shows instead) when that photo is withdrawn or shows children without consent.
+const STORY_LIVE = "u.status = 'published' and u.published_on <= current_date";
+const STORY_PHOTO = `case when sp.id is null or (sp.status = 'published' and (not sp.shows_children or sp.guardian_consent))
+  then u.photo end as photo`;
+async function newsUpdates(limit, pillarId = null) {
+  const { rows } = await pool.query(`select u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
+    where ${STORY_LIVE} and ($2::int is null or u.pillar_id = $2)
+    order by u.published_on desc, u.id desc limit $1`, [limit, pillarId]);
+  // Story pages are keyed by title, so look up all live titles to link each card correctly.
+  const slugs = new Set((await publishedStories()).map((s) => s.slug));
+  return rows.map((u) => ({ ...u, storyUrl: slugs.has(slugify(u.title)) ? `/stories/${slugify(u.title)}` : null }));
 }
 
 router.get("/", page(async (req, res) => {
@@ -86,7 +151,8 @@ router.get("/", page(async (req, res) => {
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows });
+  const latestStory = (await newsUpdates(1))[0] || null;
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestStory });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -94,9 +160,20 @@ router.get("/about", page(async (req, res) => {
     siteText(),
     pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
     pool.query("select name, kind, website, since_year from partners order by name"),
-    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' order by sort_order"),
+    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
   ]);
   res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
+}));
+
+router.get("/staff", page(async (req, res) => {
+  const { rows } = await pool.query(`select file, alt_text, caption from photos
+    where file = 'about-founders.jpg' and placement = 'about' and status = 'published'
+      and (not shows_children or guardian_consent) limit 1`);
+  res.render("staff", {
+    title: "Meet the People",
+    ogImage: rows[0] ? `/img/photos/${rows[0].file}` : null,
+    founderPhoto: rows[0] || null,
+  });
 }));
 
 router.get("/our-work", page(async (req, res) => {
@@ -115,7 +192,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, photos] = await Promise.all([
+  const [projects, results, stories, photos] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -128,10 +205,11 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                 ) photo on true
                 where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
+    newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
-    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' order by sort_order", [pillar.id]),
+    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -141,21 +219,11 @@ const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-h
 
 // ---- Stories: one shareable page per news story (the "updates" table) ----------------------
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-function withStoryUrls(updates) {
-  const storySlugs = new Set();
-  return updates.map((update) => {
-    const slug = slugify(update.title);
-    // The story route resolves a shared slug to the newest matching update.
-    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
-    storySlugs.add(slug);
-    return { ...update, storyUrl };
-  });
-}
 async function publishedStories() {
-  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.published_on,
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.body, u.photo_alt, ${STORY_PHOTO}, u.published_on,
       p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
-    from updates u left join pillars p on p.id = u.pillar_id
-    where u.published_on <= current_date
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
+    where ${STORY_LIVE}
     order by u.published_on desc, u.id desc`);
 
   // Each slug belongs to the newest published article with that title.
@@ -173,6 +241,22 @@ function relatedStories(stories, article) {
   const samePillar = (story) => article.pillar_slug && story.pillar_slug === article.pillar_slug;
   return [...others.filter(samePillar), ...others.filter((story) => !samePillar(story))].slice(0, 3);
 }
+
+// Staff preview of any story, including drafts and scheduled ones (Admin > Stories > Preview).
+router.get("/stories/preview/:id(\\d+)", page(async (req, res, next) => {
+  const u = req.session && req.session.user;
+  if (!u || u.role === "field") return next();
+  // The photo follows the public rule too, so the preview shows exactly what visitors will see.
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.body, u.photo_alt, ${STORY_PHOTO}, u.published_on, u.status,
+      u.published_on > current_date as scheduled, p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo where u.id = $1`, [req.params.id]);
+  const story = rows[0];
+  if (!story) return next();
+  story.slug = slugify(story.title);
+  if (story.status === "published" && !story.scheduled && (await publishedStories()).some((s) => s.id === story.id)) return res.redirect(`/stories/${story.slug}`);
+  res.set("Cache-Control", "no-store");
+  res.render("story", { title: story.title, story, more: [], preview: true, pageDescription: story.summary, ogType: "article" });
+}));
 
 router.get("/stories/:slug", page(async (req, res, next) => {
   const stories = await publishedStories();
@@ -479,10 +563,10 @@ router.get("/give/thanks", page(async (req, res) => {
   });
 }));
 
-// Stripe's report of each payment. Signed with STRIPE_WEBHOOK_SECRET; needs the raw body.
+// Stripe's report of each payment. Signed with the webhook secret (Admin > Donations); needs the raw body.
 router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), async (req, res) => {
   const raw = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
-  if (!payments.verifySignature(raw, req.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) {
+  if (!payments.verifySignature(raw, req.get("stripe-signature"), payments.webhookSecret())) {
     return res.status(400).send("Bad signature");
   }
   try {
@@ -517,9 +601,22 @@ router.get("/unsubscribe/:id/:token", page(async (req, res, next) => {
 }));
 router.post("/unsubscribe/:id/:token", page(async (req, res, next) => {
   if (!(await mailer.checkUnsubscribe(req.params.id, req.params.token))) return next();
-  await pool.query("update contacts set newsletter = false, unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() where id = $1", [Number(req.params.id)]);
+  await pool.query("update contacts set newsletter = false, newsletter_confirmed_at = null, unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() where id = $1", [Number(req.params.id)]);
   if (req.body["List-Unsubscribe"] === "One-Click") return res.status(200).send("Unsubscribed");
   res.render("unsubscribe", { title: "Unsubscribed", done: true, action: null });
+}));
+
+// ---- Confirm newsletter sign-up (double opt-in; link in the confirmation email) ------------
+// GET shows a button and POST confirms, so email link scanners can't confirm on someone's behalf.
+router.get("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
+  res.render("newsletter-confirm", { title: "Confirm updates", done: false, action: req.originalUrl });
+}));
+router.post("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
+  await pool.query(`update contacts set newsletter = true, newsletter_confirmed_at = now(), unsubscribed_at = null, updated_at = now()
+    where id = $1`, [Number(req.params.id)]);
+  res.render("newsletter-confirm", { title: "Confirmed", done: true, action: null });
 }));
 
 // ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
@@ -581,11 +678,17 @@ router.post("/contact", csrf, page(async (req, res) => {
   const text = await siteText();
   // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
   const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
-  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
+  const saved = await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
+  // The AI summary runs in the background (when switched on), so the visitor never waits for it.
+  if (!saved.spam) setImmediate(() => inq.triageInquiry(saved.inquiryId).catch((err) => console.error("ai triage:", err.message)));
   req.session.inquiryFirstName = values.name.split(" ")[0];
   req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We'll be in touch soon!";
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));
+
+router.get("/privacy", (req, res) => {
+  res.render("privacy", { title: "Privacy policy", pageDescription: "How Solomon Rise & Care looks after the information you share when you contact us or give." });
+});
 
 router.get("/contact/thanks", (req, res) => {
   const firstName = req.session?.inquiryFirstName || "";
@@ -594,5 +697,25 @@ router.get("/contact/thanks", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.render("contact-thanks", { title: "Thank you", firstName, celebration: message ? { message } : null });
 });
+
+// ---- Pages built in Admin > Pages & stories, at /<slug> ------------------------------------
+// Last, so every page above wins. A draft shows only to signed-in staff, with a banner.
+const { richText } = siteTextLib;
+router.get("/:slug([a-z0-9-]+)", page(async (req, res, next) => {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(req.params.slug)) return next();
+  const pg = (await pool.query("select * from pages where slug = $1", [req.params.slug])).rows[0];
+  const staff = req.session?.user && req.session.user.role !== "field";
+  if (!pg || (pg.status !== "published" && !staff)) return next();
+  // Photos chosen in the builder, re-checked: still published, and no children without consent.
+  const files = [pg.hero_photo, ...pg.blocks.map((b) => b.photo)].filter(Boolean);
+  const { rows } = files.length ? await pool.query(`select file, alt_text from photos where file = any($1)
+      and status = 'published' and (not shows_children or guardian_consent)`, [files]) : { rows: [] };
+  const photos = Object.fromEntries(rows.map((r) => [r.file, r]));
+  if (pg.status !== "published") res.set("Cache-Control", "no-store");
+  res.render("custom-page", {
+    title: pg.title, pageDescription: pg.description || pg.lead || null, pg, photos, richText,
+    ogImage: photos[pg.hero_photo] ? `/img/photos/${pg.hero_photo}` : null,
+  });
+}));
 
 module.exports = router;

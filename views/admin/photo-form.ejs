@@ -1,0 +1,74 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  function err(k) { return errors[k] ? '<p class="field-error" role="alert">' + errors[k] + "</p>" : ""; }
+  function when(d) { return new Date(d).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/photos" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0">Photo</h1>
+    <span class="tag tag-<%= showable ? "approved" : (p.status === "withdrawn" ? "rejected" : "pending") %>"><%= showable ? "Shown on the website" : p.status === "withdrawn" ? "Withdrawn" : "Hidden: needs guardian consent" %></span>
+  </div>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (Object.keys(errors).length) { %><p class="alert" role="alert">Please fix the highlighted parts. Nothing was saved.</p><% } %>
+
+  <div class="photo-edit">
+    <figure class="photo-edit-img m0"><img src="/img/photos/<%= p.file %>?v=<%= v %>" alt="<%= p.alt_text %>"><figcaption class="muted"><%= p.file %><%= p.uploaded_by_name ? " · uploaded by " + p.uploaded_by_name : " · came with the website" %></figcaption></figure>
+    <form class="form record-form" method="post" action="/admin/photos/<%= p.id %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset <%= canEdit ? "" : "disabled" %>>
+        <div class="field"><label for="alt_text">Describe the photo <span class="muted">(for people who can't see it)</span></label><input id="alt_text" name="alt_text" maxlength="300" required value="<%= p.alt_text %>"><%- err("alt_text") %></div>
+        <div class="field"><label for="caption">Caption <span class="muted">(optional)</span></label><input id="caption" name="caption" maxlength="300" value="<%= p.caption || "" %>"></div>
+        <div class="form-pair">
+          <div class="field"><label for="placement">Used for</label><select id="placement" name="placement"><% Object.keys(PLACEMENTS).forEach(function (k) { %><option value="<%= k %>" <%= p.placement === k ? "selected" : "" %>><%= PLACEMENTS[k] %></option><% }) %></select></div>
+          <div class="field"><label for="pillar_id">Pillar</label><select id="pillar_id" name="pillar_id"><option value="">None</option><% pillars.forEach(function (x) { %><option value="<%= x.id %>" <%= p.pillar_id === x.id ? "selected" : "" %>><%= x.name %></option><% }) %></select></div>
+        </div>
+        <div class="field"><label for="sort_order">Order <span class="muted">(lower shows first in galleries)</span></label><input id="sort_order" name="sort_order" type="number" min="-999" max="999" value="<%= p.sort_order %>"></div>
+
+        <h2 class="mt16">Consent</h2>
+        <fieldset class="field consent-q" data-children-q>
+          <legend>Does it show anyone under 18?</legend>
+          <label class="check-row"><input type="radio" name="shows_children" value="no" <%= p.shows_children ? "" : "checked" %>> No, adults only (or no people)</label>
+          <label class="check-row"><input type="radio" name="shows_children" value="yes" <%= p.shows_children ? "checked" : "" %>> Yes, it shows children</label>
+        </fieldset>
+        <div class="consent-guardian" data-guardian <%= p.shows_children ? "" : "hidden" %>>
+          <label class="check-row"><input type="checkbox" name="guardian_consent" <%= p.guardian_consent ? "checked" : "" %>> A parent or guardian agreed to this photo being published</label>
+        </div>
+        <div class="form-pair">
+          <div class="field"><label for="consent_given_by">Who gave consent</label><input id="consent_given_by" name="consent_given_by" maxlength="200" value="<%= p.consent_given_by || "" %>" placeholder="e.g. Mary K., mother"><%- err("consent_given_by") %></div>
+          <div class="field"><label for="consent_recorded_on">Date recorded</label><input id="consent_recorded_on" name="consent_recorded_on" type="date" value="<%= p.consent_recorded_on || "" %>"></div>
+        </div>
+        <div class="field"><label for="consent_note">Note <span class="muted">(e.g. where the signed form is kept)</span></label><input id="consent_note" name="consent_note" maxlength="500" value="<%= p.consent_note || "" %>"></div>
+
+        <div class="field"><label for="status">Status</label><select id="status" name="status"><option value="published" <%= p.status === "published" ? "selected" : "" %>>Published</option><option value="withdrawn" <%= p.status === "withdrawn" ? "selected" : "" %>>Withdrawn (never shown)</option></select></div>
+        <% if (canEdit) { %><div class="sticky-save"><button class="btn" type="submit">Save</button><a class="btn btn-ghost" href="/admin/photos">Cancel</a></div><% } %>
+      </fieldset>
+    </form>
+  </div>
+
+  <div class="two-col mt28">
+    <section class="panel-card">
+      <h2>Where it's used</h2>
+      <% if (!used.stories.length && !used.pages.length) { %><p class="muted">Not chosen for any story or built page. (Built-in pages may still use it by its placement.)</p><% } %>
+      <ul class="link-list">
+        <% used.stories.forEach(function (s) { %><li>Story: <a href="/admin/stories/<%= s.id %>"><%= s.title %></a><%= s.status !== "published" ? " (draft)" : "" %></li><% }) %>
+        <% used.pages.forEach(function (s) { %><li>Page: <a href="/admin/content/pages/<%= s.id %>"><%= s.title %></a><%= s.status !== "published" ? " (draft)" : "" %></li><% }) %>
+      </ul>
+    </section>
+    <section class="panel-card">
+      <h2>Changes</h2>
+      <% if (!history.length) { %><p class="muted">No changes yet.</p><% } else { %>
+        <ul class="link-list"><% history.forEach(function (h) { %><li><%= when(h.saved_at) %> · <%= h.saved_by_name || "staff" %> <span class="muted">(was: <%= h.data.status %><%= h.data.shows_children ? ", children, " + (h.data.guardian_consent ? "consent" : "no consent") : "" %>)</span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+  <% if (user.role === "admin" && p.uploaded_by) { %>
+    <form method="post" action="/admin/photos/<%= p.id %>/delete" class="mt16" data-confirm="Delete this photo for good? This can't be undone.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-small" type="submit">Delete photo</button>
+    </form>
+  <% } %>
+</div>
+<script src="/js/uploader.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

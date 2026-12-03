@@ -19,7 +19,7 @@ const designs = {
       description: "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training.",
     }],
     goal: "Every child deserves a chance to learn.",
-    ctaTitle: "Help build a brighter future.",
+    ctaTitle: t("pillar.cta-title", "Help build a brighter future."),
   },
   "basic-needs": {
     headline: "Meeting essential needs. Restoring dignity.",
@@ -47,7 +47,7 @@ const designs = {
       },
     ],
     goal: "A foundation for a better life.",
-    ctaTitle: "Help meet essential needs.",
+    ctaTitle: t("pillar.cta-title-2", "Help meet essential needs."),
   },
   "job-creation": {
     headline: "Creating opportunities. Building independence.",
@@ -66,8 +66,8 @@ const designs = {
       description: "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term.",
     }],
     goal: "A lasting livelihood close to home.",
-    ctaTitle: "Help create lasting opportunities.",
-    ctaLabel: "Partner with us",
+    ctaTitle: t("pillar.cta-title-3", "Help create lasting opportunities."),
+    ctaLabel: t("pillar.cta-label", "Partner with us"),
     ctaHref: "/contact?type=business",
   },
 };
@@ -121,7 +121,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </div>
   </div>
   <div class="interior-hero-photo">
-    <img src="/img/photos/banner-<%= pillar.slug %>.jpg?v=<%= v %>" alt="" width="1600" height="600">
+    <img src="/img/photos/<%= photo("banner-" + pillar.slug + ".jpg", "banner-village.jpg") %>?v=<%= v %>" alt="" width="1600" height="600">
   </div>
 </section>
 
@@ -132,7 +132,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
         <div class="pillar-photo"><img src="/img/photos/<%= introPhoto.file %>?v=<%= v %>" alt="<%= introPhoto.alt_text %>" width="640" height="480" loading="lazy"></div>
       <% } %>
       <div class="pillar-copy">
-        <p class="eyebrow">Why It Matters</p>
+        <p class="eyebrow"><%= t("pillar.why-it-matters", "Why It Matters") %></p>
         <h2 id="pillar-intro-heading"><%= design.introTitle || pillar.name %></h2>
         <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p class="pillar-intro-paragraph"><%= paragraph %></p><% }) %>
       </div>
@@ -146,7 +146,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   <span class="pillar-approach-pattern" aria-hidden="true"></span>
   <div class="wrap">
     <div class="section-heading">
-      <p class="eyebrow">Our Approach</p>
+      <p class="eyebrow"><%= t("pillar.our-approach", "Our Approach") %></p>
       <h2 id="pillar-approach-heading"><%= design.approach %></h2>
     </div>
     <ul class="pillar-steps" role="list">
@@ -165,8 +165,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <section class="section pillar-projects" aria-labelledby="pillar-projects-heading">
   <div class="wrap">
     <div class="section-heading">
-      <p class="eyebrow">Projects and Results</p>
-      <h2 id="pillar-projects-heading">Our Work in Action</h2>
+      <p class="eyebrow"><%= t("pillar.projects-and-results", "Projects and Results") %></p>
+      <h2 id="pillar-projects-heading"><%= t("pillar.our-work-in-action", "Our Work in Action") %></h2>
     </div>
     <div class="pillar-project-list">
       <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
@@ -194,20 +194,20 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
             <% if (project) { %>
               <div class="meta">
                 <span class="tag tag-<%= project.status %>"><%= project.status %></span>
-                <span><%- icon("pin", 16) %><%= project.province %> Province</span>
-                <% if (project.started_on) { %><span>Since <%= isJobCreation ? day(project.started_on) : new Date(project.started_on).getUTCFullYear() %></span><% } %>
+                <span><%- icon("pin", 16) %><%= project.province %> <%= t("pillar.province", "Province") %></span>
+                <% if (project.started_on) { %><span><%= t("pillar.since", "Since") %> <%= isJobCreation ? day(project.started_on) : new Date(project.started_on).getUTCFullYear() %></span><% } %>
               </div>
               <% if (project.summary) { %><p><%= project.summary %></p><% } %>
               <% if (entries.length) { %>
-                <h4>Approved results</h4>
+                <h4><%= t("pillar.approved-results", "Approved results") %></h4>
                 <ul class="pillar-result-list" role="list">
                   <% entries.forEach((result) => { %>
                     <li>
-                      <a href="/impact/updates/<%= result.id %>">Field update, <%= day(result.entry_date) %></a>
+                      <a href="/impact/updates/<%= result.id %>"><%= t("pillar.field-update", "Field update,") %> <%= day(result.entry_date) %></a>
                       <% if (result.note) { %><p><%= result.note %></p><% } %>
                       <% if (result.people_served || result.employees) { %>
                         <ul class="pillar-result-stats" role="list">
-                          <% if (result.people_served) { %><li><strong data-count="<%= result.people_served %>"><%= number.format(result.people_served) %></strong> <%= result.people_served === 1 ? "person" : "people" %> served</li><% } %>
+                          <% if (result.people_served) { %><li><strong data-count="<%= result.people_served %>"><%= number.format(result.people_served) %></strong> <%= result.people_served === 1 ? "person" : "people" %> <%= t("pillar.served", "served") %></li><% } %>
                           <% if (result.employees) { %><li><strong data-count="<%= result.employees %>"><%= number.format(result.employees) %></strong> <%= result.employees === 1 ? "local job" : "local jobs" %></li><% } %>
                         </ul>
                       <% } %>
@@ -225,15 +225,40 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
         </article>
       <% }) %>
     </div>
-    <% if (!projects.length && !features.length) { %><p class="muted">No projects listed yet.</p><% } %>
+    <% if (!projects.length && !features.length) { %><p class="muted"><%= t("pillar.no-projects-listed-yet", "No projects listed yet.") %></p><% } %>
     <% if (results.length) { %>
       <p class="muted pillar-result-caption">
         <%- icon("shield-check", 16) %>
-        <span>Field results are reviewed and approved by SRCA staff.</span>
+        <span><%= t("pillar.field-results-are-reviewed-and", "Field results are reviewed and approved by SRCA staff.") %></span>
       </p>
     <% } %>
   </div>
 </section>
+
+<% if (typeof stories !== "undefined" && stories.length) { %>
+<section class="site-section site-section-sand pillar-stories" aria-labelledby="pillar-stories-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow"><%= t("pillar.stories-eyebrow", "Stories") %></span>
+      <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work.") %></h2>
+    </div>
+    <ul class="pillar-story-list">
+      <% stories.forEach(function (u, i) { var tag = u.storyUrl ? "a" : "div"; %>
+        <li>
+          <<%= tag %> class="card work-update pillar-<%= u.pillar_slug || "general" %><%= u.storyUrl ? " news-card" : "" %>"<% if (u.storyUrl) { %> href="<%= u.storyUrl %>" aria-labelledby="pillar-story-<%= i %>"<% } %>>
+            <div class="work-update-photo"><img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy"></div>
+            <div class="work-update-copy">
+              <h3 id="pillar-story-<%= i %>"><%= u.title %></h3>
+              <p class="muted"><%= u.summary %></p>
+              <% if (u.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story →") %></span><% } %>
+            </div>
+          </<%= tag %>>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
 
 <% if (isJobCreation) { %>
 <section class="pillar-business-feature" aria-labelledby="pillar-business-heading">
@@ -242,10 +267,10 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <div class="pillar-business-copy">
         <span class="pillar-business-icon"><%- icon("storefront", 26) %></span>
         <div>
-          <p class="eyebrow">LOCAL BUSINESSES. LASTING IMPACT.</p>
-          <h2 id="pillar-business-heading">Building sustainable businesses.</h2>
-          <p>Creating opportunities for local people to gain practical skills, earn a living, and build businesses that can thrive independently.</p>
-          <a class="btn btn-sun" href="/our-businesses">Explore our businesses <span class="motion-arrow" aria-hidden="true">→</span></a>
+          <p class="eyebrow"><%= t("pillar.local-businesses-lasting-impact", "LOCAL BUSINESSES. LASTING IMPACT.") %></p>
+          <h2 id="pillar-business-heading"><%= t("pillar.building-sustainable-businesses", "Building sustainable businesses.") %></h2>
+          <p><%= t("pillar.creating-opportunities-for-local-people", "Creating opportunities for local people to gain practical skills, earn a living, and build businesses that can thrive independently.") %></p>
+          <a class="btn btn-sun" href="/our-businesses"><%= t("pillar.explore-our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
       <% if (businessPhoto) { %>
@@ -259,8 +284,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <% if (design.ctaTitle && otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
   <div class="wrap">
-    <span class="eyebrow">Discover More</span>
-    <h2 id="pillar-nav-heading">Explore Our Other Pillars</h2>
+    <span class="eyebrow"><%= t("pillar.discover-more", "Discover More") %></span>
+    <h2 id="pillar-nav-heading"><%= t("pillar.explore-our-other-pillars", "Explore Our Other Pillars") %></h2>
     <ul role="list">
       <% otherPillars.forEach(function (p) { %>
         <li>

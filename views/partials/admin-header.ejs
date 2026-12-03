@@ -15,15 +15,20 @@
       { href: "/admin/reports", label: "Reports", icon: "chart" } ] },
     { title: "Giving", items: [
       { href: "/admin/donations", label: "Donations", icon: "heart" },
-      { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns"] } ] },
+      { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns", "/admin/records/giving_levels", "/admin/records/campaigns"] } ] },
     { title: "Website", items: [
-      { href: "/admin/content", label: "Pages & stories", icon: "news", also: ["/admin/db/t/updates", "/admin/db/t/site_text"] },
+      { href: "/admin/content", label: "Pages & stories", icon: "news", also: ["/admin/db/t/updates", "/admin/db/t/site_text", "/admin/db/t/pages"] },
+      { href: "/admin/photos", label: "Photos", icon: "image", also: ["/admin/db/t/photos"] },
       { href: "/admin/projects", label: "Projects", icon: "pin", also: ["/admin/db/t/projects", "/admin/db/t/businesses"] },
-      { href: "/admin/db/t/partners", label: "Partners", icon: "users" } ] },
+      { href: "/admin/records/people", label: "Board & team", icon: "people" },
+      { href: "/admin/records/partners", label: "Partners", icon: "users", also: ["/admin/db/t/partners"] },
+      { href: "/admin/records/documents", label: "Documents", icon: "file", also: ["/admin/db/t/documents"] } ] },
     { title: "Outreach", items: [
       { href: "/admin/email", label: "Email", icon: "mail", badge: nav.emailsFailed, alert: nav.emailsFailed },
       { href: "/admin/social", label: "Social media", icon: "chart" } ] },
     { title: "System", items: [
+      { href: "/admin/activity", label: "Activity log", icon: "news" },
+      { href: "/admin/ai", label: "AI assistant", icon: "sparkle" },
       { href: "/admin/db", label: "Database", icon: "gear" } ].concat([{ href: "/admin/security", label: "Sign-in security", icon: "lock" }]).concat(signedIn && user.role === "admin" ? [{ href: "/admin/users", label: "Staff users", icon: "shield" }] : []) },
   ];
   // The highlighted item is the one whose address matches the most of the current one.
@@ -73,8 +78,10 @@
       </div>
     <% }) %>
     <a class="admin-nav-public" href="/" target="_blank" rel="noopener">View public site ↗</a>
+    <% if (user.role === "admin") { %><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-public">Open the field app ↗</button></form><% } %>
   </nav>
   <main id="main" class="admin-main">
+  <% if (user.role === "viewer") { %><p class="view-only-bar" role="note"><strong>View only.</strong> You can look at everything here, but forms are locked. Ask an admin if you need to make changes.</p><% } %>
 <% } else { %>
 <main id="main" class="section-tight">
 <% } %>

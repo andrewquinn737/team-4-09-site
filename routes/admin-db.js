@@ -87,6 +87,7 @@ router.post("/t/:table/new", requireRole("editor"), csrf, page(load), page(async
   try {
     const id = await db.insertRow(req.desc, values);
     await db.audit(req, "create", req.desc.table, id, { values });
+    require("./public").refresh(); // the public site shows the change at once
     res.redirect(`/admin/db/t/${req.desc.table}?notice=${encodeURIComponent(`Added row ${id}.`)}`);
   } catch (err) {
     renderForm(res, req.desc, { row: rawRow(req), errors: [db.dbError(err)] });
@@ -119,6 +120,7 @@ router.post("/t/:table/edit", requireRole("editor"), csrf, page(load), page(asyn
       if (db.formValue(col, old) !== db.formValue(col, newValue)) changes[k] = { from: old, to: newValue };
     }
     await db.audit(req, "update", req.desc.table, pk, { changes });
+    require("./public").refresh(); // the public site shows the change at once
     res.redirect(`/admin/db/t/${req.desc.table}?notice=${encodeURIComponent(`Saved row ${pk}.`)}`);
   } catch (err) {
     renderForm(res, req.desc, { row: rawRow(req), pk, errors: [db.dbError(err)] });
@@ -133,6 +135,7 @@ router.post("/t/:table/delete", requireRole("admin"), csrf, page(load), page(asy
     const before = await db.getRow(req.desc, pk);
     await db.deleteRow(req.desc, pk);
     await db.audit(req, "delete", req.desc.table, pk, { deleted: before });
+    require("./public").refresh(); // the public site shows the change at once
     notice = `Deleted row ${pk}.`;
   } catch (err) {
     notice = db.dbError(err);

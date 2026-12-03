@@ -1,0 +1,82 @@
+<%
+  var canEdit = user.role !== "viewer";
+  var long = function (f) { return f.value.length > 70 || f.fallback && f.fallback.length > 70 || /Paragraph|Intro|Shared/.test(f.kind) || f.value.indexOf("\n") >= 0; };
+  var rows = function (f) { return Math.min(8, Math.max(2, Math.ceil(f.value.length / 90) + (f.value.match(/\n/g) || []).length)); };
+  var n = 0;
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/content" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= page.label %></h1>
+    <div class="btn-row"><a class="btn btn-ghost btn-small" href="<%= page.url %>" target="_blank" rel="noopener">View page ↗</a></div>
+  </div>
+  <p class="muted">Every piece of text on this page, top to bottom. Change what you like and save; to undo a change, use <strong>Put back the original</strong>. Write <code>**words**</code> for <strong>bold</strong> and <code>[words](/give)</code> for a link. Tick <strong>Hide on the site</strong> to remove a piece of text (and its button or heading) without deleting it. Names, numbers and photos that come from other parts of the admin (projects, stories, people) are edited there.<% if (page.note) { %> <%= page.note %><% } %></p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <form class="form site-text-form" method="post" action="/admin/content/page/<%= page.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <%# Pressing Enter in a field saves (the first submit button), not "Put back the original". %>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save</button>
+    <fieldset <%= canEdit ? "" : "disabled" %>>
+    <% sections.forEach(function (s) { %>
+      <section class="panel-card site-text-section">
+        <h2><%= s.title %></h2>
+        <% s.fields.forEach(function (f) { n++; var id = "f:" + f.key; %>
+          <div class="field site-text-field<%= f.changed ? " is-changed" : "" %>" id="<%= id %>">
+            <label for="in-<%= n %>">
+              <%= f.shared ? f.name : f.kind %>
+              <% if (f.hidden) { %><span class="tag tag-pending">Hidden</span><% } else if (f.changed) { %><span class="tag tag-approved">Changed</span><% } %>
+              <% if (f.shared) { %><span class="tag">Shared</span><% } %>
+            </label>
+            <% if (f.key === "core_values") { var cv = String(f.value || "").split(";").map(function (v) { var p = v.split("|"); return { name: (p[0] || "").trim(), body: (p[1] || "").trim() }; }).filter(function (v) { return v.name; }); cv.push({ name: "", body: "" }, { name: "", body: "" }); %>
+              <input type="hidden" name="<%= id %>" value="<%= f.value %>">
+              <div class="cv-rows" id="in-<%= n %>">
+                <% cv.forEach(function (v, i) { %>
+                  <div class="cv-row">
+                    <input name="cv_name" value="<%= v.name %>" maxlength="60" placeholder="Value (e.g. Integrity)" aria-label="Value <%= i + 1 %> name">
+                    <input name="cv_body" value="<%= v.body %>" maxlength="300" placeholder="What it means" aria-label="Value <%= i + 1 %> description">
+                  </div>
+                <% }) %>
+              </div>
+              <p class="muted site-text-hint">One value per row. Leave a name empty to remove that value; save to get more empty rows.</p>
+            <% } else if (long(f)) { %>
+              <textarea id="in-<%= n %>" name="<%= id %>" rows="<%= rows(f) %>" maxlength="5000"><%= f.value %></textarea>
+            <% } else { %>
+              <input id="in-<%= n %>" name="<%= id %>" value="<%= f.value %>" maxlength="5000">
+            <% } %>
+            <% if (f.hint && f.key !== "core_values") { %><p class="muted site-text-hint"><%= f.hint %></p><% } %>
+            <% if (!f.shared) { %><label class="check site-text-hide"><input type="checkbox" name="h:<%= f.key %>" value="1" <%= f.hidden ? "checked" : "" %>> Hide on the site</label><% } %>
+            <% if (f.changed) { %>
+              <p class="site-text-original"><span class="muted"><%= f.hidden ? "Hidden. Original:" : "Original:" %></span> <%= f.fallback || "(empty)" %>
+                <% if (canEdit) { %><button class="btn btn-ghost btn-small" type="submit" name="reset" value="<%= f.key %>">Put back the original</button><% } %></p>
+            <% } %>
+          </div>
+        <% }) %>
+      </section>
+    <% }) %>
+    <% if (canEdit) { %>
+      <div class="sticky-save"><button class="btn" type="submit">Save changes</button><a class="btn btn-ghost" href="/admin/content">Cancel</a></div>
+    <% } %>
+    </fieldset>
+  </form>
+
+  <% if (typeof history !== "undefined" && history.length) { %>
+    <section class="panel-card mt28">
+      <h2>Earlier versions</h2>
+      <p class="muted">Each save keeps the version before it. Restoring keeps the current one here too.</p>
+      <ol class="version-list">
+        <% history.forEach(function (h) { %>
+          <li>
+            <div><strong><%= new Date(h.saved_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) %></strong> <span class="muted">· replaced by <%= h.saved_by_name || "staff" %><%= h.note ? " · " + h.note : "" %></span></div>
+            <% if (h.diffs.length) { %><details><summary><%= h.diffs.length %> difference<%= h.diffs.length === 1 ? "" : "s" %> from now</summary><ul class="version-diffs"><% h.diffs.slice(0, 20).forEach(function (d) { %><li><span class="muted"><%= d.label %>:</span> <%= d.was %></li><% }) %></ul></details><% } else { %><p class="muted m0">Same as now.</p><% } %>
+            <% if (canEdit) { %><form method="post" action="/admin/content/page/<%= page.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
+</div>
+<script src="/js/mfa.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

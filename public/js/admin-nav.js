@@ -12,3 +12,13 @@
     if (open) { var a = shell.querySelector(".admin-nav a"); if (a) a.focus(); }
   });
 })();
+
+// Ask before anything destructive: any form or button with data-confirm="question".
+// Delegated, so it works for every admin page without each page loading its own script.
+(function () {
+  document.addEventListener("submit", function (e) {
+    var f = e.target, b = e.submitter;
+    var q = (b && b.getAttribute && b.getAttribute("data-confirm")) || (f.getAttribute && f.getAttribute("data-confirm"));
+    if (q && !window.confirm(q)) e.preventDefault();
+  });
+})();

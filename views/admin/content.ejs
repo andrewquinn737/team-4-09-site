@@ -2,17 +2,56 @@
   var canEdit = user.role !== "viewer";
   var short = function (s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
   var label = function (k) { return k.replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }); };
+  var day = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "—"; };
+  var NAV = { none: "—", header: "Header menu", footer: "Footer" };
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <h1 class="admin-title m0">Pages &amp; stories</h1>
-  <p class="muted mt8">Stories show on the Home, Our Work and pillar pages (newest first). Page text fills the About, Contact and other public pages. The Give page's wording, gift options and goals are under <a href="/admin/give">Give page</a>. Every change is saved to the audit log.</p>
-
-  <div class="db-head mt16">
-    <h2 class="m0">Stories</h2>
-    <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/updates/new"><%- icon("edit", 16) %>New story</a><% } %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0">Pages &amp; stories</h1>
+    <% if (canEdit) { %><div class="btn-row"><a class="btn btn-small" href="/admin/content/pages/new"><%- icon("edit", 16) %>New page</a><a class="btn btn-ghost btn-small" href="/admin/stories/new">New story</a></div><% } %>
   </div>
+  <p class="muted">Change any wording on the public website, or build a new page. Changes show on the site as soon as you save, and every change is kept in the audit log. Gift options and goals are under <a href="/admin/give">Giving</a>; projects under <a href="/admin/projects">Projects</a>.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <h2 class="admin-subtitle mt20" id="site">Website pages</h2>
+  <div class="site-pages mt12">
+    <% builtIn.forEach(function (p) { %>
+      <a class="site-page-card" href="/admin/content/page/<%= p.id %>">
+        <strong><%= p.label %></strong>
+        <span class="muted"><%= p.fields %> pieces of text<% if (p.changed) { %> · <span class="tag tag-approved"><%= p.changed %> changed</span><% } %></span>
+        <span class="site-page-url"><%= p.url.split("#")[0] %></span>
+      </a>
+    <% }) %>
+  </div>
+
+  <div class="db-head mt28" id="pages">
+    <h2 class="admin-subtitle m0">Pages you've added</h2>
+  </div>
+  <div class="table-wrap mt12">
+    <table>
+      <thead><tr><th>Page</th><th>Address</th><th>Status</th><th>In menu</th><th>Last changed</th><th></th></tr></thead>
+      <tbody>
+        <% if (!pages.length) { %><tr><td colspan="6" class="muted">No pages yet. <% if (canEdit) { %><a href="/admin/content/pages/new">Build one</a> from text, photos, cards and buttons.<% } %></td></tr><% } %>
+        <% pages.forEach(function (p) { %>
+          <tr>
+            <td><a href="/admin/content/pages/<%= p.id %>"><strong><%= p.title %></strong></a></td>
+            <td><a href="/<%= p.slug %>" target="_blank" rel="noopener">/<%= p.slug %> ↗</a></td>
+            <td><span class="tag tag-<%= p.status === "published" ? "approved" : "pending" %>"><%= p.status === "published" ? "Live" : "Draft" %></span></td>
+            <td><%= NAV[p.nav] %></td>
+            <td class="nowrap"><%= day(p.updated_at) %><%= p.updated_by ? " · " + p.updated_by : "" %></td>
+            <td><a class="btn btn-ghost btn-small" href="/admin/content/pages/<%= p.id %>"><%= canEdit ? "Edit" : "Open" %></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="db-head mt28" id="stories">
+    <h2 class="admin-subtitle m0">Stories</h2>
+  </div>
+  <p class="muted m0">Published stories show on Our Work and on their pillar's page (newest first); the newest one is also on Home. Drafts are only visible to staff.</p>
   <div class="table-wrap mt12">
     <table>
       <thead><tr><th>Published</th><th>Title</th><th>Pillar</th><th>Summary</th><% if (canEdit) { %><th></th><% } %></tr></thead>
@@ -21,10 +60,10 @@
         <% stories.forEach(function (s) { %>
           <tr>
             <td class="nowrap"><%= s.published_on %></td>
-            <td><strong><%= s.title %></strong></td>
+            <td><strong><%= s.title %></strong><% if (s.status !== "published") { %> <span class="tag tag-pending">Draft</span><% } else if (s.scheduled) { %> <span class="tag">Scheduled</span><% } %></td>
             <td><%= s.pillar || "—" %></td>
             <td class="muted"><%= short(s.summary, 120) %></td>
-            <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/updates/edit?pk=<%= s.id %>">Edit</a></td><% } %>
+            <td><a class="btn btn-ghost btn-small" href="/admin/stories/<%= s.id %>"><%= canEdit ? "Edit" : "Open" %></a></td>
           </tr>
         <% }) %>
       </tbody>
@@ -32,9 +71,10 @@
   </div>
 
   <div class="db-head mt28">
-    <h2 class="m0">Page text</h2>
+    <h2 class="admin-subtitle m0">Shared text</h2>
     <% if (canEdit) { %><a class="btn btn-ghost btn-small" href="/admin/db/t/site_text">Open as table</a><% } %>
   </div>
+  <p class="muted m0">Used on several pages (mission, contact details…). You can also change these from any page that shows them.</p>
   <div class="table-wrap mt12">
     <table>
       <thead><tr><th>Section</th><th>Current text</th><th>Last changed</th><% if (canEdit) { %><th></th><% } %></tr></thead>
@@ -43,7 +83,7 @@
           <tr>
             <td class="nowrap"><strong><%= label(t.key) %></strong></td>
             <td class="muted"><%= short(t.value, 160) %></td>
-            <td class="nowrap"><%= new Date(t.updated_at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) %></td>
+            <td class="nowrap"><%= day(t.updated_at) %></td>
             <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/site_text/edit?pk=<%= encodeURIComponent(t.key) %>">Edit</a></td><% } %>
           </tr>
         <% }) %>
@@ -51,6 +91,6 @@
     </table>
   </div>
 
-  <p class="muted mt16">Also editable: <a href="/admin/db/t/people">Board &amp; leadership</a> · <a href="/admin/db/t/documents">Reports &amp; documents</a> · <a href="/admin/db/t/photos">Photos</a></p>
+  <p class="muted mt16">Also editable: <a href="/admin/records/people">Board &amp; team</a> · <a href="/admin/records/partners">Partners</a> · <a href="/admin/records/documents">Reports &amp; documents</a> · <a href="/admin/photos">Photos</a> · <a href="/admin/db/t/pillars">Pillars</a></p>
 </div>
 <%- include("../partials/admin-footer") %>

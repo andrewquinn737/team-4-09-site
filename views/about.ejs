@@ -1,6 +1,6 @@
 <%
   // Core values are stored as "Name|Description;Name|Description" in site_text.
-  var values = (text.core_values || "").split(";").map(function (v) { var p = v.split("|"); return { name: p[0], body: p[1] || "" }; }).filter(function (v) { return v.name; });
+  var values = (t("core_values", "")).split(";").map(function (v) { var p = v.split("|"); return { name: p[0], body: p[1] || "" }; }).filter(function (v) { return v.name; });
   var founders = people.filter(function (p) { return p.group_name === "leadership"; });
   var board = people.filter(function (p) { return p.group_name === "board"; });
   var founderPhoto = photos.find(function (p) { return p.file === "about-founders.jpg"; });
@@ -10,9 +10,9 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: "About us",
-  heroTitle: text.motto || "About Solomon Rise & Care",
-  heroLead: "A non-profit association serving communities across the Solomon Islands through education, basic needs and local jobs.",
+  heroEyebrow: t("about.hero-eyebrow", "About us"),
+  heroTitle: t("motto", "About Solomon Rise & Care"),
+  heroLead: t("about.hero-lead", "A non-profit association serving communities across the Solomon Islands through education, basic needs and local jobs."),
   heroPhoto: "about-office-team.jpg",
   heroTheme: "coral"
 }) %>
@@ -20,18 +20,18 @@
 <section class="site-section site-section-sand about-goals">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Who we are</span>
-      <h2>Our vision and mission.</h2>
+      <span class="eyebrow"><%= t("about.who-we-are", "Who we are") %></span>
+      <h2><%= t("about.our-vision-and-mission", "Our vision and mission.") %></h2>
     </div>
     <div class="two-col">
       <div class="about-goal about-vision">
         <span class="about-goal-icon"><%- icon("eye", 26) %></span>
-        <h3>Our vision</h3>
+        <h3><%= t("about.our-vision", "Our vision") %></h3>
         <p><%= text.vision %></p>
       </div>
       <div class="about-goal about-mission">
         <span class="about-goal-icon"><%- icon("target", 26) %></span>
-        <h3>Our mission</h3>
+        <h3><%= t("about.our-mission", "Our mission") %></h3>
         <p><%= text.mission %></p>
       </div>
     </div>
@@ -41,8 +41,8 @@
 <section class="site-section">
   <div class="wrap two-col center-items">
     <div>
-      <span class="eyebrow">Our story</span>
-      <h2>How it started.</h2>
+      <span class="eyebrow"><%= t("about.our-story", "Our story") %></span>
+      <h2><%= t("about.how-it-started", "How it started.") %></h2>
       <p><%= text.history %></p>
       <% founders.forEach(function (f) { %>
         <p><strong><%= f.name %>, <%= f.title %>.</strong> <%= f.bio %></p>
@@ -61,8 +61,8 @@
 <section class="site-section site-section-sand">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Core values</span>
-      <h2>What guides our work.</h2>
+      <span class="eyebrow"><%= t("about.core-values", "Core values") %></span>
+      <h2><%= t("about.what-guides-our-work", "What guides our work.") %></h2>
     </div>
     <div class="grid grid-3">
       <% values.forEach(function (v, i) { %>
@@ -79,14 +79,19 @@
 <section class="site-section" id="team">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Our team</span>
-      <h2>Local people, local leadership.</h2>
-      <p class="muted">Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.</p>
+      <span class="eyebrow"><%= t("about.our-team", "Our team") %></span>
+      <h2><%= t("about.local-people-local-leadership", "Local people, local leadership.") %></h2>
     </div>
-    <div class="gallery">
-      <% teamPhotos.forEach(function (ph) { %>
-        <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
-      <% }) %>
+    <div class="about-team-row">
+      <div class="gallery">
+        <% teamPhotos.forEach(function (ph) { %>
+          <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
+        <% }) %>
+      </div>
+      <div class="about-team-copy">
+        <p class="muted"><%= t("about.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
+        <a class="btn" href="/staff">Meet the People <span class="motion-arrow" aria-hidden="true">→</span></a>
+      </div>
     </div>
   </div>
 </section>
@@ -95,16 +100,16 @@
 <section class="site-section site-section-sand about-business-section" aria-labelledby="about-businesses-heading">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Local Businesses. Lasting Impact.</span>
-      <h2 id="about-businesses-heading">Explore the businesses we have.</h2>
+      <span class="eyebrow"><%= t("about.local-businesses-lasting-impact", "Local Businesses Lasting Impact") %></span>
+      <h2 id="about-businesses-heading"><%= t("about.explore-the-businesses-we-have", "Explore the businesses we have.") %></h2>
     </div>
     <div class="about-business-feature">
       <div class="about-business-copy">
-        <p>Meet the community businesses creating local jobs and building a more self-sustaining future.</p>
-        <a class="btn" href="/our-businesses">Visit Our Businesses <span class="motion-arrow" aria-hidden="true">→</span></a>
+        <p><%= t("about.meet-the-community-businesses-creating", "Meet the community businesses creating local jobs and building a more self-sustaining future.") %></p>
+        <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Our Businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
       </div>
       <figure class="about-business-photo">
-        <img src="/img/photos/banner-job-creation.jpg?v=<%= v %>" alt="SRCA staff and community members supporting local businesses" width="1600" height="600" loading="lazy">
+        <img src="/img/photos/about-businesses-community.jpg?v=<%= v %>" alt="Community members working together on a local construction project" width="768" height="1024" loading="lazy">
       </figure>
     </div>
   </div>
@@ -113,15 +118,15 @@
 <section class="site-section home-pillars">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow">Accountability</span>
-      <h2>Registered and supported.</h2>
+      <span class="eyebrow"><%= t("about.accountability", "Accountability") %></span>
+      <h2><%= t("about.registered-and-supported", "Registered and supported.") %></h2>
     </div>
     <div class="pillar-cards">
       <div class="pcard theme-teal">
         <div class="home-pillar-body">
           <span class="pc-icon" aria-hidden="true"><%- icon("shield", 26) %></span>
           <div class="home-pillar-copy">
-            <h3>Legal Status</h3>
+            <h3><%= t("about.legal-status", "Legal Status") %></h3>
             <p><%= text.legal_status %></p>
             <p class="muted"><%= text.contact_postal %></p>
           </div>
@@ -131,9 +136,9 @@
         <div class="home-pillar-body">
           <span class="pc-icon" aria-hidden="true"><%- icon("heart", 26) %></span>
           <div class="home-pillar-copy">
-            <h3>Partners &amp; Supporters</h3>
+            <h3><%= t("about.partners-supporters", "Partners & Supporters") %></h3>
             <p><% partners.forEach(function (p, i) { %><% if (i) { %>, <% } %><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><%= p.name %><% } %><% }) %></p>
-            <p>With thanks to local Church leaders, volunteers, families, and community members.</p>
+            <p><%= t("about.with-thanks-to-local-church", "With thanks to local Church leaders, volunteers, families, and community members.") %></p>
           </div>
         </div>
       </div>
@@ -141,9 +146,9 @@
         <div class="home-pillar-body">
           <span class="pc-icon" aria-hidden="true"><%- icon("doc", 26) %></span>
           <div class="home-pillar-copy">
-            <h3>Documents</h3>
-            <p>View annual reports, financial statements, and governance documents.</p>
-            <span class="home-pillar-explore">View documents <span class="motion-arrow" aria-hidden="true">→</span></span>
+            <h3><%= t("about.documents", "Documents") %></h3>
+            <p><%= t("about.view-annual-reports-financial-statements", "View annual reports, financial statements, and governance documents.") %></p>
+            <span class="home-pillar-explore"><%= t("about.view-documents", "View documents") %> <span class="motion-arrow" aria-hidden="true">→</span></span>
           </div>
         </div>
       </a>
@@ -154,8 +159,8 @@
 <% if (board.length) { %>
 <section class="site-section"><div class="wrap">
   <div class="section-heading">
-    <span class="eyebrow">Leadership</span>
-    <h2>Our board.</h2>
+    <span class="eyebrow"><%= t("about.leadership", "Leadership") %></span>
+    <h2><%= t("about.our-board", "Our board.") %></h2>
   </div>
   <div class="grid grid-3">
     <% board.forEach(function (p) { %><div class="card"><h3 class="m0"><%= p.name %></h3><p class="muted m0"><%= p.title %></p></div><% }) %>

@@ -30,13 +30,53 @@
     var m = Math.round((Date.now() - new Date(iso)) / 60000);
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
   }
-  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Success story" };
+  // Shown under the "Purpose of visit" tiles; changes with the tile picked.
+  var TYPE_GUIDES = {
+    visit: "For check-ins and progress updates. Note what you saw and add a photo if you can.",
+    people_served: "Count everyone who benefited from this activity. This number goes into SRCA's impact totals.",
+    business_metrics: "Enter this period's numbers for the business: employees, hours worked and monthly revenue.",
+    story: "Write what happened in a few sentences, in the person's own words if you can. Approved stories can appear on the website.",
+  };
   function nameFor(data, fallback) {
     var c = state.catalog || { projects: [], businesses: [] };
     var list = data.project_id ? c.projects : c.businesses;
     var id = data.project_id || data.business_id;
     var found = list.find(function (x) { return x.id === id; });
     return found ? found.name : fallback || (data.project_id ? "Project #" : "Business #") + id;
+  }
+  // Header lockup, the same as the main site's: logo, SR&C, and the full name.
+  function lockup() {
+    return h("span", { class: "lockup", "aria-label": "SR&C, Solomon Rise & Care Association" }, [
+      h("img", { src: "/field/logo.png", alt: "", width: "142", height: "137" }),
+      h("span", { class: "lockup-abbr", text: "SR&C" }),
+      h("span", { class: "lockup-name", "aria-hidden": "true" }, [h("span", { text: "Solomon Rise &" }), h("span", { text: "Care Association" })]),
+    ]);
+  }
+  // Navy page hero like the site's: diamonds down the edge, a short eyebrow, the headline, a wave into the page.
+  function hero(cls, children) {
+    return h("section", { class: "hero " + (cls || "") }, [
+      h("div", { class: "hero-copy" }, [h("p", { class: "eyebrow", text: "Field app" })].concat(children)),
+      h("img", { class: "hero-wave", src: "/field/wave.svg", alt: "", "aria-hidden": "true" }),
+    ]);
+  }
+  // Pillar names for the label on each entry
+  var PILLAR_NAMES = { edu: "Education", needs: "Basic Needs", jobs: "Job Creation" };
+  // Which pillar an entry belongs to, for its colored edge. SRCA businesses are Job Creation.
+  function pillarOf(data) {
+    if (data.business_id) return "jobs";
+    var c = state.catalog || { projects: [] };
+    var p = c.projects.find(function (x) { return x.id === data.project_id; });
+    var name = String(p && p.pillar || "").toLowerCase();
+    return name.indexOf("educ") >= 0 ? "edu" : name.indexOf("basic") >= 0 ? "needs" : name.indexOf("job") >= 0 ? "jobs" : "none";
+  }
+  // "2026-12-03" -> "Thu 3 Dec" (and the year when it isn't this year)
+  function niceDate(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
+    if (!m) return ymd || "";
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    var out = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return d.getFullYear() === new Date().getFullYear() ? out : out + " " + d.getFullYear();
   }
   function when(iso) {
     if (!iso) return "";
@@ -77,7 +117,22 @@
   var onLeave = null; // cleanup for the screen being left (the form's GPS watch)
   function screen(name, nodes) {
     if (onLeave) { onLeave(); onLeave = null; }
-    current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
+    current = name; app.dataset.screen = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
+  }
+
+  // After signing in (password, or an admin's hand-off from the admin site).
+  async function signedIn(body) {
+    var prev = await FieldDB.get("kv", "user");
+    await claimUnowned(prev); // whatever is unsent belongs to whoever was signed in before
+    if (prev && prev.id !== body.user.id) {
+      await FieldDB.del("kv", "pull_since"); await FieldDB.del("kv", "pull_full_at"); // re-fetch "mine" for the new person
+    }
+    await FieldDB.put("kv", body.token, "token");
+    await FieldDB.put("kv", body.user, "user");
+    await FieldDB.put("kv", false, "auth_error");
+    state.user = body.user;
+    await sync(false);
+    showHome();
   }
 
   function showLogin(message) {
@@ -92,12 +147,7 @@
           body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value, label: navigator.userAgent.includes("Android") ? "Android phone" : "Phone" }) });
         var body = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(body.error || "Couldn't sign in.");
-        await FieldDB.put("kv", body.token, "token");
-        await FieldDB.put("kv", body.user, "user");
-        await FieldDB.put("kv", false, "auth_error");
-        state.user = body.user;
-        await sync(false);
-        showHome();
+        await signedIn(body);
       } catch (ex) {
         err.textContent = ex.message; err.hidden = false;
       } finally { btn.disabled = false; btn.textContent = "Sign in"; }
@@ -108,8 +158,11 @@
       h("button", { class: "btn", type: "submit", text: "Sign in" }),
     ]);
     screen("login", [
-      h("header", { class: "bar" }, [h("strong", { text: "SR&C Field" })]),
-      h("main", { class: "page" }, [h("h1", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
+      h("header", { class: "welcome" }, [
+        h("img", { class: "welcome-logo", src: "/field/logo.png", alt: "Solomon Rise & Care Association", width: "142", height: "137" }),
+        h("h1", { text: "SR&C Field" }),
+      ]),
+      h("main", { class: "page" }, [h("div", { class: "card" }, [h("h2", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form])]),
     ]);
   }
 
@@ -118,27 +171,60 @@
     if (!statusEl) return;
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
-    var waiting = entries.filter(function (e) { return e.sync_state === "pending"; }).length;
-    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed; }).length;
+    var waiting = entries.filter(function (e) { return e.sync_state === "pending" && !heldEntry(e); }).length;
+    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed && !heldPhoto(p); }).length;
     var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
-    var parts = [navigator.onLine ? "Online" : "Offline"];
-    if (state.syncing) parts.push("syncing…");
-    if (waiting) parts.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload");
-    if (photoWaiting) parts.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting");
-    if (photoFailed) parts.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload");
-    if (!waiting && !photoWaiting && !photoFailed) parts.push("everything uploaded");
-    parts.push("last synced " + ago(last));
-    statusEl.textContent = parts.join(" · ");
-    statusEl.className = "status " + (navigator.onLine ? "online" : "offline");
+    var plural = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
+    var queued = [waiting ? plural(waiting, "entry", "entries") : null, photoWaiting ? plural(photoWaiting, "photo", "photos") : null].filter(Boolean).join(" and ");
+    var title, lead = "Last synced " + ago(last) + ".";
+    if (!navigator.onLine) {
+      title = "You're offline.";
+      lead = (queued ? queued + " saved on this phone. They upload when you have a signal. " : "Everything you record saves on this phone. ") + lead;
+    } else if (state.syncing) title = "Uploading…";
+    else if (photoFailed) { title = plural(photoFailed, "photo", "photos") + " couldn't upload."; lead = "Open the entry marked “Photo problem” to fix it. " + lead; }
+    else if (queued) title = queued + " waiting to upload.";
+    else title = "Everything is uploaded.";
+    statusEl.replaceChildren(h("strong", { class: "status-title", text: title }), h("span", { class: "lead", text: lead }));
+    var band = statusEl.closest(".status");
+    if (band) band.dataset.state = !navigator.onLine ? "offline" : photoFailed ? "problem" : queued || state.syncing ? "waiting" : "online";
   }
 
   function failedPhoto(e, photos) {
     return photos.find(function (p) { return p.entry_uuid === e.client_uuid && p.failed; }) || null;
   }
+  // ---------- shared phones ----------
+  // A change made while one person was signed in uploads only when that person is signed in,
+  // so the server credits whoever really did the work. Another person's unsent work is "held".
+  function myId() { return state.user && state.user.id; }
+  function firstName(n) { return String(n || "a teammate").split(" ")[0]; }
+  function heldEntry(e) { return (e.sync_state === "pending" || e.sync_state === "conflict") && FieldSync.heldFrom(myId())(e); }
+  function heldPhoto(p) { return !p.complete && FieldSync.heldFrom(myId())({ pending_by: p.added_by }); }
+  // Unsent changes saved before this update have no owner yet: they belong to whoever was signed in.
+  async function claimUnowned(user) {
+    if (!user) return;
+    var entries = await FieldDB.all("entries"), photos = await FieldDB.all("photos");
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if ((e.sync_state === "pending" || e.sync_state === "conflict") && !e.pending_by) { e.pending_by = user.id; e.pending_by_name = user.name; await FieldDB.put("entries", e); }
+    }
+    for (var j = 0; j < photos.length; j++) {
+      var p = photos[j];
+      if (!p.complete && !p.added_by) { p.added_by = user.id; p.added_by_name = user.name; await FieldDB.put("photos", p); }
+    }
+  }
+  // Who has unsent work on this phone, other than the signed-in person: [{ name, count }]
+  async function heldWork() {
+    var by = {};
+    (await FieldDB.all("entries")).filter(heldEntry).forEach(function (e) { by[e.pending_by_name] = (by[e.pending_by_name] || 0) + 1; });
+    (await FieldDB.all("photos")).filter(heldPhoto).forEach(function (p) { by[p.added_by_name] = (by[p.added_by_name] || 0) + 1; });
+    return Object.keys(by).map(function (n) { return { name: n, count: by[n] }; });
+  }
+
   function badge(e, photos) {
     var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
     var unsent = mine.filter(function (p) { return !p.complete && !p.failed; }).length;
+    if (heldEntry(e)) return h("span", { class: "badge warn", text: "Waiting for " + firstName(e.pending_by_name) });
     if (mine.some(function (p) { return p.failed; })) return h("span", { class: "badge warn", text: "Photo problem" });
     if (e.sync_state === "pending" || e.sync_state === "conflict") return h("span", { class: "badge", text: "Saved on phone" });
     if (e.sync_state === "proposed") return h("span", { class: "badge warn", text: "Your edit · waiting for reviewer" });
@@ -150,22 +236,35 @@
   }
 
   async function showHome() {
-    function sortKey(e) { var a = e.updated_at || "", b = e.changed_at || ""; return a > b ? a : b; }
+    // Newest first: by the date of the visit, then when it was recorded.
+    function sortKey(e) { return String(e.entry_date || "") + "|" + String(e.created_at || e.changed_at || ""); }
     var everything = (await FieldDB.all("entries")).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); });
-    var isMine = function (e) { return e.mine !== false; }; // entries made on this phone are mine; the server says for the rest
+    var isMine = function (e) { // entries made on this phone are mine; the server says for the rest
+      if (e.pending_by && !e.base_version) return e.pending_by === myId(); // made here, not uploaded yet: whoever made it
+      return e.mine !== false;
+    };
     var entries = state.filter === "mine" ? everything.filter(isMine) : everything;
     var photos = await FieldDB.all("photos");
-    statusEl = h("p", { class: "status", role: "status" });
+    var held = await heldWork();
+    statusEl = h("p", { class: "status-text", role: "status" });
     var OUTCOME = { applied: "Reviewer used your edit", dismissed: "Reviewer kept another version", superseded: "Replaced by your newer edit" };
     var list = h("ul", { class: "entries" }, entries.map(function (e) {
       var local = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
       var count = Math.max(local, e.server_photos || 0);
-      var by = isMine(e) ? "You" : (e.recorded_by_name || "A teammate");
+      var by = isMine(e) ? "You" : (e.recorded_by_name || (e.pending_by && !e.base_version ? e.pending_by_name : null) || "SRCA staff");
       var others = (e.pending_edits || 0) - (e.sync_state === "proposed" ? 1 : 0);
-      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { showForm(e); } }, [
+      return h("li", {}, [h("button", { class: "entry pillar-" + pillarOf(e.data), type: "button", onclick: function () {
+        if (heldEntry(e)) return toast(e.pending_by_name + " has an unsent change to this entry. It will upload when " + firstName(e.pending_by_name) + " signs in on this phone.");
+        showForm(e);
+      } }, [
         h("span", { class: "entry-main" }, [
+          PILLAR_NAMES[pillarOf(e.data)] ? h("span", { class: "entry-pillar", text: PILLAR_NAMES[pillarOf(e.data)] }) : null,
           h("strong", { text: nameFor(e.data, e.subject) }),
-          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
+          h("small", { text: TYPES[e.data.entry_type] + " on " + niceDate(e.data.entry_date) + ", by " + (by === "You" ? "you" : by) }),
+          count || (e.data.location_source && e.data.location_source !== "gps") ? h("small", { class: "entry-extra", text: [
+            count ? count + " photo" + (count === 1 ? "" : "s") : null,
+            e.data.location_source && e.data.location_source !== "gps" ? "no GPS" : null,
+          ].filter(Boolean).join(", ") }) : null,
           e.updated_by_name && e.updated_by_name !== e.recorded_by_name ? h("small", { class: "muted", text: "Last changed by " + e.updated_by_name }) : null,
           others > 0 ? h("small", { class: "warn-text", text: others + " proposed edit" + (others === 1 ? "" : "s") + " from the team waiting for review" }) : null,
           e.outcome && OUTCOME[e.outcome.status] ? h("small", { class: e.outcome.status === "applied" ? "ok-text" : "muted", text: OUTCOME[e.outcome.status] + (e.outcome.status === "applied" && e.outcome.fields ? " (some of it)" : "") }) : null,
@@ -182,13 +281,19 @@
     }
     screen("home", [
       h("header", { class: "bar" }, [
-        h("strong", { text: "SR&C Field" }),
-        h("button", { class: "link", type: "button", text: "Sign out", onclick: signOut }),
+        lockup(),
+        h("button", { class: "header-btn", type: "button", text: "Sign out", onclick: signOut }),
+      ]),
+      hero("status", [
+        statusEl,
+        h("button", { class: "btn btn-sun btn-small", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
       ]),
       h("main", { class: "page" }, [
-        statusEl,
+        held.length ? h("p", { class: "note", role: "note", text: held.map(function (x) {
+          return x.name + " has " + x.count + " unsent item" + (x.count === 1 ? "" : "s") + " on this phone. " +
+            "They'll upload when " + firstName(x.name) + " signs in here, so they're credited to " + firstName(x.name) + ".";
+        }).join(" ") }) : null,
         h("button", { class: "btn big", type: "button", text: "+ New entry", onclick: function () { showForm(null); } }),
-        h("button", { class: "btn ghost", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
         h("h2", { text: "Entries" }),
         h("div", { class: "tabs", role: "group", "aria-label": "Show entries" }, [tab("all", "Everyone", everything.length), tab("mine", "Mine", everything.filter(isMine).length)]),
         h("p", { class: "muted small", text: "Anyone on the team can open and edit any entry, even offline. Edits to an entry other people are working on go to a reviewer, who chooses what to keep." }),
@@ -201,11 +306,20 @@
   async function signOut() {
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
-    var unsent = entries.filter(function (e) { return e.sync_state === "pending" || e.sync_state === "conflict"; }).length + photos.filter(function (p) { return !p.complete; }).length;
+    var unsent = entries.filter(function (e) { return (e.sync_state === "pending" || e.sync_state === "conflict") && !heldEntry(e); }).length +
+      photos.filter(function (p) { return !p.complete && !heldPhoto(p); }).length;
     if (unsent && !confirm(unsent + " item(s) haven't uploaded yet and will be lost if you sign out. Sign out anyway?")) return;
     var token = await FieldDB.get("kv", "token");
     if (navigator.onLine && token) FieldSync.api("/logout", { method: "POST", json: {} }, token).catch(function () {});
-    await FieldDB.clear();
+    // Clear this person's data, but keep teammates' unsent work for when they sign in.
+    var keepPhotos = photos.filter(heldPhoto);
+    var keepEntry = {};
+    entries.filter(heldEntry).forEach(function (e) { keepEntry[e.client_uuid] = true; });
+    keepPhotos.forEach(function (p) { keepEntry[p.entry_uuid] = true; });
+    for (var i = 0; i < photos.length; i++) if (keepPhotos.indexOf(photos[i]) < 0) await FieldDB.del("photos", photos[i].uuid);
+    for (var j = 0; j < entries.length; j++) if (!keepEntry[entries[j].client_uuid]) await FieldDB.del("entries", entries[j].client_uuid);
+    var keys = ["token", "user", "auth_error", "last_sync", "pull_since", "pull_full_at"];
+    for (var k = 0; k < keys.length; k++) await FieldDB.del("kv", keys[k]);
     state.user = null;
     showLogin();
   }
@@ -227,7 +341,8 @@
       catalog.businesses.length ? [h("optgroup", { label: "SRCA businesses" }, catalog.businesses.map(function (b) {
         return h("option", { value: "b" + b.id, text: b.name, selected: data.business_id === b.id });
       }))] : []));
-    var typeBox = h("div", { class: "choices", role: "radiogroup", "aria-label": "Entry type" });
+    var typeBox = h("div", { class: "choices", role: "radiogroup", "aria-labelledby": "purpose-label" });
+    var typeGuide = h("p", { class: "muted small type-guide", "aria-live": "polite" });
     var metrics = h("div", { class: "stack" });
 
     function isBusiness() { return what.value.charAt(0) === "b"; }
@@ -237,7 +352,7 @@
       typeBox.replaceChildren.apply(typeBox, allowed.map(function (t) {
         return h("label", { class: "choice" }, [
           h("input", { type: "radio", name: "entry_type", value: t, checked: data.entry_type === t, onchange: function () { data.entry_type = t; drawMetrics(); } }),
-          TYPES[t],
+          h("span", { class: "choice-title", text: TYPES[t] }),
         ]);
       }));
       drawMetrics();
@@ -251,6 +366,7 @@
     }
     function drawMetrics() {
       var t = data.entry_type;
+      typeGuide.textContent = TYPE_GUIDES[t] || "";
       var nodes = [];
       if (t === "visit" || t === "people_served") nodes.push(numField("people_served", "People served", t === "visit" ? "Optional for a visit." : null));
       if (t === "business_metrics") {
@@ -282,8 +398,9 @@
       return "If it doesn't come through, saving will use " + item.name + "'s saved location (approximate).";
     }
     function showGps() {
+      gpsText.className = "gps " + (gotGps ? "ok" : "wait");
       if (gotGps) {
-        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "");
+        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (±\u00a0" + Math.round(data.gps_accuracy_m) + "\u00a0m)" : "");
       } else {
         gpsText.textContent = (gpsProblem || "Getting your location… (outdoors works best; with no signal this can take a minute)") + " " + fallbackText();
       }
@@ -447,12 +564,13 @@
       }
       record.data = Object.assign({}, data);
       record.sync_state = "pending";
+      record.pending_by = state.user && state.user.id; record.pending_by_name = state.user && state.user.name;
       record.outcome = null;
       record.updated_at = new Date().toISOString();
       await FieldDB.put("entries", record);
       for (var i = 0; i < newPhotos.length; i++) {
         var p = newPhotos[i];
-        await FieldDB.put("photos", { uuid: p.uuid, entry_uuid: entryUuid, blob: p.blob, consents: p.consents.map(function (c) {
+        await FieldDB.put("photos", { uuid: p.uuid, entry_uuid: entryUuid, added_by: state.user && state.user.id, added_by_name: state.user && state.user.name, blob: p.blob, consents: p.consents.map(function (c) {
           return { person_name: c.person_name.trim(), consent_given: true, is_minor: !!c.is_minor, guardian_name: c.is_minor ? c.guardian_name.trim() : null, guardian_consent: !!(c.is_minor && c.guardian_consent) };
         }), complete: false, created_at: new Date().toISOString() });
       }
@@ -468,7 +586,7 @@
         h("strong", { text: existing ? "Edit entry" : "New entry" }),
       ]),
       h("main", { class: "page" }, [
-        existing ? h("p", { class: "muted small", text: "Recorded by " + (existing.mine !== false ? "you" : existing.recorded_by_name || "a teammate") + (existing.updated_by_name ? " · last changed by " + existing.updated_by_name : "") + (existing.changed_at ? " · " + when(existing.changed_at) : "") }) : null,
+        existing ? h("p", { class: "muted small", text: "Recorded by " + (existing.mine !== false ? "you" : existing.recorded_by_name || "SRCA staff") + (existing.updated_by_name ? " · last changed by " + existing.updated_by_name : "") + (existing.changed_at ? " · " + when(existing.changed_at) : "") }) : null,
         existing && existing.sync_state === "proposed" ? h("p", { class: "note", text: "Your edit to this entry is waiting for a reviewer. You're seeing your version. Saving again replaces your earlier edit." }) : null,
         existing && existing.base_version && (existing.mine === false || existing.review_status === "approved" || existing.pending_edits) && existing.sync_state !== "proposed"
           ? h("p", { class: "note", text: existing.mine === false
@@ -479,7 +597,9 @@
         h("form", { class: "stack", onsubmit: save, novalidate: true }, [
           h("h2", { text: "What" }),
           h("label", { for: "what", text: "Project or business" }), what,
+          h("span", { class: "group-label", id: "purpose-label", text: "Purpose of visit" }),
           typeBox,
+          typeGuide,
           h("h2", { text: "When and where" }),
           h("label", { for: "entry_date", text: "Date" }), date,
           gpsText,
@@ -510,7 +630,21 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); // ask the phone not to clear saved entries
     var token = await FieldDB.get("kv", "token");
     state.user = await FieldDB.get("kv", "user");
+    await claimUnowned(state.user);
     state.catalog = await FieldDB.get("kv", "catalog");
+    // Opened from the admin site: swap the one-time code in the address for a sign-in.
+    var handoff = /^#handoff=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (handoff) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        var res = await fetch("/field/api/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: handoff[1] }) });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(body.error || "Couldn't sign in from the admin site.");
+        return await signedIn(body);
+      } catch (ex) {
+        if (!token) return showLogin(ex.message);
+      }
+    }
     if (!token || await FieldDB.get("kv", "auth_error")) return showLogin();
     showHome();
     sync(false);

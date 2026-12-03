@@ -33,9 +33,14 @@
 
   // Send entries made or edited on this phone. An edit to an existing entry carries the
   // version (and data) it started from, so the server can tell what this person changed.
-  async function pushEntries(token, report) {
+  // Shared phones: an unsent change is uploaded only while the person who made it is signed
+  // in, so the server credits the right person. pending_by / added_by are set when the change
+  // is saved; records from before this have none and count as the signed-in person's.
+  function heldFrom(uid) { return function (x) { return !!x.pending_by && x.pending_by !== uid; }; }
+
+  async function pushEntries(token, report, uid) {
     var all = await FieldDB.all("entries");
-    var pending = all.filter(function (e) { return e.sync_state === "pending" || e.sync_state === "conflict"; });
+    var pending = all.filter(function (e) { return (e.sync_state === "pending" || e.sync_state === "conflict") && !heldFrom(uid)(e); });
     for (var n = 0; n < pending.length; n++) {
       // Older app versions parked clashing edits as "conflict": send them as proposed edits now.
       var old = pending[n];
@@ -79,8 +84,8 @@
     var s = err.status;
     return s >= 400 && s < 500 && [404, 408, 409, 425, 429].indexOf(s) < 0;
   }
-  async function pushPhotos(token, report, onProgress) {
-    var photos = (await FieldDB.all("photos")).filter(function (p) { return !p.complete && !p.failed; });
+  async function pushPhotos(token, report, onProgress, uid) {
+    var photos = (await FieldDB.all("photos")).filter(function (p) { return !p.complete && !p.failed && !(p.added_by && p.added_by !== uid); });
     for (var k = 0; k < photos.length; k++) {
       var p = photos[k];
       var entry = await FieldDB.get("entries", p.entry_uuid);
@@ -187,9 +192,11 @@
       var token = await FieldDB.get("kv", "token");
       if (!token) return report;
       if (typeof navigator !== "undefined" && navigator.onLine === false) { report.error = "offline"; return report; }
+      var me = await FieldDB.get("kv", "user");
+      var uid = me && me.id;
       try {
-        await pushEntries(token, report);
-        await pushPhotos(token, report, opts && opts.onProgress);
+        await pushEntries(token, report, uid);
+        await pushPhotos(token, report, opts && opts.onProgress, uid);
         await pullEntries(token);
         var cat = await FieldDB.get("kv", "catalog");
         if (!cat || Date.now() - new Date(cat.at).getTime() > 6 * 3600 * 1000) {
@@ -205,5 +212,5 @@
     try { return await running; } finally { running = null; }
   }
 
-  root.FieldSync = { run: run, api: api };
+  root.FieldSync = { run: run, api: api, heldFrom: heldFrom };
 })(self);

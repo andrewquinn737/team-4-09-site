@@ -1,0 +1,17 @@
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
+<%- include("partials/header") %>
+<section class="site-section"><div class="wrap narrow-wrap">
+  <% if (done) { %>
+    <%- include("partials/back-link", { fallback: "/" }) %>
+    <h1>You're signed up. Thank you!</h1>
+    <p class="muted">You'll get occasional emails about what SRCA's work achieves in the Solomon Islands. Every email has a link to stop them.</p>
+    <p><a class="btn" href="/impact">See the latest results</a></p>
+  <% } else { %>
+    <h1>Confirm update emails</h1>
+    <p class="muted">Press the button to start receiving occasional update emails from Solomon Rise &amp; Care Association.</p>
+    <form method="post" action="<%= action %>">
+      <button class="btn" type="submit">Yes, send me updates</button>
+    </form>
+  <% } %>
+</div></section>
+<%- include("partials/footer") %>

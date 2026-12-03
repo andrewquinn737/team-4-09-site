@@ -1,7 +1,7 @@
 <%
   var isAdmin = user.role === "admin";
   var canSend = user.role === "admin" || user.role === "editor";
-  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test", donation_receipt: "Gift thank-you", password_reset: "Password reset" };
+  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test", donation_receipt: "Gift thank-you", password_reset: "Password reset", staff_reply: "Staff reply", newsletter_confirm: "Confirm sign-up" };
   var when = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"; };
 %>
 <%- include("../partials/head") %>
@@ -47,10 +47,11 @@
 
   <section class="panel-card mt16">
     <h2 class="admin-subtitle m0">Send an update to subscribers</h2>
-    <p class="muted"><%= subscribers %> <%= subscribers === 1 ? "person has" : "people have" %> asked for updates. A short monthly email works best: one result with a number, one story, and one way to help (link to <a href="/get-involved#give" target="_blank">Get Involved</a>). Each email starts with "Hi (first name)," and ends with SRCA's postal address and an unsubscribe link, as the law requires.</p>
+    <p class="muted"><%= subscribers %> <%= subscribers === 1 ? "person has" : "people have" %> asked for updates and confirmed by email<%= pendingSubs ? " (" + pendingSubs + " more haven't clicked their confirmation link yet, so they won't get updates)" : "" %>. A short monthly email works best: one result with a number, one story, and one way to help (link to <a href="/get-involved#give" target="_blank">Get Involved</a>). Each email starts with "Hi (first name)," and ends with SRCA's postal address and an unsubscribe link, as the law requires.</p>
     <% if (isAdmin) { %>
       <form method="post" action="/admin/email/newsletter" class="form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <%- include("../partials/ai-draft", { aiUrl: "/admin/email/ai-draft", aiSubject: "nl-subject", aiBody: "nl-body", aiLabel: "Draft it with AI from the latest approved results and stories", aiHint: "e.g. focus on the water project; mention we need volunteers" }) %>
         <div class="field"><label for="nl-subject">Subject</label><input id="nl-subject" name="subject" maxlength="150" required value="<%= draft.subject || "" %>" placeholder="410 more people have safe water at home"></div>
         <div class="field"><label for="nl-body">Message (plain text)</label><textarea id="nl-body" name="body" rows="10" required placeholder="This month our local crew in Kirakira..."><%= draft.body || "" %></textarea></div>
         <label class="check"><input type="checkbox" name="confirm" value="yes"> Send this to all <%= subscribers %> subscribers now</label>
@@ -85,4 +86,5 @@
     </tbody>
   </table></div>
 </div>
+<script src="/js/ai-draft.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>
