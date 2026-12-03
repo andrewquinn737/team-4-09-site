@@ -10,6 +10,13 @@ const payments = require("../lib/payments");
 
 const router = express.Router();
 
+const CONTACT_CELEBRATIONS = {
+  volunteer: "Let's make a difference!",
+  business: "Let's work together!",
+  funder: "Let's work together!",
+  university: "Thank you for applying!",
+};
+
 // Site text (mission, history...) as { key: value }, shared by many pages.
 async function siteText() {
   const { rows } = await pool.query("select key, value from site_text");
@@ -411,7 +418,13 @@ router.get("/give/thanks", page(async (req, res) => {
   const text = await siteText();
   const id = String(req.query.session_id || "");
   const d = /^cs_[A-Za-z0-9_]+$/.test(id) ? await payments.confirmSession(id, { orgEmail: text.contact_email, siteUrl: res.locals.siteUrl }) : null;
-  res.render("donate-thanks", { title: "Thank you", d, dollars: payments.dollars });
+  res.set("Cache-Control", "no-store");
+  res.render("donate-thanks", {
+    title: "Thank you", d, dollars: payments.dollars,
+    celebration: d?.status === "paid"
+      ? { id: `donation-${d.id}`, message: "Thank you for your support!" }
+      : null,
+  });
 }));
 
 // Stripe's report of each payment. Signed with STRIPE_WEBHOOK_SECRET; needs the raw body.
@@ -518,12 +531,16 @@ router.post("/contact", csrf, page(async (req, res) => {
   const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
   await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
   req.session.inquiryFirstName = values.name.split(" ")[0];
+  req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We'll be in touch soon!";
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice
 }));
 
 router.get("/contact/thanks", (req, res) => {
   const firstName = req.session?.inquiryFirstName || "";
-  res.render("contact-thanks", { title: "Thank you", firstName });
+  const message = req.session?.inquiryCelebration;
+  if (message) delete req.session.inquiryCelebration;
+  res.set("Cache-Control", "no-store");
+  res.render("contact-thanks", { title: "Thank you", firstName, celebration: message ? { message } : null });
 });
 
 module.exports = router;
