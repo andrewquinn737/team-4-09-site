@@ -31,10 +31,10 @@
       <a class="btn btn-ghost" href="<%= p.href || "/contact?type=" + p.type %>"><%= p.cta || "Get in touch" %> <%- icon("arrow", 18) %></a>
     </div>
   <% }) %>
-</div></section>
+</div>
 
 <% if (campaign) { %>
-<section class="site-section site-section-sand"><div class="wrap">
+<div class="wrap involved-campaign">
   <div class="campaign-card">
     <div>
       <span class="eyebrow"><%= t("involved.current-goal", "Current goal") %></span>
@@ -48,10 +48,11 @@
       <a class="btn btn-sun mt12" href="/give/donate?campaign=<%= campaign.id %>"><%= t("involved.give-to-this-goal", "Give to this goal") %> <%- icon("arrow", 18) %></a>
     </div>
   </div>
-</div></section>
+</div>
 <% } %>
+</section>
 
-<section class="site-section site-section-sand" id="give"><div class="wrap">
+<section class="site-section" id="give"><div class="wrap">
   <div class="section-heading">
     <span class="eyebrow"><%= t("involved.give", "Give") %></span>
     <h2><%= t("involved.choose-your-gift", "Choose your gift.") %></h2>
