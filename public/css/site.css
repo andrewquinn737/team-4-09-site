@@ -1161,6 +1161,10 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   .interior-hero-waved { --hero-wave-clearance: 56px; }
 }
 
+.interior-hero:has(+ .staff-founders) .interior-hero-photo img {
+  object-position: 45% 35%;
+}
+
 /* Shared pillar sections. Keep the hero and CTA on their existing color tokens. */
 .pillar-page {
   --pillar-approach-bg: #EAF3E2;
