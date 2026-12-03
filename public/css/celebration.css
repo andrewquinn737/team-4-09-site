@@ -2,6 +2,7 @@
   --sail-time: 6.6s;
   --boat-width: 208px;
   --water-height: 48px;
+  --water-tile-width: 128px;
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -13,7 +14,7 @@
   position: absolute;
   inset: auto 0 0;
   height: var(--water-height);
-  background: url("/img/celebration-water.svg") repeat-x bottom left / 128px 100%;
+  background: url("/img/celebration-water.svg") repeat-x bottom left / var(--water-tile-width) 100%;
   animation:
     celebration-tide var(--sail-time) ease-in-out both,
     celebration-waves 8s steps(64) infinite;
@@ -89,7 +90,7 @@
   13%, 89% { transform: translateY(0); }
 }
 
-@keyframes celebration-waves { to { background-position-x: -128px; } }
+@keyframes celebration-waves { to { background-position-x: calc(-1 * var(--water-tile-width)); } }
 
 @keyframes celebration-cross {
   0%, 12% { transform: translateX(calc(-100% - 16px)); }
@@ -172,10 +173,41 @@
   74%, 100% { transform: translate(var(--drift), 24px) rotate(250deg); }
 }
 
-@media (max-width: 600px) {
-  .celebration { --boat-width: min(164px, 70vw); --water-height: 36px; }
-  .celebration--donation { --boat-width: min(218px, 72vw); }
-  .celebration__bubble { font-size: .875rem; }
+@media (max-width: 899.98px) {
+  .celebration {
+    --boat-width: 138px;
+    --water-height: 36px;
+    /* Keep the SVG's 128:48 ratio so the repeated tiles have no side padding. */
+    --water-tile-width: 96px;
+  }
+
+  /* Keep the overlay bottom anchored as mobile browser controls expand or retract. */
+  @supports (height: 100dvh) {
+    .celebration { top: auto; height: 100dvh; }
+  }
+
+  .celebration--donation { --boat-width: 180px; }
+  .celebration__crossing {
+    bottom: calc(var(--water-height) - 5px);
+    animation-name: celebration-cross-mobile;
+  }
+  /* The donation SVG has extra transparent space below its hull. */
+  .celebration--donation .celebration__crossing { bottom: calc(var(--water-height) - 9px); }
+
+  .celebration__boat::after {
+    width: 16px;
+    box-shadow: 22px 3px white, 68px 2px white, 84px -1px var(--wave);
+  }
+  .celebration__bubble { padding: 4px 7px; font-size: .8125rem; }
+  .celebration__bubble::after { width: 8px; height: 7px; }
+
+  /* Clear the hull and its effects before the tide begins to drop. */
+  @keyframes celebration-cross-mobile {
+    0%, 13% { transform: translateX(calc(-100% - 32px)); }
+    33% { transform: translateX(max(8px, calc(30vw - 50%))); }
+    72% { transform: translateX(min(calc(100vw - 100% - 8px), calc(70vw - 50%))); }
+    89%, 100% { transform: translateX(calc(100vw + 32px)); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -183,7 +215,7 @@
   .celebration__boat,
   .celebration__bubble::after { display: none; }
 
-  .celebration__crossing {
+  .celebration .celebration__crossing {
     left: 12px;
     right: 12px;
     bottom: max(16px, env(safe-area-inset-bottom));
