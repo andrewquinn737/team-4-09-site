@@ -1,5 +1,5 @@
 <% if (celebration) { %>
-  <div class="celebration<%= celebration.variant === 'donation' ? ' celebration--donation' : '' %>" data-celebration="<%= celebration.id || '' %>" hidden>
+  <div class="celebration<%= celebration.variant === 'donation' ? ' celebration--donation' : '' %>" data-celebration="<%= celebration.id || '' %>"<% if (celebration.manual) { %> data-manual<% } %> hidden>
     <div class="celebration__water" aria-hidden="true"></div>
     <div class="celebration__crossing">
       <div class="celebration__bubble"><span role="status"></span></div>

@@ -6,8 +6,11 @@
   var presetAmounts = levels.map(function (l) { return String(l.amount); });
   var isOther = values.amount === "other" || (values.amount && presetAmounts.indexOf(values.amount) === -1);
   var toGoal = campaign && values.campaign === String(campaign.id);
+  // Until Stripe is connected (Admin > Donations) the payment form is a preview whose button
+  // plays the thank-you animation; nothing typed is sent and nothing is charged.
+  var preview = !demoMode && !online;
 %>
-<%- include("partials/head", { backHistoryUnsafe: true }) %>
+<%- include("partials/head", { backHistoryUnsafe: true, extraHead: preview ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroBack: "/get-involved#give",
@@ -141,4 +144,5 @@
     </div>
   </aside>
 </div></section>
+<% if (preview) { %><%- include("partials/celebration", { celebration: { manual: true, variant: "donation", message: t("donate.preview-thank-you", "THANK YOU!!!") } }) %><% } %>
 <%- include("partials/footer", { extraScripts: '<script src="/js/donate.js?v=' + v + '" defer></script>' }) %>
