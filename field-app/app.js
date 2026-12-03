@@ -52,7 +52,8 @@
     state.syncing = false; state.progress = {}; state.lastReport = report;
     state.catalog = await FieldDB.get("kv", "catalog");
     if (report.error === "auth") return showLogin("Your sign-in has expired or was turned off. Please sign in again; your saved entries are kept.");
-    if (manual && report.error === "offline") toast("No connection. Entries are saved on this phone and will upload later.");
+    if (report.photoErrors) toast(report.photoErrors + " photo" + (report.photoErrors === 1 ? "" : "s") + " couldn't upload. Open the entry marked “Photo problem” to see why.");
+    else if (manual && report.error === "offline") toast("No connection. Entries are saved on this phone and will upload later.");
     else if (manual && report.error) toast("Couldn't finish syncing: " + report.error);
     else if (manual) toast("Up to date.");
     if (current === "home") showHome();
@@ -114,22 +115,28 @@
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
     var waiting = entries.filter(function (e) { return e.sync_state === "pending"; }).length;
-    var photoWaiting = photos.filter(function (p) { return !p.complete; }).length;
+    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed; }).length;
+    var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
     var parts = [navigator.onLine ? "Online" : "Offline"];
     if (state.syncing) parts.push("syncing…");
     if (waiting) parts.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload");
     if (photoWaiting) parts.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting");
-    if (!waiting && !photoWaiting) parts.push("everything uploaded");
+    if (photoFailed) parts.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload");
+    if (!waiting && !photoWaiting && !photoFailed) parts.push("everything uploaded");
     parts.push("last synced " + ago(last));
     statusEl.textContent = parts.join(" · ");
     statusEl.className = "status " + (navigator.onLine ? "online" : "offline");
   }
 
+  function failedPhoto(e, photos) {
+    return photos.find(function (p) { return p.entry_uuid === e.client_uuid && p.failed; }) || null;
+  }
   function badge(e, photos) {
     var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
-    var unsent = mine.filter(function (p) { return !p.complete; }).length;
+    var unsent = mine.filter(function (p) { return !p.complete && !p.failed; }).length;
     if (e.sync_state === "conflict") return h("span", { class: "badge warn", text: "Needs your choice" });
+    if (mine.some(function (p) { return p.failed; })) return h("span", { class: "badge warn", text: "Photo problem" });
     if (e.sync_state === "pending") return h("span", { class: "badge", text: "Saved on phone" });
     if (state.progress[e.client_uuid] != null) return h("span", { class: "badge", text: "Uploading " + Math.round(state.progress[e.client_uuid] * 100) + "%" });
     if (unsent) return h("span", { class: "badge", text: unsent + " photo" + (unsent === 1 ? "" : "s") + " waiting" });
@@ -150,6 +157,7 @@
           h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
           e.review_status === "rejected" && e.review_note ? h("small", { class: "bad-text", text: "Reviewer: " + e.review_note }) : null,
           e.last_error ? h("small", { class: "bad-text", text: e.last_error }) : null,
+          failedPhoto(e, photos) ? h("small", { class: "bad-text", text: "Photo couldn't upload: " + failedPhoto(e, photos).last_error }) : null,
         ]),
         badge(e, photos),
       ])]);
@@ -293,6 +301,27 @@
     function photoCard(p, saved) {
       var img = h("img", { alt: "Photo " + (p.consents && p.consents.length ? "of " + p.consents.map(function (c) { return c.person_name; }).join(", ") : ""), width: "96", height: "72" });
       img.src = URL.createObjectURL(p.blob);
+      if (saved && p.failed) {
+        return h("div", { class: "photo" }, [img, h("div", { class: "stack grow" }, [
+          h("span", { class: "bad-text", text: "Couldn't upload: " + (p.last_error || "the server refused it.") }),
+          h("button", { class: "btn ghost small", type: "button", text: "Try again", onclick: async function () {
+            p.failed = false; p.last_error = null;
+            await FieldDB.put("photos", p);
+            drawPhotos();
+            if (!navigator.onLine) return toast("It will try again when you have a signal.");
+            await sync(false);
+            Object.assign(p, await FieldDB.get("photos", p.uuid)); // show how the retry went
+            if (current === "form") drawPhotos();
+            if (p.complete) toast("Photo uploaded.");
+          } }),
+          h("button", { class: "link", type: "button", text: "Remove photo", onclick: async function () {
+            if (!confirm("Remove this photo from the phone? It hasn't been uploaded.")) return;
+            await FieldDB.del("photos", p.uuid);
+            photos.splice(photos.indexOf(p), 1);
+            drawPhotos();
+          } }),
+        ])]);
+      }
       if (saved) {
         return h("div", { class: "photo" }, [img, h("span", { class: "muted", text: (p.complete ? "Uploaded" : "Waiting to upload") + " · " + (p.consents.length ? p.consents.length + " person(s), consent recorded" : "No people shown") })]);
       }
