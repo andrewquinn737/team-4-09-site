@@ -381,44 +381,61 @@ function checkoutLimit(req) {
   return true;
 }
 
-router.post("/give/donate", csrf, page(async (req, res) => {
-  const opts = await donateOptions();
-  const b = req.body;
-  const values = {
+function donationValues(b) {
+  return {
     amount: String(b.amount || ""), custom: String(b.custom || "").trim(), campaign: String(b.campaign || ""),
     frequency: b.frequency === "monthly" ? "monthly" : "one_time", cover: b.cover === "yes" ? "yes" : "",
     name: String(b.name || "").trim(), email: String(b.email || "").trim(), newsletter: b.newsletter === "yes" ? "yes" : "",
   };
-  const errors = {};
+}
+
+function donationDollars(values) {
   const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
-  const dollarsIn = Number(raw);
-  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollarsIn < payments.MIN_DOLLARS || dollarsIn > payments.MAX_DOLLARS) {
-    errors.amount = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
+  const dollars = Number(raw);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
+    return null;
   }
+  return dollars;
+}
+
+const donationAmountError = `Choose an amount from $${payments.MIN_DOLLARS} to $${payments.MAX_DOLLARS.toLocaleString("en-US")}. For a larger gift, please contact us.`;
+
+router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
+  if (!donationDemoMode) return next();
+  const values = donationValues(req.body);
+  if (donationDollars(values) === null) {
+    return renderDonate(res, await donateOptions(), values, { amount: donationAmountError }, 400);
+  }
+
+  const id = randomUUID();
+  req.session.demoDonationId = id;
+  return req.session.save((err) => {
+    if (err) return next(err);
+    res.redirect(303, `/give/thanks?demo=${id}`);
+  });
+}));
+
+router.post("/give/donate", csrf, page(async (req, res) => {
+  const opts = await donateOptions();
+  const values = donationValues(req.body);
+  if (donationDemoMode) {
+    return renderDonate(res, opts, values, { form: "Secure payment is unavailable in demo mode. Use Simulate successful donation to continue." }, 400);
+  }
+
+  const errors = {};
+  const dollarsIn = donationDollars(values);
+  if (dollarsIn === null) errors.amount = donationAmountError;
   if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) {
-    errors.email = donationDemoMode ? "Enter a valid email." : "Enter a valid email so we can send your receipt.";
+    errors.email = "Enter a valid email so we can send your receipt.";
   }
-  if (!donationDemoMode) {
-    if (b.demo === "1") {
-      errors.form = "Demo mode has ended. Please review the form before submitting again.";
-    } else if (!payments.configured()) {
-      errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
-    }
+  if (req.body.demo === "1") {
+    errors.form = "Demo mode has ended. Please review the form before submitting again.";
+  } else if (!payments.configured()) {
+    errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we'll reply with how to give.";
   }
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);
-
-  if (donationDemoMode) {
-    const id = randomUUID();
-    req.session.demoDonationId = id;
-    return req.session.save((err) => {
-      if (err) {
-        return renderDonate(res, opts, values, { form: "We couldn't submit your test donation. Please try again." }, 500);
-      }
-      res.redirect(303, `/give/thanks?demo=${id}`);
-    });
-  }
 
   // A gift option only counts if its amount wasn't changed; a goal only while it's showing.
   const level = values.amount !== "other" ? opts.levels.find((l) => Number(l.amount) === dollarsIn) || null : null;
