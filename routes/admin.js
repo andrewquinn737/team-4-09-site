@@ -40,6 +40,7 @@ router.use(async (req, res, next) => {
         (select count(distinct i.contact_id) from inquiries i join contacts c on c.id = i.contact_id where not c.is_spam
            and i.first_response_at is null and business_days_between(i.submitted_at::date, current_date) >= 5)::int as overdue,
         (select count(*) from field_entries where review_status = 'pending')::int as pending,
+        (select count(*) from uni_applications a join contacts c on c.id = a.contact_id where a.status = 'new' and not c.is_spam)::int as "uniNew",
         (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed"`);
     res.locals.navCounts = rows[0];
   } catch (err) {
@@ -681,6 +682,7 @@ router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
 router.use("/email", require("./admin-email"));
 router.use("/ai", require("./admin-ai"));
+router.use("/university", requireLogin, require("./admin-university"));
 
 // Open the field app as an admin: make a one-time code (2 minutes) and send the browser to
 // /field, which swaps it for its own device token (routes/field.js /api/handoff). The device

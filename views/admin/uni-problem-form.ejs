@@ -1,0 +1,66 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var isNew = !pr.id;
+  var v = function (k) { return pr[k] == null ? "" : pr[k]; };
+  function err(k) { return errors[k] ? '<p class="field-error" role="alert">' + String(errors[k]).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</p>" : ""; }
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/university" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= isNew ? "New problem" : pr.title %></h1>
+    <% if (!isNew) { %><div class="btn-row"><span class="tag"><%= board.labelOf(board.STATUSES, pr.status) %></span><a class="btn btn-ghost btn-small" href="/university-projects/<%= pr.slug %>" target="_blank" rel="noopener"><%= pr.status === "open" || pr.status === "in_progress" ? "View on the board ↗" : "Preview ↗" %></a></div><% } %>
+  </div>
+  <p class="muted">Write it for a student who has never been to the Solomon Islands: what the problem is, who it affects, what's been tried, and what a good result looks like. Only facts you know: leave out anything not yet confirmed.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (Object.keys(errors).length) { %><p class="alert" role="alert">Please fix the highlighted parts. Nothing was saved.</p><% } %>
+
+  <form class="form" method="post" action="<%= isNew ? "/admin/university/problems/new" : "/admin/university/problems/" + pr.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset <%= canEdit ? "" : "disabled" %>>
+    <div class="story-grid">
+      <section class="panel-card">
+        <h2>The problem</h2>
+        <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="140" required value="<%= v("title") %>" placeholder="e.g. Low-cost rainwater filter for village tanks"><%- err("title") %></div>
+        <div class="field"><label for="summary">Summary <span class="muted">(1–2 sentences for the board's card)</span></label><textarea id="summary" name="summary" rows="3" maxlength="400" required><%= v("summary") %></textarea><%- err("summary") %></div>
+        <div class="field"><label for="problem">The problem in full</label><textarea id="problem" name="problem" rows="10" maxlength="10000"><%= v("problem") %></textarea><%- err("problem") %>
+          <p class="muted site-text-hint">Blank line between paragraphs. <code>**bold**</code>, <code>[words](https://…)</code> for a link, <code>- </code> for a list, <code>## </code> for a small heading.</p></div>
+        <div class="field"><label for="deliverables">What we hope a team will deliver</label><textarea id="deliverables" name="deliverables" rows="5" maxlength="5000"><%= v("deliverables") %></textarea></div>
+      </section>
+      <div class="story-side">
+        <section class="panel-card">
+          <h2>On the board</h2>
+          <div class="field"><label for="status">Status</label><select id="status" name="status"><% board.STATUSES.forEach(function (s) { %><option value="<%= s[0] %>" <%= pr.status === s[0] ? "selected" : "" %>><%= s[1] %></option><% }) %></select></div>
+          <div class="field"><label for="pillar_id">Area of work</label><select id="pillar_id" name="pillar_id"><option value="">None</option><% pillars.forEach(function (p) { %><option value="<%= p.id %>" <%= pr.pillar_id === p.id ? "selected" : "" %>><%= p.name %></option><% }) %></select></div>
+          <div class="field"><label for="slug">Address</label><input id="slug" name="slug" maxlength="80" value="<%= v("slug") %>" placeholder="made from the title"><%- err("slug") %><p class="muted site-text-hint">/university-projects/<%= v("slug") || "…" %></p></div>
+          <div class="field"><label for="sort_order">Order on the board</label><input id="sort_order" name="sort_order" type="number" min="-999" max="999" value="<%= v("sort_order") || 0 %>"></div>
+        </section>
+        <section class="panel-card mt16">
+          <h2>Details</h2>
+          <div class="field"><label for="skills">Skills that help</label><input id="skills" name="skills" maxlength="300" value="<%= v("skills") %>" placeholder="e.g. civil engineering, water quality"></div>
+          <div class="field"><label for="timeframe">Time needed</label><input id="timeframe" name="timeframe" maxlength="200" value="<%= v("timeframe") %>" placeholder="e.g. one semester"></div>
+          <div class="field"><label for="location">Where</label><input id="location" name="location" maxlength="200" value="<%= v("location") %>" placeholder="e.g. Malaita Province (remote work is fine)"></div>
+          <div class="field"><label for="support_note">Support from SRCA</label><textarea id="support_note" name="support_note" rows="3" maxlength="500"><%= v("support_note") %></textarea></div>
+        </section>
+      </div>
+    </div>
+    <% if (canEdit) { %><div class="sticky-save"><button class="btn" type="submit"><%= isNew ? "Save problem" : "Save changes" %></button><a class="btn btn-ghost" href="/admin/university">Cancel</a></div><% } %>
+    </fieldset>
+  </form>
+
+  <% if (!isNew) { %>
+    <section class="panel-card mt28">
+      <h2>Applications (<%= apps.length %>)</h2>
+      <% if (!apps.length) { %><p class="muted">None yet.</p><% } else { %>
+        <ul class="crm-notes"><% apps.forEach(function (a) { %><li><a href="/admin/university/applications/<%= a.id %>"><strong><%= a.name %></strong></a>, <%= a.university %> · <%= board.labelOf(board.APP_STATUSES, a.status) %> · <%= a.score_total == null ? "not scored" : a.score_total + " / " + board.MAX_TOTAL %></li><% }) %></ul>
+      <% } %>
+    </section>
+    <% if (user.role === "admin" && !apps.length) { %>
+      <form method="post" action="/admin/university/problems/<%= pr.id %>/delete" class="mt16" data-confirm="Delete the problem &quot;<%= pr.title %>&quot;?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-small" type="submit">Delete problem</button>
+      </form>
+    <% } %>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

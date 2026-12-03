@@ -3312,9 +3312,16 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
   .records-table td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: #6b6a64; }
 }
 
-/* ---- Field app link in the admin rail (a form button that looks like the link above) ---- */
+/* ---- Rail: "View public site" and "Open the field app" look like the other rail items ---- */
 .admin-nav-field { margin: 0; }
-.admin-body .admin-nav-field .admin-nav-public { margin-top: 6px; border-top: 0; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: .875rem; text-align: left; margin-left: 18px; }
+.admin-nav-out { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+.admin-nav .admin-nav-btn { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--ink); font-weight: 600; }
+.admin-body .admin-nav .admin-nav-btn { min-height: 34px; padding: 0 18px 0 15px; border-radius: 0; border-left: 3px solid transparent; color: var(--a-rail-text); font-size: .875rem; }
+.admin-body .admin-nav .admin-nav-btn svg { color: var(--a-rail-dim); width: 17px; height: 17px; flex: none; }
+.admin-body .admin-nav .admin-nav-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
+.admin-body .admin-nav .admin-nav-btn:hover svg { color: #fff; }
+.admin-nav .admin-nav-btn:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.admin-nav-ext { margin-left: auto; opacity: .6; font-weight: 400; }
 
 /* ---- CRM: spam, AI summaries, replies ---- */
 .spam-box { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: #fff6e5; border: 1px solid #f0d49a; }
@@ -3336,3 +3343,32 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .site-text-hide { font-size: .85rem; color: var(--muted); margin-top: 4px; }
 .site-text-field:has(.site-text-hide input:checked) :is(input:not([type=checkbox]), textarea) { opacity: .5; }
 .version-diffs { margin: 6px 0 0; padding-left: 18px; font-size: .875rem; display: grid; gap: 4px; }
+
+/* ---- University Project Board ---- */
+.uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+.uni-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
+.uni-card h3 { margin: 0; }
+.uni-card p { margin: 0; }
+.uni-card:hover h3 { text-decoration: underline; }
+.uni-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .875rem; }
+.uni-facts { display: grid; gap: 2px; font-size: .9rem; }
+.uni-more { margin-top: auto; padding-top: 6px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; color: var(--blue, #1f4e8c); }
+.uni-empty { max-width: 40rem; }
+.uni-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.uni-brief .cp-text { margin: 0 0 24px; }
+.uni-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.uni-details dt { font-weight: 600; }
+.uni-details dd { margin: 0; }
+.uni-apply { position: sticky; top: 90px; }
+@media (max-width: 860px) { .uni-layout { grid-template-columns: 1fr; } .uni-apply { position: static; } }
+@media (max-width: 480px) { .uni-details { grid-template-columns: 1fr; } .uni-details dd { margin-bottom: 6px; } }
+.rubric-row { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line, #e3e7ee); }
+.rubric-scale { display: flex; gap: 6px; }
+.rubric-scale label { position: relative; }
+.rubric-scale input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.rubric-scale span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line, #cfd6e0); font-weight: 600; }
+.rubric-scale input:checked + span { background: var(--navy, #1b2f4b); color: #fff; border-color: transparent; }
+.rubric-scale input:focus-visible + span { outline: 3px solid var(--sun, #f2b632); outline-offset: 2px; }
+.rubric-total { font-weight: 600; }
+.tabs-inline a.is-active { font-weight: 700; text-decoration: none; color: inherit; }
+.rubric fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
