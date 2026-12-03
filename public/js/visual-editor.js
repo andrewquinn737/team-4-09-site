@@ -1,7 +1,8 @@
 // Admin > Pages & stories > Visual editor (views/partials/visual-editor.ejs). The public site runs
 // in the frame in edit mode (public/js/visual-frame.js). Clicking anything there selects it; the
-// panel above the frame shows its wording (to edit) and the colors of the area it's in. The AI
-// chat proposes wording changes for the page; nothing is saved until staff press Apply.
+// panel below the frame shows its wording (to edit) and the colors of the area it's in (swatches,
+// any-color picker and a color wheel). The AI chat proposes wording, colors, new sections for a
+// page built in the admin, or a new draft page; nothing is saved until staff press Apply.
 (function () {
   var root = document.getElementById("visual");
   if (!root) return;
@@ -12,7 +13,7 @@
   var kindEl = $("ve-kind"), whereEl = $("ve-where"), editBox = $("ve-edit"), valueEl = $("ve-value"), helpEl = $("ve-help");
   var hideRow = $("ve-hide-row"), hideEl = $("ve-hide"), origEl = $("ve-orig"), saveBtn = $("ve-save"), resetBtn = $("ve-reset");
   var adminLink = $("ve-admin"), infoEl = $("ve-info"), goLink = $("ve-go"), statusEl = $("ve-status");
-  var page = { path: "/", title: "", keys: [] }, current = null, block = null, pending = null, quiet = false;
+  var page = { path: "/", title: "", keys: [], areas: [] }, current = null, block = null, pending = null, quiet = false;
 
   function post(url, data) {
     return fetch(url, {
@@ -28,7 +29,7 @@
   function show(el, on) { el.hidden = !on; }
   function keepInView() {
     var r = panel.getBoundingClientRect();
-    if (r.top < 0 || r.top > window.innerHeight - 120) panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (r.top > window.innerHeight - 140) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   // ---- The selection ------------------------------------------------------------------------------
@@ -78,7 +79,7 @@
     } else if (d.fixed) {
       fillInfo("Filled in automatically", "“" + d.fixed + "” is worked out by the website (a number, date, list or label from the records), so it can't be typed over here. Its colors can still be changed.");
     } else if (d.isBlock && d.block) {
-      fillInfo(d.block.label, "Change this area's colors on the right.");
+      fillInfo(d.block.label, "Change this area's colors with the swatches or the color wheel.");
     } else {
       fillInfo("This part of the page", "There's no wording to change here. You can still change the colors of the area it's in.");
     }
@@ -136,13 +137,93 @@
     pickr.addEventListener("input", function () { choose(which === "Text" ? "fg" : "bg", pickr.value.toUpperCase()); });
     host.appendChild(pickr);
   }
-  function drawSwatches() { swatches($("vcol-bg"), BG, "Background"); swatches($("vcol-fg"), FG, "Text"); }
+  function drawSwatches() { swatches($("vcol-bg"), BG, "Background"); swatches($("vcol-fg"), FG, "Text"); syncWheel(); }
   function choose(which, value) {
     chosen[which] = value;
     drawSwatches();
     if (block) tell({ type: "srca-preview", selector: block.selector, bg: chosen.bg, fg: finalFg() });
     colStatus.textContent = "Preview only. Press Save colors to keep it.";
   }
+  // ---- Color wheel: hue around the circle, strength out from the middle, brightness slider -------
+  var canvas = $("vw-canvas"), dot = $("vw-dot"), light = $("vw-light"), hexEl = $("vw-hex");
+  var wheelFor = "bg", dragging = false, hsv = { h: 0, s: 0, v: 1 };
+  function hsvHex(h, s, v) {
+    var f = function (n) { var k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return "#" + [f(5), f(3), f(1)].map(function (x) { return ("0" + Math.round(x * 255).toString(16)).slice(-2); }).join("").toUpperCase();
+  }
+  function hexHsv(hx) {
+    var r = parseInt(hx.substr(1, 2), 16) / 255, g = parseInt(hx.substr(3, 2), 16) / 255, b = parseInt(hx.substr(5, 2), 16) / 255;
+    var max = Math.max(r, g, b), d = max - Math.min(r, g, b), h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+  }
+  function drawWheel() {
+    var ctx = canvas.getContext("2d"), n = canvas.width, c = n / 2, img = ctx.createImageData(n, n);
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      var dx = x - c, dy = y - c, r = Math.sqrt(dx * dx + dy * dy) / c, i = (y * n + x) * 4;
+      if (r > 1) continue;
+      var hx = hsvHex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r, hsv.v);
+      img.data[i] = parseInt(hx.substr(1, 2), 16); img.data[i + 1] = parseInt(hx.substr(3, 2), 16); img.data[i + 2] = parseInt(hx.substr(5, 2), 16);
+      img.data[i + 3] = r > 0.985 ? Math.round((1 - r) / 0.015 * 255) : 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  function placeDot(show) {
+    var a = hsv.h * Math.PI / 180, size = canvas.getBoundingClientRect().width || 130, rad = size / 2;
+    dot.style.left = (rad + Math.cos(a) * hsv.s * rad) + "px";
+    dot.style.top = (rad + Math.sin(a) * hsv.s * rad) + "px";
+    dot.style.background = hsvHex(hsv.h, hsv.s, hsv.v);
+    dot.hidden = !show;
+  }
+  function syncWheel() {
+    if (dragging || !canvas) return;
+    var cur = wheelFor === "fg" ? finalFg() : chosen.bg;
+    if (cur) {
+      var was = hsv.v; hsv = hexHsv(cur);
+      light.value = String(Math.round(hsv.v * 100));
+      if (Math.abs(was - hsv.v) > 0.004) drawWheel();
+      hexEl.textContent = cur;
+    } else {
+      hexEl.textContent = wheelFor === "fg" ? "Automatic" : "Original";
+    }
+    placeDot(Boolean(cur));
+  }
+  function fromWheel(e) {
+    var r = canvas.getBoundingClientRect(), rad = r.width / 2;
+    var dx = e.clientX - r.left - rad, dy = e.clientY - r.top - rad;
+    hsv.h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    hsv.s = Math.min(1, Math.sqrt(dx * dx + dy * dy) / rad);
+    if (hsv.v < 0.05) { hsv.v = 1; light.value = "100"; drawWheel(); }
+    pickFromWheel();
+  }
+  function pickFromWheel() {
+    var hx = hsvHex(hsv.h, hsv.s, hsv.v);
+    hexEl.textContent = hx; placeDot(true);
+    choose(wheelFor, hx);
+  }
+  if (canvas) {
+    drawWheel();
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!block) return;
+      dragging = true; canvas.setPointerCapture(e.pointerId); fromWheel(e);
+    });
+    canvas.addEventListener("pointermove", function (e) { if (dragging) fromWheel(e); });
+    var stop = function () { if (dragging) { dragging = false; syncWheel(); } };
+    canvas.addEventListener("pointerup", stop); canvas.addEventListener("pointercancel", stop);
+    light.addEventListener("input", function () {
+      hsv.v = Number(light.value) / 100; drawWheel();
+      if (block && (wheelFor === "fg" ? chosen.fg : chosen.bg)) { dragging = true; pickFromWheel(); dragging = false; }
+    });
+    var target = function (which) {
+      wheelFor = which;
+      $("vw-bg").setAttribute("aria-pressed", String(which === "bg"));
+      $("vw-fg").setAttribute("aria-pressed", String(which === "fg"));
+      syncWheel();
+    };
+    $("vw-bg").addEventListener("click", function () { target("bg"); });
+    $("vw-fg").addEventListener("click", function () { target("fg"); });
+  }
+
   function setBlock(b) {
     block = b;
     show(col, Boolean(b));
@@ -179,7 +260,7 @@
     if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
     var d = e.data;
     if (d.type === "srca-page") {
-      page = { path: d.path || "/", title: d.title || "", keys: d.keys || [] };
+      page = { path: d.path || "/", title: d.title || "", keys: d.keys || [], areas: d.areas || [] };
       openLink.href = page.path;
       var match = Array.prototype.filter.call(pickSel.options, function (o) { return o.value === page.path.split("?")[0]; })[0];
       if (match) pickSel.value = match.value;
@@ -209,37 +290,102 @@
     log.appendChild(p); log.scrollTop = log.scrollHeight;
     return p;
   }
-  function proposal(changes) {
-    var wrap = document.createElement("div");
-    wrap.className = "visual-proposal";
-    changes.forEach(function (c, i) {
-      var row = document.createElement("label");
-      row.className = "visual-change";
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function sw(color) { var x = el("span", "visual-sw"); if (color) x.style.background = color; else x.textContent = ""; return x; }
+  function sectionList(pg) {
+    var ul = el("ul", "visual-sections");
+    (pg.blocks || []).slice(0, 12).forEach(function (b) {
+      ul.appendChild(el("li", null, (BLOCK_NAMES[b.type] || "Section") + (b.heading || b.quote ? ": " + (b.heading || b.quote).slice(0, 60) : "")));
+    });
+    return ul;
+  }
+  var BLOCK_NAMES = { text: "Text", image_text: "Photo and text", cards: "Cards", quote: "Quote", photo: "Wide photo", button: "Button banner" };
+  // One reply's proposals, each with a tick box: wording, colors, a built page's new content, a new page.
+  function proposal(d) {
+    var items = [];
+    (d.changes || []).forEach(function (c) { items.push({ kind: "text", c: c }); });
+    (d.styles || []).forEach(function (st) { items.push({ kind: "style", s: st }); });
+    if (d.pageUpdate) items.push({ kind: "page", p: d.pageUpdate });
+    if (d.newPage) items.push({ kind: "new", p: d.newPage });
+    if (!items.length) return;
+    var wrap = el("div", "visual-proposal"), previewed = false;
+    items.forEach(function (it, i) {
+      var row = el("label", "visual-change");
       var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.dataset.i = i;
-      var txt = document.createElement("span");
-      var k = document.createElement("strong"); k.textContent = c.kind || "Text";
-      var was = document.createElement("span"); was.className = "visual-was"; was.textContent = c.was;
-      var now = document.createElement("span"); now.className = "visual-now"; now.textContent = c.hide ? "(hide this)" : c.value;
-      txt.appendChild(k); txt.appendChild(was); txt.appendChild(now);
+      var txt = el("span");
+      if (it.kind === "text") {
+        txt.appendChild(el("strong", null, it.c.kind || "Text"));
+        txt.appendChild(el("span", "visual-was", it.c.was));
+        txt.appendChild(el("span", "visual-now", it.c.hide ? "(hide this)" : it.c.value));
+        row.addEventListener("mouseenter", function () { tell({ type: "srca-flash", keys: [it.c.key], scroll: true }); });
+      } else if (it.kind === "style") {
+        var st = it.s;
+        txt.appendChild(el("strong", null, "Colors" + (st.scope === "*" ? " (every page)" : "")));
+        txt.appendChild(el("span", null, st.label));
+        var line = el("span", "visual-now");
+        line.appendChild(document.createTextNode("Background ")); line.appendChild(sw(st.bg || st.wasBg)); line.appendChild(document.createTextNode((st.bg || "original") + " · Text "));
+        line.appendChild(sw(st.fg || st.wasFg)); line.appendChild(document.createTextNode(st.fg || "automatic"));
+        txt.appendChild(line);
+        row.addEventListener("mouseenter", function () {
+          previewed = true;
+          tell({ type: "srca-select-selector", selector: st.selector });
+          tell({ type: "srca-preview", selector: st.selector, bg: st.bg, fg: st.fg || (st.bg ? autoText(st.bg) : null) });
+        });
+      } else {
+        var pg = it.p, n = (pg.blocks || []).length;
+        txt.appendChild(el("strong", null, it.kind === "page" ? "Rebuild this page" : "New draft page"));
+        txt.appendChild(el("span", "visual-now", it.kind === "page"
+          ? (pg.title + ": " + n + " section" + (n === 1 ? "" : "s") + " (now " + pg.was + ")")
+          : (pg.title + " at /" + pg.slug + ", " + n + " section" + (n === 1 ? "" : "s") + ". Not published or in the menu until you choose.")));
+        txt.appendChild(sectionList(pg));
+      }
       row.appendChild(cb); row.appendChild(txt);
-      row.addEventListener("mouseenter", function () { tell({ type: "srca-flash", keys: [c.key], scroll: true }); });
       wrap.appendChild(row);
     });
-    var actions = document.createElement("div"); actions.className = "visual-actions";
-    var apply = document.createElement("button"); apply.type = "button"; apply.className = "btn btn-small"; apply.textContent = "Apply selected";
-    var skip = document.createElement("button"); skip.type = "button"; skip.className = "btn btn-ghost btn-small"; skip.textContent = "Dismiss";
+    var actions = el("div", "visual-actions");
+    var apply = el("button", "btn btn-small", "Apply selected"); apply.type = "button";
+    var skip = el("button", "btn btn-ghost btn-small", "Dismiss"); skip.type = "button";
     actions.appendChild(apply); actions.appendChild(skip); wrap.appendChild(actions);
-    var done = function (text) { actions.textContent = ""; var p = document.createElement("p"); p.className = "muted m0"; p.textContent = text; actions.appendChild(p); wrap.querySelectorAll("input").forEach(function (x) { x.disabled = true; }); };
-    skip.addEventListener("click", function () { done("Dismissed. Nothing was changed."); });
+    var done = function (text, extra) {
+      actions.textContent = ""; actions.appendChild(el("p", "muted m0", text));
+      if (extra) actions.appendChild(extra);
+      wrap.querySelectorAll("input").forEach(function (x) { x.disabled = true; });
+    };
+    skip.addEventListener("click", function () { done("Dismissed. Nothing was changed."); if (previewed) reloadFrame(); });
     apply.addEventListener("click", function () {
-      var picked = changes.filter(function (c, i) { return wrap.querySelector('input[data-i="' + i + '"]').checked; });
-      if (!picked.length) return;
+      var on = items.filter(function (it, i) { return wrap.querySelector('input[data-i="' + i + '"]').checked; });
+      if (!on.length) return;
+      var texts = on.filter(function (it) { return it.kind === "text"; }).map(function (it) { return { key: it.c.key, value: it.c.value, hide: it.c.hide }; });
+      var rest = {
+        styles: on.filter(function (it) { return it.kind === "style"; }).map(function (it) { return { selector: it.s.selector, scope: it.s.scope, label: it.s.label, bg: it.s.bg, fg: it.s.fg || (it.s.bg ? autoText(it.s.bg) : null) }; }),
+        pageUpdate: (on.filter(function (it) { return it.kind === "page"; })[0] || {}).p || null,
+        newPage: (on.filter(function (it) { return it.kind === "new"; })[0] || {}).p || null,
+      };
+      var hasRest = rest.styles.length || rest.pageUpdate || rest.newPage;
       apply.disabled = true; apply.textContent = "Saving…";
-      post("/admin/content/visual/save", { via: "ai", changes: picked.map(function (c) { return { key: c.key, value: c.value, hide: c.hide }; }) }).then(function (d) {
-        if (d.error) { apply.disabled = false; apply.textContent = "Apply selected"; bubble("is-error", d.error); return; }
-        done("Applied " + d.changed + " change" + (d.changed === 1 ? "" : "s") + ". Earlier versions are kept in the list editor if you need them back.");
-        history.push({ role: "assistant", text: "(Staff applied " + picked.length + " of the changes.)" });
-        reloadFrame({ key: current && current.key, flash: picked.map(function (c) { return c.key; }) });
+      var fail = function (msg) { apply.disabled = false; apply.textContent = "Apply selected"; bubble("is-error", msg); };
+      (texts.length ? post("/admin/content/visual/save", { via: "ai", changes: texts }) : Promise.resolve({ changed: 0 })).then(function (d1) {
+        if (d1.error) return fail(d1.error);
+        return (hasRest ? post("/admin/content/visual/apply", rest) : Promise.resolve({ done: [] })).then(function (d2) {
+          if (d2.error) return fail((d1.changed ? "The wording was saved, but: " : "") + d2.error);
+          var bits = [];
+          if (d1.changed) bits.push(d1.changed + " wording change" + (d1.changed === 1 ? "" : "s"));
+          if (rest.styles.length) bits.push("the colors");
+          if (rest.pageUpdate) bits.push("the page's sections");
+          var links = null;
+          if (rest.newPage && d2.slug) {
+            bits.push("a new draft page");
+            links = el("div", "visual-done-links");
+            var view = el("button", "btn btn-small", "Show it here"); view.type = "button";
+            view.addEventListener("click", function () { frame.src = "/" + d2.slug + "?edit=1"; clear(); frame.scrollIntoView({ block: "start", behavior: "smooth" }); });
+            var edit = el("a", "btn btn-ghost btn-small", "Open in the page builder ↗"); edit.href = "/admin/content/pages/" + d2.pageId; edit.target = "_blank"; edit.rel = "noopener";
+            links.appendChild(view); links.appendChild(edit);
+          }
+          var said = bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " + bits[bits.length - 1] : bits[0] || "nothing new";
+          done("Applied " + said + ". Earlier versions are kept if you need them back.", links);
+          history.push({ role: "assistant", text: "(Staff applied " + on.length + " of the proposals.)" });
+          if (d1.changed || rest.styles.length || rest.pageUpdate) reloadFrame({ key: current && current.key, flash: texts.map(function (c) { return c.key; }) });
+        });
       });
     });
     log.appendChild(wrap); log.scrollTop = log.scrollHeight;
@@ -248,16 +394,15 @@
     e.preventDefault();
     var text = input.value.trim();
     if (!text) return;
-    if (!page.keys.length) { bubble("is-error", "There's no editable wording on this page."); return; }
     bubble("is-me", text);
     input.value = ""; sendBtn.disabled = true;
     var wait = bubble("is-ai is-busy", "Thinking… (about 10–30 seconds)");
-    post("/admin/content/visual/ai", { instruction: text, keys: page.keys, title: page.title, history: history }).then(function (d) {
+    post("/admin/content/visual/ai", { instruction: text, keys: page.keys, title: page.title, path: page.path, areas: page.areas, history: history }).then(function (d) {
       sendBtn.disabled = false; wait.remove();
       if (d.error) { bubble("is-error", d.error); return; }
       bubble("is-ai", d.reply);
       history.push({ role: "user", text: text }, { role: "assistant", text: d.reply });
-      if (d.changes && d.changes.length) proposal(d.changes);
+      proposal(d);
     });
   });
 })();

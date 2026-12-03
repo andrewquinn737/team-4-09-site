@@ -153,5 +153,14 @@
   } catch (err) { /* private mode */ }
   var keys = [], seen = {};
   all(".srca-edit").forEach(function (s) { if (!seen[s.dataset.k]) { seen[s.dataset.k] = 1; keys.push(s.dataset.k); } });
-  send({ type: "srca-page", path: location.pathname + location.search.replace(/([?&])edit=1(&|$)/, "$1").replace(/[?&]$/, ""), title: document.title, keys: keys });
+  // Areas the AI may recolor: the header, footer, banners, sections and buttons (up to 40).
+  var areas = [], seenSel = {};
+  all(".site-header, .site-footer, main section, main header, main aside, main article, main .btn, .site-header .btn").forEach(function (el) {
+    if (areas.length >= 40 || !el.offsetParent && el.tagName !== "HEADER") return;
+    var b = describeBlock(el);
+    if (!b || seenSel[b.scope + b.selector]) return;
+    seenSel[b.scope + b.selector] = 1;
+    areas.push({ selector: b.selector, label: b.label, bg: b.bg, fg: b.fg, everyPage: b.everyPage });
+  });
+  send({ type: "srca-page", path: location.pathname + location.search.replace(/([?&])edit=1(&|$)/, "$1").replace(/[?&]$/, ""), title: document.title, keys: keys, areas: areas });
 })();
