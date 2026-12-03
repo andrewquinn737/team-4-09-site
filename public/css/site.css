@@ -2910,3 +2910,40 @@ html { scroll-behavior: smooth; }
 .edit-quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .edit-quick-row > span { flex: 1 1 260px; }
 .edit-quick-row form { margin: 0; }
+
+/* =====================================================================================
+   Sign-in screens (login, second step, forgot/reset password, first setup): one
+   full-height navy screen with a single white card, so there's no gray band that stops
+   halfway down and turns white.
+   ===================================================================================== */
+html:has(> body.auth-body) { background: #0C1F33; }
+.admin-body.auth-body {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  background-color: #0C1F33;
+  background-image: radial-gradient(1100px 520px at 50% -12%, rgba(59, 130, 160, .28), transparent 70%),
+                    radial-gradient(700px 400px at 100% 110%, rgba(242, 181, 68, .08), transparent 70%);
+}
+.auth-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 40px 16px; }
+.auth-brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 1.05rem; letter-spacing: .01em; text-decoration: none; }
+.auth-brand img { width: 38px; height: auto; }
+.auth-brand:hover { color: #fff; }
+.admin-body.auth-body .auth-card {
+  width: 100%; max-width: 400px; margin: 0; padding: 28px 28px 24px;
+  border: 0; border-radius: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .2);
+}
+.admin-body.auth-body .auth-card::before { content: none; }
+.auth-title { margin: 0; font-size: 1.35rem; line-height: 1.25; color: var(--a-text); letter-spacing: -.01em; }
+.auth-lead { margin: 6px 0 18px; font-size: .9rem; }
+.auth-card .form { display: grid; gap: 14px; }
+.auth-card .field { margin: 0; }
+.auth-card input[type="email"], .auth-card input[type="password"], .auth-card input[inputmode="numeric"], .auth-card input[name="code"], .auth-card input[type="text"] { min-height: 42px; }
+.auth-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.auth-label-row a, .auth-alt a { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.auth-card .btn-block { min-height: 44px; margin-top: 4px; }
+.auth-card .notice, .auth-card .alert { margin: 0 0 14px; }
+.auth-alt { margin: 16px 0 0; text-align: center; font-size: .85rem; }
+.auth-foot { margin: 0; font-size: .85rem; }
+.auth-foot a { color: #C0CBD6; text-decoration: none; }
+.auth-foot a:hover { color: #fff; text-decoration: underline; }
+.reset-link-box code { display: block; padding: 10px 12px; background: #F5F7F9; border: 1px solid #D3DAE1; border-radius: 4px; word-break: break-all; font-size: .85rem; }
+.user-actions form { display: inline-block; margin: 0 6px 6px 0; }

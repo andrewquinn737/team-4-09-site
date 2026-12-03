@@ -1,4 +1,5 @@
 <% var signedInF = typeof user !== "undefined" && user && user.role !== "field"; %>
+<% if (typeof authPage !== "undefined" && authPage) { %><p class="auth-foot"><a href="/">← Back to the public site</a></p><% } %>
 </main>
 <% if (signedInF) { %></div>
 <script src="/js/admin-nav.js?v=<%= v %>" defer></script><% } %>

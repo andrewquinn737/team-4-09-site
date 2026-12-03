@@ -1,0 +1,27 @@
+<%- include("../partials/head", { backHistoryUnsafe: true }) %>
+<%- include("../partials/admin-header", { authPage: true }) %>
+<div class="card auth-card">
+  <% if (typeof changed !== "undefined" && changed) { %>
+    <h1 class="auth-title">Password changed</h1>
+    <p class="muted auth-lead">Sign in to the field app on your phone with your new password. Phones that were signed in have been signed out.</p>
+    <a class="btn btn-block" href="/field/">Open the field app</a>
+  <% } else if (!ok) { %>
+    <h1 class="auth-title">This link doesn't work anymore</h1>
+    <p class="muted auth-lead">Reset links work once and expire after a while (1 hour from email, 24 hours from an admin). Ask for a new one.</p>
+    <a class="btn btn-block" href="/admin/forgot">Get a new link</a>
+    <p class="auth-alt"><a href="/admin/login">Back to sign in</a></p>
+  <% } else { %>
+    <h1 class="auth-title">Choose a new password</h1>
+    <p class="muted auth-lead">For <strong><%= who.email %></strong>. Use at least 12 characters; a short sentence is easy to remember and hard to guess.</p>
+    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+    <form class="form" method="post" action="/admin/reset/<%= token %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="email" name="username" value="<%= who.email %>" autocomplete="username" hidden>
+      <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required autofocus></div>
+      <div class="field"><label for="confirm">Type it again</label><input id="confirm" name="confirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></div>
+      <button class="btn btn-block" type="submit">Save new password</button>
+    </form>
+    <p class="muted auth-alt">Saving signs you out on every other device. You'll still confirm it's you with your passkey or authenticator app when you sign in.</p>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer", { authPage: true }) %>

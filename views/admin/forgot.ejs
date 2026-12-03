@@ -1,0 +1,21 @@
+<%- include("../partials/head", { backHistoryUnsafe: true }) %>
+<%- include("../partials/admin-header", { authPage: true }) %>
+<div class="card auth-card">
+  <h1 class="auth-title">Forgot your password?</h1>
+  <% if (!emailOn) { %>
+    <p class="muted auth-lead">Password reset emails aren't switched on yet. Ask an SR&amp;C admin to make you a reset link from <strong>Staff users</strong>. They'll send it to you privately, and you choose your own new password.</p>
+  <% } else if (sent) { %>
+    <p class="notice" role="status">If <strong><%= email %></strong> belongs to an SR&amp;C account, a link to set a new password is on its way. It works once, for 1 hour.</p>
+    <p class="muted">Nothing after a few minutes? Check your spam folder, or ask an admin to make you a reset link from Staff users.</p>
+  <% } else { %>
+    <p class="muted auth-lead">Enter the email you sign in with, and we'll email you a link to choose a new password.</p>
+    <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+    <form class="form" method="post" action="/admin/forgot">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required value="<%= email %>" autofocus></div>
+      <button class="btn btn-block" type="submit">Email me a reset link</button>
+    </form>
+  <% } %>
+  <p class="auth-alt"><a href="/admin/login">Back to sign in</a></p>
+</div>
+<%- include("../partials/admin-footer", { authPage: true }) %>

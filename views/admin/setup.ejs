@@ -1,7 +1,7 @@
 <%- include("../partials/head", { backHistoryUnsafe: true }) %>
-<%- include("../partials/admin-header") %>
-<div class="wrap"><div class="card auth-card">
-  <h1 class="admin-title-sm">Create the first admin</h1>
+<%- include("../partials/admin-header", { authPage: true }) %>
+<div class="card auth-card">
+  <h1 class="auth-title">Create the first admin</h1>
   <p class="muted">There are no staff accounts yet. The person who fills this in becomes the first admin; this page disappears once an account exists.</p>
   <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
   <form class="form" method="post" action="/admin/setup">
@@ -12,5 +12,5 @@
     <div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" minlength="12" required autocomplete="new-password"></div>
     <button class="btn" type="submit">Create admin account</button>
   </form>
-</div></div>
-<%- include("../partials/admin-footer") %>
+</div>
+<%- include("../partials/admin-footer", { authPage: true }) %>

@@ -1,7 +1,7 @@
 <%
   var isAdmin = user.role === "admin";
   var canSend = user.role === "admin" || user.role === "editor";
-  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test", donation_receipt: "Gift thank-you" };
+  var KIND = { auto_reply: "Thank-you reply", staff_notice: "Staff notice", newsletter: "Update email", test: "Test", donation_receipt: "Gift thank-you", password_reset: "Password reset" };
   var when = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—"; };
 %>
 <%- include("../partials/head") %>
