@@ -92,6 +92,11 @@
           body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value, label: navigator.userAgent.includes("Android") ? "Android phone" : "Phone" }) });
         var body = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(body.error || "Couldn't sign in.");
+        var prev = await FieldDB.get("kv", "user");
+        await claimUnowned(prev); // whatever is unsent belongs to whoever was signed in before
+        if (prev && prev.id !== body.user.id) {
+          await FieldDB.del("kv", "pull_since"); await FieldDB.del("kv", "pull_full_at"); // re-fetch "mine" for the new person
+        }
         await FieldDB.put("kv", body.token, "token");
         await FieldDB.put("kv", body.user, "user");
         await FieldDB.put("kv", false, "auth_error");
@@ -118,8 +123,8 @@
     if (!statusEl) return;
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
-    var waiting = entries.filter(function (e) { return e.sync_state === "pending"; }).length;
-    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed; }).length;
+    var waiting = entries.filter(function (e) { return e.sync_state === "pending" && !heldEntry(e); }).length;
+    var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed && !heldPhoto(p); }).length;
     var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
     var parts = [navigator.onLine ? "Online" : "Offline"];
@@ -136,9 +141,38 @@
   function failedPhoto(e, photos) {
     return photos.find(function (p) { return p.entry_uuid === e.client_uuid && p.failed; }) || null;
   }
+  // ---------- shared phones ----------
+  // A change made while one person was signed in uploads only when that person is signed in,
+  // so the server credits whoever really did the work. Another person's unsent work is "held".
+  function myId() { return state.user && state.user.id; }
+  function firstName(n) { return String(n || "a teammate").split(" ")[0]; }
+  function heldEntry(e) { return (e.sync_state === "pending" || e.sync_state === "conflict") && FieldSync.heldFrom(myId())(e); }
+  function heldPhoto(p) { return !p.complete && FieldSync.heldFrom(myId())({ pending_by: p.added_by }); }
+  // Unsent changes saved before this update have no owner yet: they belong to whoever was signed in.
+  async function claimUnowned(user) {
+    if (!user) return;
+    var entries = await FieldDB.all("entries"), photos = await FieldDB.all("photos");
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if ((e.sync_state === "pending" || e.sync_state === "conflict") && !e.pending_by) { e.pending_by = user.id; e.pending_by_name = user.name; await FieldDB.put("entries", e); }
+    }
+    for (var j = 0; j < photos.length; j++) {
+      var p = photos[j];
+      if (!p.complete && !p.added_by) { p.added_by = user.id; p.added_by_name = user.name; await FieldDB.put("photos", p); }
+    }
+  }
+  // Who has unsent work on this phone, other than the signed-in person: [{ name, count }]
+  async function heldWork() {
+    var by = {};
+    (await FieldDB.all("entries")).filter(heldEntry).forEach(function (e) { by[e.pending_by_name] = (by[e.pending_by_name] || 0) + 1; });
+    (await FieldDB.all("photos")).filter(heldPhoto).forEach(function (p) { by[p.added_by_name] = (by[p.added_by_name] || 0) + 1; });
+    return Object.keys(by).map(function (n) { return { name: n, count: by[n] }; });
+  }
+
   function badge(e, photos) {
     var mine = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; });
     var unsent = mine.filter(function (p) { return !p.complete && !p.failed; }).length;
+    if (heldEntry(e)) return h("span", { class: "badge warn", text: "Waiting for " + firstName(e.pending_by_name) });
     if (mine.some(function (p) { return p.failed; })) return h("span", { class: "badge warn", text: "Photo problem" });
     if (e.sync_state === "pending" || e.sync_state === "conflict") return h("span", { class: "badge", text: "Saved on phone" });
     if (e.sync_state === "proposed") return h("span", { class: "badge warn", text: "Your edit · waiting for reviewer" });
@@ -152,17 +186,24 @@
   async function showHome() {
     function sortKey(e) { var a = e.updated_at || "", b = e.changed_at || ""; return a > b ? a : b; }
     var everything = (await FieldDB.all("entries")).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); });
-    var isMine = function (e) { return e.mine !== false; }; // entries made on this phone are mine; the server says for the rest
+    var isMine = function (e) { // entries made on this phone are mine; the server says for the rest
+      if (e.pending_by && !e.base_version) return e.pending_by === myId(); // made here, not uploaded yet: whoever made it
+      return e.mine !== false;
+    };
     var entries = state.filter === "mine" ? everything.filter(isMine) : everything;
     var photos = await FieldDB.all("photos");
+    var held = await heldWork();
     statusEl = h("p", { class: "status", role: "status" });
     var OUTCOME = { applied: "Reviewer used your edit", dismissed: "Reviewer kept another version", superseded: "Replaced by your newer edit" };
     var list = h("ul", { class: "entries" }, entries.map(function (e) {
       var local = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
       var count = Math.max(local, e.server_photos || 0);
-      var by = isMine(e) ? "You" : (e.recorded_by_name || "A teammate");
+      var by = isMine(e) ? "You" : (e.recorded_by_name || (e.pending_by && !e.base_version ? e.pending_by_name : null) || "A teammate");
       var others = (e.pending_edits || 0) - (e.sync_state === "proposed" ? 1 : 0);
-      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () { showForm(e); } }, [
+      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () {
+        if (heldEntry(e)) return toast(e.pending_by_name + " has an unsent change to this entry. It will upload when " + firstName(e.pending_by_name) + " signs in on this phone.");
+        showForm(e);
+      } }, [
         h("span", { class: "entry-main" }, [
           h("strong", { text: nameFor(e.data, e.subject) }),
           h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
@@ -187,6 +228,10 @@
       ]),
       h("main", { class: "page" }, [
         statusEl,
+        held.length ? h("p", { class: "note", role: "note", text: held.map(function (x) {
+          return x.name + " has " + x.count + " unsent item" + (x.count === 1 ? "" : "s") + " on this phone. " +
+            "They'll upload when " + firstName(x.name) + " signs in here, so they're credited to " + firstName(x.name) + ".";
+        }).join(" ") }) : null,
         h("button", { class: "btn big", type: "button", text: "+ New entry", onclick: function () { showForm(null); } }),
         h("button", { class: "btn ghost", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
         h("h2", { text: "Entries" }),
@@ -201,11 +246,20 @@
   async function signOut() {
     var entries = await FieldDB.all("entries");
     var photos = await FieldDB.all("photos");
-    var unsent = entries.filter(function (e) { return e.sync_state === "pending" || e.sync_state === "conflict"; }).length + photos.filter(function (p) { return !p.complete; }).length;
+    var unsent = entries.filter(function (e) { return (e.sync_state === "pending" || e.sync_state === "conflict") && !heldEntry(e); }).length +
+      photos.filter(function (p) { return !p.complete && !heldPhoto(p); }).length;
     if (unsent && !confirm(unsent + " item(s) haven't uploaded yet and will be lost if you sign out. Sign out anyway?")) return;
     var token = await FieldDB.get("kv", "token");
     if (navigator.onLine && token) FieldSync.api("/logout", { method: "POST", json: {} }, token).catch(function () {});
-    await FieldDB.clear();
+    // Clear this person's data, but keep teammates' unsent work for when they sign in.
+    var keepPhotos = photos.filter(heldPhoto);
+    var keepEntry = {};
+    entries.filter(heldEntry).forEach(function (e) { keepEntry[e.client_uuid] = true; });
+    keepPhotos.forEach(function (p) { keepEntry[p.entry_uuid] = true; });
+    for (var i = 0; i < photos.length; i++) if (keepPhotos.indexOf(photos[i]) < 0) await FieldDB.del("photos", photos[i].uuid);
+    for (var j = 0; j < entries.length; j++) if (!keepEntry[entries[j].client_uuid]) await FieldDB.del("entries", entries[j].client_uuid);
+    var keys = ["token", "user", "auth_error", "last_sync", "pull_since", "pull_full_at"];
+    for (var k = 0; k < keys.length; k++) await FieldDB.del("kv", keys[k]);
     state.user = null;
     showLogin();
   }
@@ -447,12 +501,13 @@
       }
       record.data = Object.assign({}, data);
       record.sync_state = "pending";
+      record.pending_by = state.user && state.user.id; record.pending_by_name = state.user && state.user.name;
       record.outcome = null;
       record.updated_at = new Date().toISOString();
       await FieldDB.put("entries", record);
       for (var i = 0; i < newPhotos.length; i++) {
         var p = newPhotos[i];
-        await FieldDB.put("photos", { uuid: p.uuid, entry_uuid: entryUuid, blob: p.blob, consents: p.consents.map(function (c) {
+        await FieldDB.put("photos", { uuid: p.uuid, entry_uuid: entryUuid, added_by: state.user && state.user.id, added_by_name: state.user && state.user.name, blob: p.blob, consents: p.consents.map(function (c) {
           return { person_name: c.person_name.trim(), consent_given: true, is_minor: !!c.is_minor, guardian_name: c.is_minor ? c.guardian_name.trim() : null, guardian_consent: !!(c.is_minor && c.guardian_consent) };
         }), complete: false, created_at: new Date().toISOString() });
       }
@@ -510,6 +565,7 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); // ask the phone not to clear saved entries
     var token = await FieldDB.get("kv", "token");
     state.user = await FieldDB.get("kv", "user");
+    await claimUnowned(state.user);
     state.catalog = await FieldDB.get("kv", "catalog");
     if (!token || await FieldDB.get("kv", "auth_error")) return showLogin();
     showHome();
