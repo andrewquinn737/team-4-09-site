@@ -113,6 +113,17 @@ router.get("/about", page(async (req, res) => {
   res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
+router.get("/staff", page(async (req, res) => {
+  const { rows } = await pool.query(`select file, alt_text, caption from photos
+    where file = 'about-founders.jpg' and placement = 'about' and status = 'published'
+      and (not shows_children or guardian_consent) limit 1`);
+  res.render("staff", {
+    title: "Meet the People",
+    ogImage: rows[0] ? `/img/photos/${rows[0].file}` : null,
+    founderPhoto: rows[0] || null,
+  });
+}));
+
 router.get("/our-work", page(async (req, res) => {
   const [pillars, projects, updates] = await Promise.all([
     pool.query(`select p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
