@@ -218,3 +218,10 @@ form .btn.big[type="submit"] {
 input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
+
+/* "Purpose of visit": a label above the tiles, and a guide line below that changes with the pick */
+.group-label { display: block; font-weight: 700; margin-top: 4px; }
+.choice-title { font-weight: 800; }
+/* The real radio stays hidden in the corner, so a tap anywhere on the tile goes through its label */
+.choice input { top: 0; left: 0; pointer-events: none; }
+.type-guide { margin: 0; }

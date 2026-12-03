@@ -30,7 +30,14 @@
     var m = Math.round((Date.now() - new Date(iso)) / 60000);
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
   }
-  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  var TYPES = { visit: "Project visit", people_served: "People served", business_metrics: "Business metrics", story: "Success story" };
+  // Shown under the "Purpose of visit" tiles; changes with the tile picked.
+  var TYPE_GUIDES = {
+    visit: "For check-ins and progress updates. Note what you saw and add a photo if you can.",
+    people_served: "Count everyone who benefited from this activity. This number goes into SRCA's impact totals.",
+    business_metrics: "Enter this period's numbers for the business: employees, hours worked and monthly revenue.",
+    story: "Write what happened in a few sentences, in the person's own words if you can. Approved stories can appear on the website.",
+  };
   function nameFor(data, fallback) {
     var c = state.catalog || { projects: [], businesses: [] };
     var list = data.project_id ? c.projects : c.businesses;
@@ -314,7 +321,8 @@
       catalog.businesses.length ? [h("optgroup", { label: "SRCA businesses" }, catalog.businesses.map(function (b) {
         return h("option", { value: "b" + b.id, text: b.name, selected: data.business_id === b.id });
       }))] : []));
-    var typeBox = h("div", { class: "choices", role: "radiogroup", "aria-label": "Entry type" });
+    var typeBox = h("div", { class: "choices", role: "radiogroup", "aria-labelledby": "purpose-label" });
+    var typeGuide = h("p", { class: "muted small type-guide", "aria-live": "polite" });
     var metrics = h("div", { class: "stack" });
 
     function isBusiness() { return what.value.charAt(0) === "b"; }
@@ -324,7 +332,7 @@
       typeBox.replaceChildren.apply(typeBox, allowed.map(function (t) {
         return h("label", { class: "choice" }, [
           h("input", { type: "radio", name: "entry_type", value: t, checked: data.entry_type === t, onchange: function () { data.entry_type = t; drawMetrics(); } }),
-          TYPES[t],
+          h("span", { class: "choice-title", text: TYPES[t] }),
         ]);
       }));
       drawMetrics();
@@ -338,6 +346,7 @@
     }
     function drawMetrics() {
       var t = data.entry_type;
+      typeGuide.textContent = TYPE_GUIDES[t] || "";
       var nodes = [];
       if (t === "visit" || t === "people_served") nodes.push(numField("people_served", "People served", t === "visit" ? "Optional for a visit." : null));
       if (t === "business_metrics") {
@@ -568,7 +577,9 @@
         h("form", { class: "stack", onsubmit: save, novalidate: true }, [
           h("h2", { text: "What" }),
           h("label", { for: "what", text: "Project or business" }), what,
+          h("span", { class: "group-label", id: "purpose-label", text: "Purpose of visit" }),
           typeBox,
+          typeGuide,
           h("h2", { text: "When and where" }),
           h("label", { for: "entry_date", text: "Date" }), date,
           gpsText,
