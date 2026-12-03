@@ -22,8 +22,8 @@ async function problems() {
 
 router.get("/", page(async (req, res) => {
   res.render("university", {
-    title: "University Project Board", list: await problems(), ogImage: null,
-    pageDescription: "Real problems from SRCA's work in the Solomon Islands, for university and student teams to take on.",
+    title: "University project board", list: await problems(), ogImage: null,
+    pageDescription: "Real problems from SR&C’s work in the Solomon Islands for university and student teams to take on.",
   });
 }));
 
@@ -75,7 +75,7 @@ router.post("/:slug", csrf, page(async (req, res, next) => {
   if (!v.program) e.program = "Enter your program or course.";
   const size = Number(v.team_size);
   if (v.team_size && !(Number.isInteger(size) && size >= 1 && size <= 50)) e.team_size = "Enter a number from 1 to 50.";
-  if (v.approach.length < 40) e.approach = "Tell us how your team would approach this problem (a few sentences at least).";
+  if (v.approach.length < 40) e.approach = "In a few sentences, tell us how your team would approach this problem.";
   if (!v.consent) e.consent = "Please agree so we can reply to you.";
   if (Object.keys(e).length) return renderProblem(res, pr, { values: v, errors: e, status: 422 });
 

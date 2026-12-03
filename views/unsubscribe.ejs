@@ -3,11 +3,11 @@
 <section class="site-section"><div class="wrap narrow-wrap">
   <% if (done) { %>
     <%- include("partials/back-link", { fallback: "/" }) %>
-    <h1>You're unsubscribed.</h1>
-    <p class="muted">You won't receive any more update emails from Solomon Rise &amp; Care. If you contact us again, we'll still reply to you.</p>
+    <h1>You’re unsubscribed</h1>
+    <p class="muted">You won’t receive any more update emails from SR&amp;C. If you contact us again, we’ll still reply to you.</p>
   <% } else { %>
     <h1>Stop update emails?</h1>
-    <p class="muted">You'll stop receiving SRCA's update emails. You can sign up again any time on our contact form.</p>
+    <p class="muted">You’ll stop receiving SR&C’s update emails. You can sign up again any time on our contact form.</p>
     <form method="post" action="<%= action %>">
       <button class="btn" type="submit">Unsubscribe</button>
     </form>

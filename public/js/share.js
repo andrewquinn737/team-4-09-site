@@ -5,7 +5,7 @@
     var done = function () {
       var old = btn.getAttribute("data-label") || btn.innerHTML;
       btn.setAttribute("data-label", old);
-      btn.textContent = btn.getAttribute("data-copied") || "Copied";
+      btn.textContent = btn.getAttribute("data-copied") || "Link copied";
       setTimeout(function () { btn.innerHTML = old; }, 1800);
     };
     if (navigator.clipboard && window.isSecureContext) {

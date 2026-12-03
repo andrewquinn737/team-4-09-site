@@ -4,14 +4,14 @@
   }
 %>
 <fieldset class="donate-freq" <%- invalid("frequency") %>>
-  <legend><%= t("donate.frequency", "Donation frequency") %></legend>
+  <legend><%= t("donate.frequency", "Donation frequency") %> <span aria-hidden="true">*</span></legend>
   <label class="seg"><input type="radio" name="frequency" value="one_time" required <%= values.frequency === "one_time" ? "checked" : "" %>><span><%= t("donate.one-time", "One-time") %></span></label>
   <label class="seg"><input type="radio" name="frequency" value="monthly" required <%= values.frequency === "monthly" ? "checked" : "" %>><span><%= t("donate.monthly", "Monthly") %></span></label>
   <% if (errors.frequency) { %><p class="field-error" id="frequency-error"><%= errors.frequency %></p><% } %>
 </fieldset>
 
 <fieldset class="donate-amounts" <%- invalid("amount") %>>
-  <legend><%= t("donate.amount-us-dollars", "Amount (US dollars)") %></legend>
+  <legend><%= t("donate.amount-us-dollars", "Amount (US dollars)") %> <span aria-hidden="true">*</span></legend>
   <div class="amount-grid">
     <% presets.forEach(function (amount) { %>
       <label class="amount-chip"><input type="radio" name="amount" value="<%= amount %>" required <%= values.amount === amount ? "checked" : "" %>>
@@ -21,7 +21,7 @@
       <span><strong><%= t("donate.custom-amount", "Custom amount") %></strong></span></label>
   </div>
   <div class="field donate-custom" id="custom-wrap">
-    <label for="custom"><%= t("donate.custom-amount", "Custom amount") %></label>
+    <label for="custom"><%= t("donate.custom-amount", "Custom amount") %> <span aria-hidden="true">*</span></label>
     <div class="donate-dollar"><span aria-hidden="true">$</span><input id="custom" name="custom" inputmode="decimal" autocomplete="off" maxlength="24" placeholder="<%= min %>–<%= max.toLocaleString('en-US') %>" value="<%= values.custom %>" <%- invalid("amount") %>></div>
   </div>
   <% if (errors.amount) { %><p class="field-error" id="amount-error"><%= errors.amount %></p><% } %>

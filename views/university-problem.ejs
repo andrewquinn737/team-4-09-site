@@ -11,7 +11,7 @@
 <% if (draft) { %><p class="cp-draft" role="status">Not public: only signed-in staff can see this problem. <a href="/admin/university/problems/<%= pr.id %>">Edit it</a> and set it to Open to publish.</p><% } %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: t("university_problem.hero-eyebrow", "University Project Board"),
+  heroEyebrow: t("university_problem.hero-eyebrow", "UNIVERSITY PROJECT BOARD"),
   heroTitle: pr.title,
   heroLead: pr.summary,
   heroPhoto: null,
@@ -29,7 +29,7 @@
         <% if (pr.skills) { %><dt><%= t("university_problem.skills", "Skills that help") %></dt><dd><%= pr.skills %></dd><% } %>
         <% if (pr.timeframe) { %><dt><%= t("university_problem.time", "Time needed") %></dt><dd><%= pr.timeframe %></dd><% } %>
         <% if (pr.location) { %><dt><%= t("university_problem.where", "Where") %></dt><dd><%= pr.location %></dd><% } %>
-        <% if (pr.support_note) { %><dt><%= t("university_problem.support", "Support from SRCA") %></dt><dd><%= pr.support_note %></dd><% } %>
+        <% if (pr.support_note) { %><dt><%= t("university_problem.support", "Support from SR&C") %></dt><dd><%= pr.support_note %></dd><% } %>
       </dl>
     </article>
 
@@ -41,6 +41,7 @@
       <% } else { %>
         <h2><%= t("university_problem.apply", "Apply as a team") %></h2>
         <p class="muted"><%= t("university_problem.apply-intro", "One person fills this in for the team. It takes about 10 minutes.") %></p>
+        <p class="muted"><%= t("university_problem.required-fields", "Fields marked with an asterisk are required.") %></p>
         <% if (formError) { %><p class="alert" role="alert"><%= formError %></p><% } %>
         <% if (Object.keys(errors).length) { %><p class="alert" role="alert"><%= t("university_problem.fix", "Please fix the highlighted parts and send it again.") %></p><% } %>
         <form method="post" action="/university-projects/<%= pr.slug %>#apply" class="form" novalidate>
@@ -48,28 +49,28 @@
           <input type="hidden" name="started" value="<%= started %>">
           <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="form-row">
-            <div class="field"><label for="name"><%= t("university_problem.your-name", "Your name") %> *</label><input id="name" name="name" autocomplete="name" maxlength="120" required value="<%= val("name") %>" <%- invalid("name") %>><%- fe("name") %></div>
-            <div class="field"><label for="email"><%= t("university_problem.email", "Email") %> *</label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= val("email") %>" <%- invalid("email") %>><%- fe("email") %></div>
+            <div class="field"><label for="name"><%= t("university_problem.your-name", "Name") %> <span aria-hidden="true">*</span></label><input id="name" name="name" autocomplete="name" maxlength="120" required value="<%= val("name") %>" <%- invalid("name") %>><%- fe("name") %></div>
+            <div class="field"><label for="email"><%= t("university_problem.email", "Email") %> <span aria-hidden="true">*</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= val("email") %>" <%- invalid("email") %>><%- fe("email") %></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="university"><%= t("university_problem.university", "University") %> *</label><input id="university" name="university" maxlength="200" required value="<%= val("university") %>" <%- invalid("university") %>><%- fe("university") %></div>
-            <div class="field"><label for="program"><%= t("university_problem.program", "Program or course") %> *</label><input id="program" name="program" maxlength="200" required value="<%= val("program") %>" <%- invalid("program") %>><%- fe("program") %></div>
+            <div class="field"><label for="university"><%= t("university_problem.university", "University") %> <span aria-hidden="true">*</span></label><input id="university" name="university" maxlength="200" required value="<%= val("university") %>" <%- invalid("university") %>><%- fe("university") %></div>
+            <div class="field"><label for="program"><%= t("university_problem.program", "Program or course") %> <span aria-hidden="true">*</span></label><input id="program" name="program" maxlength="200" required value="<%= val("program") %>" <%- invalid("program") %>><%- fe("program") %></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="country"><%= t("university_problem.country", "Country") %> *</label>
-              <select id="country" name="country" required <%- invalid("country") %>><option value=""><%= t("university_problem.choose", "Choose…") %></option><% COUNTRIES.forEach(function (c) { %><option <%= val("country") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("country") %></div>
-            <div class="field"><label for="us_state"><%= t("university_problem.state", "State (US only)") %></label>
-              <select id="us_state" name="us_state" <%- invalid("us_state") %>><option value=""></option><% US_STATES.forEach(function (c) { %><option <%= val("us_state") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("us_state") %></div>
+            <div class="field"><label for="country"><%= t("university_problem.country", "Country") %> <span aria-hidden="true">*</span></label>
+              <select id="country" name="country" required <%- invalid("country") %>><option value=""><%= t("university_problem.choose", "Choose one") %></option><% COUNTRIES.forEach(function (c) { %><option <%= val("country") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("country") %></div>
+            <div class="field"><label for="us_state"><%= t("university_problem.state", "State") %> <span aria-hidden="true">*</span> <span class="optional"><%= t("university_problem.state-us-only", "(required for US addresses)") %></span></label>
+              <select id="us_state" name="us_state" <%- invalid("us_state") %>><option value=""><%= t("university_problem.choose", "Choose one") %></option><% US_STATES.forEach(function (c) { %><option <%= val("us_state") === c ? "selected" : "" %>><%= c %></option><% }) %></select><%- fe("us_state") %></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="team_size"><%= t("university_problem.team-size", "Team size") %></label><input id="team_size" name="team_size" inputmode="numeric" maxlength="3" value="<%= val("team_size") %>" <%- invalid("team_size") %>><%- fe("team_size") %></div>
-            <div class="field"><label for="supervisor"><%= t("university_problem.supervisor", "Faculty supervisor (name)") %></label><input id="supervisor" name="supervisor" maxlength="200" value="<%= val("supervisor") %>"></div>
+            <div class="field"><label for="team_size"><%= t("university_problem.team-size", "Team size") %> <span class="optional"><%= t("university_problem.optional", "(optional)") %></span></label><input id="team_size" name="team_size" inputmode="numeric" maxlength="3" value="<%= val("team_size") %>" <%- invalid("team_size") %>><%- fe("team_size") %></div>
+            <div class="field"><label for="supervisor"><%= t("university_problem.supervisor", "Faculty supervisor’s name") %> <span class="optional"><%= t("university_problem.optional", "(optional)") %></span></label><input id="supervisor" name="supervisor" maxlength="200" value="<%= val("supervisor") %>"></div>
           </div>
-          <div class="field"><label for="approach"><%= t("university_problem.approach", "How would your team approach this problem?") %> *</label>
+          <div class="field"><label for="approach"><%= t("university_problem.approach", "How would your team approach this problem?") %> <span aria-hidden="true">*</span></label>
             <textarea id="approach" name="approach" rows="7" maxlength="5000" required <%- invalid("approach") %>><%= val("approach") %></textarea><%- fe("approach") %></div>
-          <div class="field"><label for="skills"><%= t("university_problem.your-skills", "What skills does your team bring?") %></label><textarea id="skills" name="skills" rows="3" maxlength="1000"><%= val("skills") %></textarea></div>
-          <div class="field"><label for="timeline"><%= t("university_problem.timeline", "When could you start, and for how long?") %></label><textarea id="timeline" name="timeline" rows="2" maxlength="1000"><%= val("timeline") %></textarea></div>
-          <div class="field"><label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? "checked" : "" %> <%- invalid("consent") %>> <%= t("university_problem.consent", "I agree that SRCA may contact me about this application.") %> *</label><%- fe("consent") %></div>
+          <div class="field"><label for="skills"><%= t("university_problem.your-skills", "What skills does your team bring?") %> <span class="optional"><%= t("university_problem.optional", "(optional)") %></span></label><textarea id="skills" name="skills" rows="3" maxlength="1000"><%= val("skills") %></textarea></div>
+          <div class="field"><label for="timeline"><%= t("university_problem.timeline", "When could you start, and for how long?") %> <span class="optional"><%= t("university_problem.optional", "(optional)") %></span></label><textarea id="timeline" name="timeline" rows="2" maxlength="1000"><%= val("timeline") %></textarea></div>
+          <div class="field"><label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? "checked" : "" %> <%- invalid("consent") %>> <%= t("university_problem.consent", "I agree that SR&C may contact me about this application.") %> <span aria-hidden="true">*</span></label><%- fe("consent") %></div>
           <button class="btn" type="submit"><%= t("university_problem.send", "Send application") %></button>
           <p class="muted mt8"><a href="/privacy"><%= t("university_problem.privacy", "How we use your information") %></a></p>
         </form>

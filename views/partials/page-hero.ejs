@@ -31,7 +31,7 @@
       <% if (typeof heroButtons !== "undefined" && heroButtons && heroButtons.length) { %>
         <div class="btn-row">
           <% heroButtons.forEach(function (b) { %>
-            <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <span class="motion-arrow" aria-hidden="true">→</span></a>
+            <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
           <% }) %>
         </div>
       <% } %>
@@ -39,7 +39,7 @@
         <div class="contact-thanks-follow">
           <a href="<%= heroFacebookUrl %>" target="_blank" rel="noopener">
             <%- icon("facebook", 16) %>
-            <span>In the meantime, follow our work on <span class="contact-thanks-facebook">Facebook</span>.</span>
+            <span>Follow our work on <span class="contact-thanks-facebook">Facebook</span></span>
           </a>
         </div>
       <% } %>

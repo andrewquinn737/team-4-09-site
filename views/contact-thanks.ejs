@@ -1,9 +1,9 @@
 <%- include("partials/head", { backHistoryUnsafe: true, extraHead: celebration ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header", { mainClass: "contact-thanks" }) %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("contact_thanks.hero-eyebrow", "Message sent"),
-  heroTitle: firstName ? "Thank you, " + firstName + "." : "Thank you.",
-  heroLead: t("contact_thanks.hero-lead", "We've received your message. A member of our team will reply within 5 business days."),
+  heroEyebrow: t("contact_thanks.hero-eyebrow", "MESSAGE SENT"),
+  heroTitle: firstName ? "Thank you, " + firstName + "!" : "Thank you!",
+  heroLead: t("contact_thanks.hero-lead", "We’ve received your message. A member of our team will reply within 5 business days."),
   heroTheme: "navy",
   heroWave: false,
   heroBack: "/",

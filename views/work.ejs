@@ -2,9 +2,9 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: t("work.hero-eyebrow", "Our Work"),
+  heroEyebrow: t("work.hero-eyebrow", "OUR WORK"),
   heroTitle: t("work.hero-title", "Community-led programs. Lasting opportunities."),
-  heroLead: t("work.hero-lead", "Programs that support people, strengthen communities and create lasting opportunities across the Solomon Islands."),
+  heroLead: t("work.hero-lead", "Programs that support people, strengthen communities, and create lasting opportunities across the Solomon Islands."),
   heroPhoto: "banner-village.jpg",
   heroTheme: "green"
 }) %>
@@ -19,8 +19,8 @@
     <div class="work-pillar-list">
       <%
         const overviewDescriptions = {
-          education: t("work.overview-education", "We aim to expand sponsorships for children and youth from nursery to Form 7, helping them stay in school with tuition, uniforms, books and mentoring."),
-          "basic-needs": t("work.overview-basic-needs", "We repair homes and provide water tanks, sinks and sanitation facilities so every family can have safe drinking water and a clean, safe home."),
+          education: t("work.overview-education", "We aim to expand sponsorships for children and youth from nursery to Form 7, helping them stay in school with tuition, uniforms, books, and mentoring."),
+          "basic-needs": t("work.overview-basic-needs", "We repair homes and provide water tanks, sinks, and sanitation facilities so every family can have safe drinking water and a clean, safe home."),
           "job-creation": t("work.overview-job-creation", "We hire locally on every project and offer small business classes so families can build the skills to sustain their own progress.")
         };
         pillars.forEach(function (p) { %>
@@ -36,7 +36,7 @@
               </div>
               <% if (p.subtitle) { %><p class="subtitle">(<%= e("pillars", p, "subtitle") %>)</p><% } %>
               <p><%= overviewDescriptions[p.slug] || [p.summary, p.goal_statement].filter(Boolean).join(" ") %></p>
-              <span class="card-link"><%= t("work.explore", "Explore") %> <%= e("pillars", p, "name", p.name.toLowerCase()) %> <%- icon("arrow", 18) %></span>
+              <span class="card-link"><%= t("work.explore", "Explore") %> <%= e("pillars", p, "name") %> <%- icon("arrow", 18) %></span>
             </div>
           </div>
         </a>
@@ -61,14 +61,14 @@
               <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
             </div>
             <div class="work-update-copy">
-              <% if (index === 0) { %><span class="tag work-update-latest"><%= t("work.latest-update", "Latest Update") %></span><% } %>
+              <% if (index === 0) { %><span class="tag work-update-latest"><%= t("work.latest-update", "Latest story") %></span><% } %>
               <% if (u.pillar_name) { %>
                 <span class="work-update-category"><%= u.pillar_name %></span>
               <% } %>
               <h3 id="work-story-<%= index %>"><%= e("updates", u, "title") %></h3>
               <p class="muted"><%= e("updates", u, "summary") %></p>
               <% if (u.storyUrl) { %>
-                <span class="news-card-label"><%= t("work.read-story", "Read story →") %></span>
+                <span class="news-card-label"><%= t("work.read-story", "Read story") %> <%- icon("arrow", 18) %></span>
               <% } %>
             </div>
           </<%= tag %>>
@@ -82,8 +82,8 @@
   <div class="wrap">
     <div class="section-heading">
       <span class="eyebrow"><%= t("work.our-projects", "OUR PROJECTS") %></span>
-      <h2 id="work-project-title"><%= t("work.working-across-the-islands", "Working across the islands.") %></h2>
-      <p class="muted"><%= t("work.explore-our-community-initiatives", "Explore our community initiatives.") %></p>
+      <h2 id="work-project-title"><%= t("work.working-across-the-islands", "Working across the islands") %></h2>
+      <p class="muted"><%= t("work.explore-our-community-initiatives", "Explore our community projects.") %></p>
     </div>
     <ul class="work-projects">
       <% projects.forEach(function (pr) { %>
@@ -103,7 +103,7 @@
           <span class="card-icon"><%- icon("map", 18) %></span>
           <span>
             <strong><%= t("work.explore-our-impact", "Explore our impact") %></strong>
-            <span class="work-project-detail"><%= t("work.discover-where-we-re-making", "Discover where we're making a difference.") %></span>
+            <span class="work-project-detail"><%= t("work.discover-where-we-re-making", "Discover where we’re making a difference.") %></span>
           </span>
           <%- icon("arrow", 18) %>
         </a>

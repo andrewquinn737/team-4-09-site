@@ -7,7 +7,7 @@ const designs = {
     introTitle: t("pillar.edu-a-chance-to-stay-in", "A chance to stay in school"),
     intro: [
       t("pillar.edu-school-fees-and-the-cost", "School fees and the cost of supplies can make it harder for families to keep children in school."),
-      t("pillar.edu-srca-supports-learners-from-nursery", "SRCA supports learners from nursery to Form 7 and helps students take their next steps into further education or vocational training."),
+      t("pillar.edu-srca-supports-learners-from-nursery", "SR&C supports learners from nursery to Form 7 and helps students take their next steps into further education or vocational training."),
     ],
     introPhoto: "g-education-students.jpg",
     approach: t("pillar.edu-creating-pathways-to-opportunity", "Creating pathways to opportunity"),
@@ -16,7 +16,7 @@ const designs = {
     features: [{
       file: "g-education-class.jpg",
       heading: t("pillar.edu-classroom-support", "Classroom support"),
-      description: t("pillar.edu-srca-helps-families-cover-tuition", "SRCA helps families cover tuition from nursery through Form 7 and supplies uniforms, books and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training."),
+      description: t("pillar.edu-srca-helps-families-cover-tuition", "SR&C helps families cover tuition from nursery through Form 7 and supplies uniforms, books, and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training."),
     }],
     goal: t("pillar.edu-every-child-deserves-a-chance", "Every child deserves a chance to learn."),
     ctaTitle: t("pillar.cta-title", "Help build a brighter future."),
@@ -26,7 +26,7 @@ const designs = {
     introTitle: t("pillar.needs-a-safer-place-to-call", "A safer place to call home"),
     intro: [
       t("pillar.needs-a-safe-home-and-clean", "A safe home and clean water protect families’ health and help them prepare for natural disasters."),
-      t("pillar.needs-srca-repairs-homes-for-widows", "SRCA repairs homes for widows, older people and single parents, and improves access to water and sanitation close to home."),
+      t("pillar.needs-srca-repairs-homes-for-widows", "SR&C repairs homes for widows, older people, and single parents, and improves access to water and sanitation close to home."),
     ],
     introPhoto: "g-home-construction.jpg",
     approach: t("pillar.needs-building-healthier-communities", "Building healthier communities"),
@@ -36,13 +36,13 @@ const designs = {
       {
         file: "g-home-after.jpg",
         heading: t("pillar.needs-home-repairs", "Home repairs"),
-        description: t("pillar.needs-a-family-s-home-with", "A family’s home with failing walls was rebuilt so they had a safe place to live. SRCA’s housing program helps widows, older people and single parents with repairs and aims to make homes more resilient to natural disasters."),
+        description: t("pillar.needs-a-family-s-home-with", "A family’s home with failing walls was rebuilt so they had a safe place to live. SR&C’s housing program helps widows, older people, and single parents with repairs and aims to make homes more resilient to natural disasters."),
         takeaway: ["home", t("pillar.needs-a-family-home-rebuilt", "A family home rebuilt")],
       },
       {
         file: "g-wash-station.jpg",
-        heading: t("pillar.needs-water-sanitation-and-hygiene", "Water, sanitation and hygiene"),
-        description: t("pillar.needs-local-crews-install-water-tanks", "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SRCA’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness."),
+        heading: t("pillar.needs-water-sanitation-and-hygiene", "Water, sanitation, and hygiene"),
+        description: t("pillar.needs-local-crews-install-water-tanks", "Local crews install water tanks and washing stations so families can access safe water closer to home. The work is part of SR&C’s effort to improve sanitation and support everyday hygiene, helping families reduce the risk of illness."),
         takeaway: ["drop", t("pillar.needs-safe-water-closer-to-home", "Safe water closer to home")],
       },
     ],
@@ -53,7 +53,7 @@ const designs = {
     headline: t("pillar.jobs-creating-opportunities-building-independence", "Creating opportunities. Building independence."),
     introTitle: t("pillar.jobs-more-ways-to-earn-a", "More ways to earn a living locally"),
     intro: [
-      t("pillar.jobs-srca-hires-local-people-on", "SRCA hires local people on its projects so the work can provide an income as well as a service to families."),
+      t("pillar.jobs-srca-hires-local-people-on", "SR&C hires local people on its projects so the work can provide an income as well as a service to families."),
       t("pillar.jobs-hands-on-work-and-small", "Hands-on work and small business classes help people build skills they can use to earn a living in their own communities."),
     ],
     introPhoto: "g-project-crew.jpg",
@@ -63,7 +63,7 @@ const designs = {
     features: [{
       file: "g-business-class.jpg",
       heading: t("pillar.jobs-small-business-classes", "Small business classes"),
-      description: t("pillar.jobs-community-members-learn-practical-skills", "Community members learn practical skills for starting and running a business. The training is part of SRCA’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term."),
+      description: t("pillar.jobs-community-members-learn-practical-skills", "Community members learn practical skills for starting and running a business. The training is part of SR&C’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term."),
     }],
     goal: t("pillar.jobs-a-lasting-livelihood-close-to", "A lasting livelihood close to home."),
     ctaTitle: t("pillar.cta-title-3", "Help create lasting opportunities."),
@@ -132,7 +132,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
         <div class="pillar-photo"><img src="/img/photos/<%= introPhoto.file %>?v=<%= v %>" alt="<%= introPhoto.alt_text %>" width="640" height="480" loading="lazy"></div>
       <% } %>
       <div class="pillar-copy">
-        <p class="eyebrow"><%= t("pillar.why-it-matters", "Why It Matters") %></p>
+        <p class="eyebrow"><%= t("pillar.why-it-matters", "WHY IT MATTERS") %></p>
         <h2 id="pillar-intro-heading"><%= design.introTitle || e("pillars", pillar, "name") %></h2>
         <% (design.intro || [pillar.summary]).forEach((paragraph) => { %><p class="pillar-intro-paragraph"><%= paragraph %></p><% }) %>
       </div>
@@ -146,7 +146,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   <span class="pillar-approach-pattern" aria-hidden="true"></span>
   <div class="wrap">
     <div class="section-heading">
-      <p class="eyebrow"><%= t("pillar.our-approach", "Our Approach") %></p>
+      <p class="eyebrow"><%= t("pillar.our-approach", "OUR APPROACH") %></p>
       <h2 id="pillar-approach-heading"><%= design.approach %></h2>
     </div>
     <ul class="pillar-steps" role="list">
@@ -165,8 +165,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <section class="section pillar-projects" aria-labelledby="pillar-projects-heading">
   <div class="wrap">
     <div class="section-heading">
-      <p class="eyebrow"><%= t("pillar.projects-and-results", "Projects and Results") %></p>
-      <h2 id="pillar-projects-heading"><%= t("pillar.our-work-in-action", "Our Work in Action") %></h2>
+      <p class="eyebrow"><%= t("pillar.projects-and-results", "PROJECTS AND RESULTS") %></p>
+      <h2 id="pillar-projects-heading"><%= t("pillar.our-work-in-action", "Our work in action") %></h2>
     </div>
     <div class="pillar-project-list">
       <%# Gallery photos illustrate program areas. Only approved field photos are linked to individual projects. %>
@@ -229,7 +229,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     <% if (results.length) { %>
       <p class="muted pillar-result-caption">
         <%- icon("shield-check", 16) %>
-        <span><%= t("pillar.field-results-are-reviewed-and", "Field results are reviewed and approved by SRCA staff.") %></span>
+        <span><%= t("pillar.field-results-are-reviewed-and", "Field results are reviewed and approved by SR&C staff.") %></span>
       </p>
     <% } %>
   </div>
@@ -239,8 +239,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <section class="site-section site-section-sand pillar-stories" aria-labelledby="pillar-stories-heading">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("pillar.stories-eyebrow", "Stories") %></span>
-      <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work.") %></h2>
+      <span class="eyebrow"><%= t("pillar.stories-eyebrow", "STORIES") %></span>
+      <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work") %></h2>
     </div>
     <ul class="pillar-story-list" role="list">
       <% stories.forEach((story, index) => { const tag = story.storyUrl ? "a" : "div"; %>
@@ -252,7 +252,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
             <div class="work-update-copy">
               <h3 id="pillar-story-<%= index %>"><%= e("updates", story, "title") %></h3>
               <p class="muted"><%= e("updates", story, "summary") %></p>
-              <% if (story.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story →") %></span><% } %>
+              <% if (story.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story") %> <%- icon("arrow", 18) %></span><% } %>
             </div>
           </<%= tag %>>
         </li>
@@ -269,10 +269,10 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
       <div class="pillar-business-copy">
         <span class="pillar-business-icon"><%- icon("storefront", 26) %></span>
         <div>
-          <p class="eyebrow"><%= t("pillar.local-businesses-lasting-impact", "LOCAL BUSINESSES. LASTING IMPACT.") %></p>
+          <p class="eyebrow"><%= t("pillar.local-businesses-lasting-impact", "LOCAL BUSINESSES · LASTING IMPACT") %></p>
           <h2 id="pillar-business-heading"><%= t("pillar.building-sustainable-businesses", "Building sustainable businesses.") %></h2>
           <p><%= t("pillar.creating-opportunities-for-local-people", "Creating opportunities for local people to gain practical skills, earn a living, and build businesses that can thrive independently.") %></p>
-          <a class="btn btn-sun" href="/our-businesses"><%= t("pillar.explore-our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-sun" href="/our-businesses"><%= t("pillar.explore-our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
         </div>
       </div>
       <% if (businessPhoto) { %>
@@ -286,8 +286,8 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <% if (design.ctaTitle && otherPillars.length) { %>
 <nav class="pillar-nav" aria-labelledby="pillar-nav-heading">
   <div class="wrap">
-    <span class="eyebrow"><%= t("pillar.discover-more", "Discover More") %></span>
-    <h2 id="pillar-nav-heading"><%= t("pillar.explore-our-other-pillars", "Explore Our Other Pillars") %></h2>
+    <span class="eyebrow"><%= t("pillar.discover-more", "DISCOVER MORE") %></span>
+    <h2 id="pillar-nav-heading"><%= t("pillar.explore-our-other-pillars", "Explore our other pillars") %></h2>
     <ul role="list">
       <% otherPillars.forEach(function (p) { %>
         <li>

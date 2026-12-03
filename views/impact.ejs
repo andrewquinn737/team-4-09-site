@@ -24,16 +24,16 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: t("impact.hero-eyebrow", "Our Impact"),
+  heroEyebrow: t("impact.hero-eyebrow", "OUR IMPACT"),
   heroTitle: t("impact.hero-title", "Making a difference, together."),
-  heroLead: t("impact.hero-lead", "See the progress our community teams are making. Every figure comes from field entries our staff reviewed and approved."),
+  heroLead: t("impact.hero-lead", "See the progress our community teams are making. Every figure comes from field reports our staff reviewed and approved."),
   heroPhoto: "g-water-tank-team.jpg",
   heroTheme: "sun"
 }) %>
 
 <%
   function n(x) { return Number(x || 0).toLocaleString("en-US"); }
-  var TYPE_LABEL = { visit: "Visit", people_served: "People served", business_metrics: "Business update", story: "Story" };
+  var TYPE_LABEL = { visit: "Project visit", people_served: "People served", business_metrics: "Business results", story: "Story" };
   function numbers(r) {
     var out = [];
     if (r.people_served != null) out.push(n(r.people_served) + " people served");
@@ -45,12 +45,12 @@
 <section class="site-section site-section-sand" id="projects-map">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("impact.where-we-work", "Where we work") %></span>
-      <h2><%= t("impact.projects-across-the-solomon-islands", "Projects across the Solomon Islands.") %></h2>
-      <p class="muted"><%= t("impact.choose-a-pillar-to-filter", "Choose a pillar to filter the numbers, the map and the results together. Tap a marker to jump to its latest result.") %></p>
+      <span class="eyebrow"><%= t("impact.where-we-work", "WHERE WE WORK") %></span>
+      <h2><%= t("impact.projects-across-the-solomon-islands", "Projects across the Solomon Islands") %></h2>
+      <p class="muted"><%= t("impact.choose-a-pillar-to-filter", "Choose a pillar to filter the numbers, the map, and the results together. Tap a marker to jump to its latest result.") %></p>
     </div>
 
-    <div class="pillar-tabs" role="group" aria-label="Filter the numbers, map and results by pillar">
+    <div class="pillar-tabs" role="group" aria-label="Filter the numbers, map, and results by pillar">
       <button type="button" class="pillar-tab is-active" data-filter-btn="all" aria-pressed="true"><span class="pillar-tab-name"><%= t("impact.all-pillars", "All pillars") %></span><span class="pillar-tab-n"><%= points.length %></span></button>
       <% filters.forEach(function (f) { %><button type="button" class="pillar-tab" data-filter-btn="<%= f.cat %>" aria-pressed="false"><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><span class="pillar-tab-name"><%= f.name %></span><span class="pillar-tab-n"><%= catCount(f.cat) %></span></button><% }) %>
     </div>
@@ -74,7 +74,7 @@
         </ul>
       </div>
       <div class="impact-map-foot">
-        <p class="muted map-note" id="map-note"><%= t("impact.showing", "Showing") %> <%= points.length %> <%= t("impact.locations-from-approved-field-entries", "locations from approved field entries") %></p>
+        <p class="muted map-note" id="map-note"><%= t("impact.showing", "Showing") %> <%= points.length %> <%= t("impact.locations-from-approved-field-entries", "locations from approved field reports") %></p>
         <p class="map-credit"><%= t("impact.satellite-imagery-esri-maxar-earthstar", "Satellite imagery © Esri, Maxar, Earthstar Geographics · Map: Leaflet") %></p>
       </div>
     </div>
@@ -82,15 +82,15 @@
     <div class="impact-card results-card" id="results">
       <div class="results-card-head">
         <div>
-          <span class="eyebrow"><%= t("impact.from-the-field", "From the field") %></span>
+          <span class="eyebrow"><%= t("impact.from-the-field", "FROM THE FIELD") %></span>
           <h3><%= t("impact.latest-results", "Latest results") %></h3>
-          <p class="muted m0"><%= t("impact.approved-field-entries-newest-first", "Approved field entries, newest first. Select one to read the full update.") %></p>
+          <p class="muted m0"><%= t("impact.approved-field-entries-newest-first", "Approved field updates, newest first. Select one to read the full update.") %></p>
         </div>
         <span class="results-total" id="results-total"><strong><%= results.length %></strong> <%= t("impact.entries", "entries") %></span>
       </div>
       <div class="results-wrap">
       <table class="rtable" id="results-table" data-limit="<%= TABLE_LIMIT %>">
-        <caption class="sr-only"><%= t("impact.recent-approved-field-results-each", "Recent approved field results. Each one links to its full update.") %></caption>
+        <caption class="sr-only"><%= t("impact.recent-approved-field-results-each", "Recent approved field updates. Each one links to its full update.") %></caption>
         <thead>
           <tr><th scope="col"><%= t("impact.photo", "Photo") %></th><th scope="col"><%= t("impact.project", "Project") %></th><th scope="col"><%= t("impact.pillar", "Pillar") %></th><th scope="col"><span class="sr-only"><%= t("impact.open", "Open") %></span></th></tr>
         </thead>
@@ -110,24 +110,24 @@
               <td class="r-project">
                 <a class="r-link" href="/impact/updates/<%= r.id %>">
                   <strong><%= r.project %></strong><span class="muted"><%= TYPE_LABEL[r.entry_type] || "" %> · <%= day(r.entry_date) %></span>
-                  <span class="pill r-pill-inline theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span>
+                  <span class="pill r-pill-inline theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SR&C business" %></span>
                 </a>
               </td>
-              <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SRCA business" %></span></td>
+              <td class="r-pillar"><span class="pill theme-<%= r.pillar_theme || "green" %>"><%= r.pillar || "SR&C business" %></span></td>
               <td class="r-chev" aria-hidden="true"><%- icon("arrow", 18) %></td>
             </tr>
           <% }) %>
-          <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted"><%= t("impact.no-approved-results-for-this", "No approved results for this pillar yet.") %></td></tr>
+          <tr class="r-empty" <%= results.length ? "hidden" : "" %>><td colspan="4" class="muted"><%= t("impact.no-approved-results-for-this", "No approved results for this filter yet.") %></td></tr>
         </tbody>
       </table>
       </div>
       <div class="results-controls" id="results-controls" hidden>
         <p class="muted" id="results-count" role="status"></p>
         <button class="btn" id="results-more" type="button" aria-controls="results-table">
-          <span><%= t("impact.show-more-projects", "Show more projects") %></span><%- icon("chevron", 18) %>
+          <span><%= t("impact.show-more-projects", "Show more results") %></span><%- icon("chevron", 18) %>
         </button>
       </div>
-      <p class="source-note"><%- icon("info", 18) %><%= t("impact.figures-come-from-field-entries", "Figures come from field entries reviewed and approved by SRCA staff. Photos are shown only with recorded consent.") %></p>
+      <p class="source-note"><%- icon("info", 18) %><%= t("impact.figures-come-from-field-entries", "Figures come from field reports reviewed and approved by SR&C staff. Photos are shown only with recorded consent.") %></p>
     </div>
   </div>
 </section>

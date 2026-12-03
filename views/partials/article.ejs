@@ -9,11 +9,11 @@
     { value: fieldUpdate.hours_worked, label: "Hours worked" },
     { value: fieldUpdate.monthly_revenue, label: "Monthly revenue", unit: "SBD" }
   ].filter(({ value }) => value != null) : [];
-  const category = article.pillar || (fieldUpdate ? "SRCA business" : "Story");
+  const category = article.pillar || (fieldUpdate ? "SR&C business" : "Story");
 %>
 <%- include("head") %>
 <%- include("header") %>
-<% if (typeof articlePreview !== "undefined" && articlePreview) { %><p class="cp-draft" role="status">Preview: <%= articlePreview.status !== "published" ? "this story is a draft" : "this story is scheduled for " + new Date(articlePreview.published_on).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }) %>, so only signed-in staff can see it. <a href="/admin/stories/<%= articlePreview.id %>">Back to editing</a></p><% } %>
+<% if (typeof articlePreview !== "undefined" && articlePreview) { %><p class="cp-draft" role="status">Preview: <%= articlePreview.status !== "published" ? "this story is a draft" : "this story is scheduled for " + new Date(articlePreview.published_on).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }) %>, so only signed-in staff can see it. <a href="/admin/stories/<%= articlePreview.id %>">Back</a></p><% } %>
 <article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
   <header class="article-hero">
     <div class="wrap article-hero-nav">
@@ -22,7 +22,7 @@
     <div class="wrap article-hero-inner<%= articlePhoto ? " article-hero-split" : "" %>">
       <div class="article-hero-copy">
         <span class="article-badge"><%= category %></span>
-        <% if (fieldUpdate) { %><span class="field-update-label">Field Update</span><% } %>
+        <% if (fieldUpdate) { %><span class="field-update-label">Field update</span><% } %>
         <h1 id="article-title"><%= fieldUpdate ? fieldUpdate.project : articleTitle %></h1>
         <% if (fieldUpdate) { %>
           <div class="field-update-byline">
@@ -60,7 +60,7 @@
       <a class="article-feature" href="/our-work/<%= article.pillar_slug %>">
         <span class="article-feature-icon"><%- icon(article.pillar_icon, 26) %></span>
         <div>
-          <h2>Part of a bigger purpose.</h2>
+          <h2>Part of a bigger purpose</h2>
           <% if (article.pillar_summary) { %><p><%= article.pillar_summary %></p><% } %>
           <% if (!fieldUpdate) { %><span class="card-link">Explore <%= article.pillar %> <%- icon("arrow", 18) %></span><% } %>
         </div>
@@ -68,7 +68,7 @@
       </a>
     <% } %>
     <%- include("share-follow", {
-      shareUrl: articleUrl, shareText: articleTitle, shareHeading: "Share This Story", compactShare: Boolean(fieldUpdate)
+      shareUrl: articleUrl, shareText: articleTitle, shareHeading: fieldUpdate ? "Share this field update" : "Share this story", compactShare: Boolean(fieldUpdate)
     }) %>
   </div>
 </article>
@@ -78,10 +78,10 @@
     <div class="wrap">
       <div class="section-heading article-related-heading">
         <div>
-          <span class="eyebrow">More from the islands</span>
-          <h2 id="article-related-title">More stories of change.</h2>
+          <span class="eyebrow">MORE FROM THE ISLANDS</span>
+          <h2 id="article-related-title">More stories of change</h2>
         </div>
-        <a class="card-link" href="/our-work#stories">View all <%- icon("arrow", 18) %></a>
+        <a class="card-link" href="/our-work#stories">View all stories <%- icon("arrow", 18) %></a>
       </div>
       <ul class="article-related-grid">
         <% more.forEach(function (story) { %>
@@ -93,7 +93,7 @@
               <div class="work-update-copy">
                 <span class="work-update-category"><%= story.pillar || "Story" %></span>
                 <h3 id="related-story-<%= story.id %>"><%= e("updates", story, "title") %></h3>
-                <span class="work-update-link card-link">Read Story <%- icon("arrow", 16) %></span>
+                <span class="work-update-link card-link">Read story <%- icon("arrow", 18) %></span>
               </div>
             </a>
           </li>
