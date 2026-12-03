@@ -1419,7 +1419,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 .pillar-nav {
   padding-block: clamp(24px, 3vw, 32px);
-  background: var(--paper);
+  background: var(--sand);
   text-align: center;
 }
 .pillar-business-feature + .pillar-nav {
