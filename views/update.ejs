@@ -1,10 +1,9 @@
 <%- include("partials/article", {
-  article: e,
-  articleTitle: headlineText ? headlineText.charAt(0).toUpperCase() + headlineText.slice(1) + " at " + e.project : e.project,
-  articleDate: e.entry_date,
-  articleSummary: e.note,
-  articlePhoto: e.photos.length ? "/impact/photo/" + e.photos[0] : null,
-  articlePhotoAlt: "Field photo from " + e.project + ", " + e.province,
-  articleUrl: siteUrl + "/impact/updates/" + e.id,
-  fieldUpdate: e
+  article: fieldUpdate,
+  articleTitle: headlineText ? headlineText.charAt(0).toUpperCase() + headlineText.slice(1) + " at " + fieldUpdate.project : fieldUpdate.project,
+  articleDate: fieldUpdate.entry_date,
+  articleSummary: fieldUpdate.note,
+  articlePhoto: fieldUpdate.photos.length ? "/impact/photo/" + fieldUpdate.photos[0] : null,
+  articlePhotoAlt: "Field photo from " + [fieldUpdate.project, fieldUpdate.province].filter(Boolean).join(", "),
+  articleUrl: siteUrl + "/impact/updates/" + fieldUpdate.id
 }) %>
