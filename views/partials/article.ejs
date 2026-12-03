@@ -16,7 +16,7 @@
 <article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
   <header class="article-hero">
     <div class="wrap article-hero-nav">
-      <a class="article-back" href="<%= fieldUpdate ? "/impact" : "/our-work" %>"><%- icon("arrow", 16) %> <%= fieldUpdate ? "Back to Impact" : "Back to Our Work" %></a>
+      <%- include("back-link", { fallback: fieldUpdate ? "/impact" : "/our-work" }) %>
     </div>
     <div class="wrap article-hero-inner<%= articlePhoto ? " article-hero-split" : "" %>">
       <div class="article-hero-copy">
