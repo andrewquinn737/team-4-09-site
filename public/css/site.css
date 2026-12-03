@@ -1373,7 +1373,9 @@ main:has(> .home-involved:last-child) + .footer-waves,
   .pillar-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.pillar-business-feature {
+.pillar-discover {
+  display: grid;
+  gap: 48px;
   padding-block: clamp(24px, 3vw, 32px);
   background: var(--paper);
 }
@@ -1422,6 +1424,10 @@ main:has(> .home-involved:last-child) + .footer-waves,
   padding-block: clamp(24px, 3vw, 32px);
   background: var(--sand);
   text-align: center;
+}
+.pillar-discover > .pillar-nav {
+  padding-block: 0;
+  background: transparent;
 }
 .pillar-nav .eyebrow { margin-bottom: 4px; }
 .pillar-nav h2 { margin: 0 0 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
@@ -3470,7 +3476,8 @@ html:has(> body.auth-body) { background: #0C1F33; }
   .article-hero-inner:not(.article-hero-split) :is(.field-update-byline, .field-update-metrics) { justify-content: start; }
 
   .public-body #main :is(.site-section, .section, .page-section),
-  .pillar-page :is(.section, .pillar-nav),
+  .pillar-page .section,
+  .pillar-page > .pillar-nav,
   .home-hero ~ .page-section:is(.home-pillars, .home-impact, .home-team) {
     padding-block: var(--mobile-section);
   }
