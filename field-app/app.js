@@ -143,7 +143,6 @@
       h("header", { class: "welcome" }, [
         h("img", { class: "welcome-logo", src: "/field/logo.png", alt: "Solomon Rise & Care Association", width: "142", height: "137" }),
         h("h1", { text: "SR&C Field" }),
-        h("p", { text: "Record visits, people served and photos, with or without a signal." }),
       ]),
       h("main", { class: "page" }, [h("h2", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
     ]);

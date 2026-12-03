@@ -225,3 +225,63 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 /* The real radio stays hidden in the corner, so a tap anywhere on the tile goes through its label */
 .choice input { top: 0; left: 0; pointer-events: none; }
 .type-guide { margin: 0; }
+
+/* ---------- Compact phone sizing ----------
+   The app is used mostly on phones, so text, spacing and controls are a notch smaller to fit
+   more on screen. Tap targets stay at least 44px tall. Selectors for either look (navy header
+   or white site header) are listed; ones that don't exist in this version simply do nothing. */
+body { font-size: 16px; line-height: 1.5; }
+.bar { min-height: 52px; gap: 8px; padding-left: 14px; padding-right: 14px; }
+.bar strong { font-size: 1rem; }
+.lockup img { height: 38px; }
+.lockup-abbr { font-size: 1.25rem; }
+.lockup-name { font-size: .74rem; }
+.header-btn { min-height: 40px; padding: 6px 10px; font-size: .92rem; }
+.brand img { width: 32px; height: 31px; }
+.page { padding: 16px 14px 40px; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.02rem; margin: 18px 0 6px; }
+.stack { gap: 8px; }
+label { font-size: .95rem; }
+input, select, textarea { min-height: 44px; padding: 8px 10px; }
+textarea { min-height: 88px; }
+.check input { width: 22px; height: 22px; }
+.choice { min-height: 44px; padding: 6px 8px; font-size: .95rem; }
+.type-guide, .gps { font-size: .88rem; }
+.gps { padding: 8px 10px; }
+.btn { min-height: 46px; padding: 0 16px; }
+.btn.big { min-height: 50px; font-size: 1.02rem; margin: 4px 0; }
+.btn.small, .btn.ghost { min-height: 44px; font-size: .92rem; margin: 4px 0; }
+.btn-small { min-height: 40px; padding: 0 14px; font-size: .9rem; }
+label[for="photo-input"].btn.ghost { min-height: 52px; }
+/* Home: the upload status (band in the current look, hero in the site look) */
+.status { margin: -16px -14px 12px; padding: 14px 14px 10px; gap: 10px; }
+.status-text { font-size: .88rem; }
+.status-text strong { font-size: 1rem; }
+.status-sync { min-height: 40px; padding: 0 12px; font-size: .86rem; }
+.hero { padding: 20px 14px 50px 38px; }
+.hero h1 { font-size: 1.5rem; }
+.hero .lead { font-size: .92rem; }
+.hero-wave { height: 28px; }
+.hero.status { margin: 0; }
+.hero.status .status-text { margin: 0 0 12px; }
+.status-title { font-size: 1.25rem; margin-bottom: 6px; }
+@media (min-width: 641px) { .status:not(.hero) { margin: 0 0 12px; padding: 12px 14px; } }
+/* Entry list */
+.tab { font-size: .92rem; }
+.entries { gap: 8px; margin-top: 10px; }
+.entry { padding: 11px 12px; gap: 10px; }
+.entry-main strong { font-size: .98rem; }
+.entry-main small { font-size: .84rem; }
+.entry-pillar { font-size: .74rem; }
+.badge { font-size: .72rem; padding: 4px 8px; }
+.note, .error { padding: 9px 12px; font-size: .9rem; }
+/* Form card (site look), photos, toast */
+[data-screen="form"] .page > form { padding: 16px 14px; }
+form.stack > h2 { margin-top: 8px; padding-top: 12px; }
+form.stack > h2:first-child { margin-top: 0; padding-top: 0; }
+.photo img { width: 88px; height: 66px; }
+.photo.new img { height: 150px; }
+.person, .diff { padding: 10px; gap: 6px; }
+.toast { padding: 10px 14px; font-size: .92rem; }
+/* The sign-in screen keeps its full size: it's seen once, and the logo is the point. */
