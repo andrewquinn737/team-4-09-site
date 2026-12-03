@@ -4,7 +4,9 @@
   articleDate: story.published_on,
   articleSummary: story.summary,
   articlePhoto: story.photo ? "/img/photos/" + story.photo + "?v=" + v : null,
-  articlePhotoAlt: story.title,
+  articlePhotoAlt: story.photo_alt || story.title,
+  articleBody: story.body || "",
+  articlePreview: typeof preview !== "undefined" && preview ? story : null,
   articleUrl: siteUrl + "/stories/" + story.slug,
   fieldUpdate: null
 }) %>

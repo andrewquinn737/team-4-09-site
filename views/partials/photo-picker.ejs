@@ -1,0 +1,48 @@
+<%#
+  Photo picker for admin forms: choose a photo already on the site, or upload a new one and
+  answer the consent questions. Params: pickName (select name), pickCurrent, pickPhotos
+  (consented photos: file, alt_text, caption), pickLabel, pickId.
+  Upload fields are named np_* and read by lib/photos.js read().
+%>
+<% var pid = typeof pickId !== "undefined" ? pickId : "pick"; var up = typeof pickUpload !== "undefined" && pickUpload ? pickUpload : {}; %>
+<% var noSelect = typeof pickNoSelect !== "undefined" && pickNoSelect; %>
+<div class="photo-picker">
+  <% if (!noSelect) { %>
+  <div class="field">
+    <label for="<%= pid %>"><%= typeof pickLabel !== "undefined" ? pickLabel : "Photo" %></label>
+    <select id="<%= pid %>" name="<%= pickName %>" data-photo-select="<%= pid %>-img">
+      <option value="">No photo</option>
+      <% if (pickCurrent && !pickPhotos.some(function (p) { return p.file === pickCurrent; })) { %><option value="<%= pickCurrent %>" selected>Current photo (hidden from the public until consent is recorded)</option><% } %>
+      <% pickPhotos.forEach(function (p) { %><option value="<%= p.file %>" <%= p.file === pickCurrent ? "selected" : "" %>><%= p.caption || p.alt_text %></option><% }) %>
+    </select>
+    <img id="<%= pid %>-img" class="picker-thumb" alt="" hidden>
+    <p class="muted site-text-hint">Only photos that are published and have any needed consent recorded are listed.</p>
+  </div>
+  <% } %>
+  <details class="upload-box" data-upload-box <%= up.file || noSelect ? "open" : "" %>>
+    <summary>Upload a new photo</summary>
+    <input type="hidden" name="np_file" value="<%= up.file || "" %>">
+    <div class="field mt8">
+      <label for="<%= pid %>-file">Photo file <span class="muted">(JPEG, PNG or WebP; it's made smaller before uploading)</span></label>
+      <input id="<%= pid %>-file" type="file" accept="image/jpeg,image/png,image/webp" data-upload="photo" data-target="np_file">
+      <p class="upload-status muted" data-upload-status role="status"><%= up.file ? "Already uploaded. Answer the questions below, then save (or choose a different file)." : "" %></p>
+      <img class="picker-thumb" data-upload-preview alt="" <% if (up.file) { %>src="/img/photos/<%= up.file %>"<% } else { %>hidden<% } %>>
+    </div>
+    <div data-upload-more <%= up.file ? "" : "hidden" %>>
+      <div class="field"><label for="<%= pid %>-alt">Describe the photo <span class="muted">(for people who can't see it)</span></label><input id="<%= pid %>-alt" name="np_alt" maxlength="300" value="<%= up.alt || "" %>" placeholder="e.g. Two builders fitting a water tank in Auki"></div>
+      <div class="field"><label for="<%= pid %>-cap">Caption <span class="muted">(optional)</span></label><input id="<%= pid %>-cap" name="np_caption" maxlength="300" value="<%= up.caption || "" %>"></div>
+      <fieldset class="field consent-q" data-children-q>
+        <legend>Does it show anyone under 18?</legend>
+        <label class="check-row"><input type="radio" name="np_children" value="no" <%= up.children === "no" ? "checked" : "" %>> No, adults only (or no people)</label>
+        <label class="check-row"><input type="radio" name="np_children" value="yes" <%= up.children === "yes" ? "checked" : "" %>> Yes, it shows children</label>
+      </fieldset>
+      <div class="consent-guardian" data-guardian hidden>
+        <label class="check-row"><input type="checkbox" name="np_guardian" <%= up.guardian === "on" ? "checked" : "" %>> A parent or guardian agreed to this photo being published</label>
+        <p class="muted site-text-hint">Without this, the photo is saved but stays hidden from the public site until consent is recorded (in Photos).</p>
+      </div>
+      <div class="field"><label for="<%= pid %>-by">Who gave consent <span class="muted">(name and relationship; needed for children)</span></label><input id="<%= pid %>-by" name="np_consent_by" maxlength="200" value="<%= up.consent_by || "" %>" placeholder="e.g. Mary K., mother"></div>
+      <div class="field"><label for="<%= pid %>-note">Consent note <span class="muted">(optional: where the signed form is kept)</span></label><input id="<%= pid %>-note" name="np_consent_note" maxlength="500" value="<%= up.consent_note || "" %>"></div>
+      <% if (!noSelect) { %><p class="muted site-text-hint">The new photo is used here when you save.</p><% } %>
+    </div>
+  </details>
+</div>

@@ -21,11 +21,14 @@ router.get("/", page(async (req, res) => {
     pool.query(`select n.id, n.subject, n.recipients, n.created_at, u.name as sent_by,
                        (select count(*) from email_outbox o where o.newsletter_id = n.id and o.status = 'sent')::int as delivered
                 from newsletters n left join users u on u.id = n.sent_by order by n.created_at desc limit 10`),
-    pool.query("select count(*)::int as n from contacts where newsletter and unsubscribed_at is null"),
+    pool.query(`select count(*) filter (where newsletter_confirmed_at is not null)::int as n,
+      count(*) filter (where newsletter_confirmed_at is null)::int as pending
+      from contacts where newsletter and unsubscribed_at is null and not is_spam`),
   ]);
   res.render("admin/email", {
     title: "Email", configured: mailer.configured(), from: mailer.FROM, replyTo: mailer.REPLY_TO,
-    counts: counts.rows[0], recent: recent.rows, letters: letters.rows, subscribers: subs.rows[0].n,
+    counts: counts.rows[0], recent: recent.rows, letters: letters.rows, subscribers: subs.rows[0].n, pendingSubs: subs.rows[0].pending,
+    aiOn: (await require("../lib/ai").status()).on,
     notice: req.query.notice || null, error: req.query.error || null, draft: req.session.newsletterDraft || {},
   });
 }));
@@ -66,6 +69,38 @@ router.post("/newsletter", requireRole("admin"), csrf, page(async (req, res) => 
   await audit(req, "create", "newsletters", null, { subject, recipients: n });
   mailer.sendQueued().catch((err) => console.error("mailer:", err.message)); // start now, finishes in the background
   go(res, `Sending to ${n} subscriber${n === 1 ? "" : "s"}. It takes about a minute per 200 people.`);
+}));
+
+// AI: draft an update email from recently approved field results and published stories.
+// Returns JSON for the form; nothing is sent.
+router.post("/ai-draft", requireRole("admin"), express.json({ limit: "16kb" }), csrf, page(async (req, res) => {
+  const ai = require("../lib/ai");
+  const slug = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const [entries, stories, totals] = await Promise.all([
+    pool.query(`select to_char(fe.entry_date, 'YYYY-MM-DD') as date, coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
+        fe.entry_type, fe.people_served, fe.employees, fe.hours_worked, fe.monthly_revenue, fe.note
+      from field_entries fe left join projects pr on pr.id = fe.project_id left join businesses b on b.id = fe.business_id
+      where fe.review_status = 'approved' and fe.entry_date > current_date - 45 order by fe.entry_date desc limit 15`),
+    pool.query(`select title, summary, to_char(published_on, 'YYYY-MM-DD') as date from updates
+      where status = 'published' and published_on <= current_date and published_on > current_date - 60 order by published_on desc limit 4`),
+    pool.query(`select coalesce(sum(people_served), 0)::int as people_reached_all_time, count(*)::int as approved_results
+      from field_entries where review_status = 'approved'`),
+  ]);
+  const facts = (e) => [e.people_served != null && `${e.people_served} people served`, e.employees != null && `${e.employees} employees`,
+    e.hours_worked != null && `${Number(e.hours_worked)} hours worked`, e.monthly_revenue != null && `monthly revenue SBD ${Number(e.monthly_revenue)}`,
+    e.entry_type === "visit" && "site visit", e.entry_type === "story" && "story from the field"].filter(Boolean).join(", ");
+  try {
+    const draft = await ai.draftUpdate({
+      entries: entries.rows.map((e) => ({ ...e, facts: facts(e), note: e.note ? String(e.note).slice(0, 400) : "" })),
+      stories: stories.rows.map((s) => ({ ...s, url: `${res.locals.siteUrl}/stories/${slug(s.title)}` })),
+      totals: totals.rows[0], guidance: String((req.body && req.body.guidance) || "").slice(0, 1000),
+    });
+    await audit(req, "ai", "newsletters", null, { task: "draft_update", entries: entries.rows.length, stories: stories.rows.length });
+    res.json(draft);
+  } catch (err) {
+    if (!(err instanceof ai.AiError)) throw err;
+    res.status(503).json({ error: err.message });
+  }
 }));
 
 module.exports = router;

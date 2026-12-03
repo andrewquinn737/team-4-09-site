@@ -7,7 +7,7 @@
     <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/<%= desc.table %>/new"><%- icon("edit", 16) %>Add row</a><% } %>
   </div>
   <% if (desc.table === "users") { %><p class="muted">Staff accounts are managed on <a href="/admin/users">Staff users</a>. Password hashes are never shown.</p><% } %>
-  <% if (desc.table === "audit_log") { %><p class="muted">A permanent record of every change, deletion, export and SQL query. It can't be edited or deleted.</p><% } %>
+  <% if (desc.table === "audit_log") { %><p class="muted">A permanent record of every change, deletion, export and SQL query. It can't be edited or deleted. <a href="/admin/activity">Read it as plain sentences in the Activity log →</a></p><% } %>
   <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
 
   <form class="db-search" method="get" action="/admin/db/t/<%= desc.table %>">
@@ -33,7 +33,7 @@
                 <% if (canDelete) { %>
                   <details class="db-delete">
                     <summary class="btn btn-ghost btn-small">Delete</summary>
-                    <form method="post" action="/admin/db/t/<%= desc.table %>/delete">
+                    <form method="post" action="/admin/db/t/<%= desc.table %>/delete" data-confirm="Delete row <%= show(pk) %> from <%= desc.table %>? This can't be undone.">
                       <input type="hidden" name="_csrf" value="<%= csrf %>">
                       <input type="hidden" name="pk" value="<%= show(pk) %>">
                       <p>Delete row <%= show(pk) %>? This can't be undone.</p>

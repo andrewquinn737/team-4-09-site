@@ -1,0 +1,27 @@
+<% var canEdit = user.role === "admin" || user.role === "editor"; %>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= t.title %></h1>
+    <div class="btn-row">
+      <% if (canEdit) { %><a class="btn btn-small" href="/admin/records/<%= t.name %>/new"><%- icon("edit", 16) %>Add <%= t.one %></a><% } %>
+      <a class="btn btn-ghost btn-small" href="<%= t.publicUrl %>" target="_blank" rel="noopener">View on the website ↗</a>
+    </div>
+  </div>
+  <p class="muted"><%= t.intro %></p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <div class="table-wrap mt12"><table class="records-table">
+    <thead><tr><% cols.forEach(function (c) { %><th><%= c.label %></th><% }) %><th><span class="sr-only">Edit</span></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="<%= cols.length + 1 %>" class="muted">None yet.</td></tr><% } %>
+      <% rows.forEach(function (r) { %>
+        <tr>
+          <% cols.forEach(function (c, i) { %><td data-label="<%= c.label %>"><% if (i === 0) { %><strong><%= display(c, r[c.key]) %></strong><% } else { %><%= display(c, r[c.key]) %><% } %></td><% }) %>
+          <td><a class="btn btn-ghost btn-small" href="/admin/records/<%= t.name %>/<%= r.id %>"><%= canEdit ? "Edit" : "Open" %></a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include("../partials/admin-footer") %>

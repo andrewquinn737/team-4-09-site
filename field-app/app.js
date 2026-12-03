@@ -120,6 +120,21 @@
     current = name; app.dataset.screen = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
   }
 
+  // After signing in (password, or an admin's hand-off from the admin site).
+  async function signedIn(body) {
+    var prev = await FieldDB.get("kv", "user");
+    await claimUnowned(prev); // whatever is unsent belongs to whoever was signed in before
+    if (prev && prev.id !== body.user.id) {
+      await FieldDB.del("kv", "pull_since"); await FieldDB.del("kv", "pull_full_at"); // re-fetch "mine" for the new person
+    }
+    await FieldDB.put("kv", body.token, "token");
+    await FieldDB.put("kv", body.user, "user");
+    await FieldDB.put("kv", false, "auth_error");
+    state.user = body.user;
+    await sync(false);
+    showHome();
+  }
+
   function showLogin(message) {
     var err = h("p", { class: "error", role: "alert", hidden: !message, text: message || "" });
     var form = h("form", { class: "stack", onsubmit: async function (e) {
@@ -132,17 +147,7 @@
           body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value, label: navigator.userAgent.includes("Android") ? "Android phone" : "Phone" }) });
         var body = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(body.error || "Couldn't sign in.");
-        var prev = await FieldDB.get("kv", "user");
-        await claimUnowned(prev); // whatever is unsent belongs to whoever was signed in before
-        if (prev && prev.id !== body.user.id) {
-          await FieldDB.del("kv", "pull_since"); await FieldDB.del("kv", "pull_full_at"); // re-fetch "mine" for the new person
-        }
-        await FieldDB.put("kv", body.token, "token");
-        await FieldDB.put("kv", body.user, "user");
-        await FieldDB.put("kv", false, "auth_error");
-        state.user = body.user;
-        await sync(false);
-        showHome();
+        await signedIn(body);
       } catch (ex) {
         err.textContent = ex.message; err.hidden = false;
       } finally { btn.disabled = false; btn.textContent = "Sign in"; }
@@ -627,6 +632,19 @@
     state.user = await FieldDB.get("kv", "user");
     await claimUnowned(state.user);
     state.catalog = await FieldDB.get("kv", "catalog");
+    // Opened from the admin site: swap the one-time code in the address for a sign-in.
+    var handoff = /^#handoff=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (handoff) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        var res = await fetch("/field/api/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: handoff[1] }) });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(body.error || "Couldn't sign in from the admin site.");
+        return await signedIn(body);
+      } catch (ex) {
+        if (!token) return showLogin(ex.message);
+      }
+    }
     if (!token || await FieldDB.get("kv", "auth_error")) return showLogin();
     showHome();
     sync(false);

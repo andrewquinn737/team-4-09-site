@@ -119,6 +119,9 @@
       <h2 id="home-stories-heading"><%= t("home_stories_heading", "Real change, one community at a time.") %></h2>
       <p class="home-stories-lead"><%= t("home_stories_text", "From installing water systems and repairing family homes to training teachers and teaching small-business skills, our local teams are changing lives across the Solomon Islands.") %></p>
       <a class="btn btn-sun" href="/our-work#stories"><%= t("home.read-our-success-stories", "Read our success stories") %> <%- icon("arrow", 18) %></a>
+      <% if (typeof latestStory !== "undefined" && latestStory && latestStory.storyUrl) { %>
+        <p class="home-latest-story"><span><%= t("home.latest-story", "Latest story:") %></span> <a href="<%= latestStory.storyUrl %>"><%= latestStory.title %></a></p>
+      <% } %>
     </div>
     <% if (storyPhotos.length) { %>
       <div class="home-stories-mosaic home-stories-mosaic-<%= storyPhotos.length %>">

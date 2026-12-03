@@ -15,7 +15,7 @@
             <td class="muted"><%= new Date(d.created_at).toLocaleDateString("en-US", { dateStyle: "medium" }) %></td>
             <td class="muted"><%= new Date(d.last_seen_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) %></td>
             <td><%= d.revoked_at ? "Turned off" : active ? "Active" : "Expired" %></td>
-            <td><% if (active) { %><form method="post" action="/admin/field/devices/<%= d.id %>/revoke"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Turn off</button></form><% } %></td>
+            <td><% if (active) { %><form method="post" action="/admin/field/devices/<%= d.id %>/revoke" data-confirm="Turn off this phone? It will have to be signed in again."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Turn off</button></form><% } %></td>
           </tr>
         <% }) %>
         <% if (!devices.length) { %><tr><td colspan="6" class="muted">No phones signed in yet.</td></tr><% } %>

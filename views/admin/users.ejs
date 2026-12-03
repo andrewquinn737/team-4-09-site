@@ -2,6 +2,7 @@
 <%- include("../partials/admin-header") %>
 <div class="wrap">
   <h1 class="admin-title mt8">Staff users</h1>
+  <% if (typeof userNotice !== "undefined" && userNotice) { %><p class="db-notice" role="status"><%= userNotice %></p><% } %>
   <% if (typeof query !== "undefined" && query.reset) { %><p class="notice" role="status">Two-step sign-in reset. They'll set it up again next time they sign in.</p><% } %>
   <% if (typeof resetLink !== "undefined" && resetLink) { %>
     <section class="panel-card codes-card mt12" id="reset-link">
@@ -41,7 +42,7 @@
             </td>
             <td class="user-actions"><% if (!me) { %>
               <form method="post" action="/admin/users/<%= u.id %>/reset-link"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit" <%= u.is_active ? "" : "disabled" %>>Password reset link<span class="sr-only"> for <%= u.name %></span></button></form>
-              <form method="post" action="/admin/users/<%= u.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Delete<span class="sr-only"> <%= u.name %></span></button></form>
+              <form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Delete <%= u.name %>'s account? This can't be undone. (To keep their history, untick Active instead.)"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Delete<span class="sr-only"> <%= u.name %></span></button></form>
             <% } %></td>
           </tr>
         <% }) %>

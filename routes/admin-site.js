@@ -14,6 +14,7 @@ const { requireRole, csrf } = require("../lib/auth");
 const { audit } = require("../lib/dbadmin");
 const { registry, SHARED_HINTS } = require("../lib/siteText");
 const publicSite = require("./public");
+const versions = require("../lib/versions");
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -24,7 +25,7 @@ const label = (k) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 router.get("/", page(async (req, res) => {
   const reg = registry();
   const [stories, text, pages] = await Promise.all([
-    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
+    pool.query(`select u.id, u.title, u.summary, u.status, u.published_on > current_date as scheduled, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
                 from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
     pool.query("select key, value, updated_at from site_text order by key"),
     pool.query(`select pg.id, pg.slug, pg.title, pg.status, pg.nav, pg.updated_at, u.name as updated_by
@@ -55,7 +56,8 @@ async function loadBuiltIn(id) {
     ...s,
     fields: s.fields.filter((f) => !f.shared || have.has(f.key)).map((f) => ({
       ...f,
-      value: have.has(f.key) ? have.get(f.key).value : f.fallback,
+      value: have.has(f.key) ? (have.get(f.key).value || f.fallback) : f.fallback,
+      hidden: !f.shared && have.has(f.key) && have.get(f.key).value === "",
       changed: !f.shared && have.has(f.key),
       hint: f.shared ? SHARED_HINTS[f.key] || "Shared: also used on other pages." : null,
       name: f.shared ? label(f.key) : null,
@@ -67,7 +69,50 @@ async function loadBuiltIn(id) {
 router.get("/page/:id", page(async (req, res, next) => {
   const data = await loadBuiltIn(req.params.id);
   if (!data) return next();
-  res.render("admin/site-page", { title: `Edit ${data.page.label}`, ...data, notice: req.query.notice || null });
+  res.render("admin/site-page", { title: `Edit ${data.page.label}`, ...data, history: await textHistory(data.page), notice: req.query.notice || null });
+}));
+
+// Earlier versions of a page's wording, each with what was different from now.
+async function textHistory(p) {
+  const [list, cur] = await Promise.all([
+    versions.list("site_text", p.id, 15),
+    pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]),
+  ]);
+  const now = new Map(cur.rows.map((r) => [r.key, r.value]));
+  const show = (f, v) => (v === undefined ? f.fallback || "" : v === "" ? "(hidden)" : v);
+  return list.map((h) => {
+    const diffs = [];
+    for (const f of p.fields) {
+      const was = h.data[f.key], is = now.get(f.key);
+      if (f.shared && was === undefined) continue;
+      if (String(show(f, was)) !== String(show(f, is))) diffs.push({ label: f.shared ? label(f.key) : f.kind, was: String(show(f, was)).slice(0, 160) });
+    }
+    return { ...h, diffs };
+  });
+}
+
+router.post("/page/:id/restore/:vid(\\d+)", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const p = registry().byId[req.params.id];
+  const v = p && await versions.get("site_text", p.id, req.params.vid);
+  if (!v) return next();
+  const keys = p.fields.map((f) => f.key);
+  const cur = (await pool.query("select key, value from site_text where key = any($1)", [keys])).rows;
+  await versions.save("site_text", p.id, Object.fromEntries(cur.map((r) => [r.key, r.value])), req.session.user.id,
+    `Before restoring the version from ${new Date(v.saved_at).toISOString().slice(0, 16).replace("T", " ")}`);
+  const have = new Set(cur.map((r) => r.key));
+  for (const f of p.fields) {
+    const want = v.data[f.key];
+    if (f.shared) {
+      if (want !== undefined && have.has(f.key)) await pool.query("update site_text set value = $2, updated_at = now() where key = $1 and value <> $2", [f.key, want]);
+    } else if (want === undefined) {
+      if (have.has(f.key)) await pool.query("delete from site_text where key = $1", [f.key]);
+    } else {
+      await pool.query(`insert into site_text (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()`, [f.key, want]);
+    }
+  }
+  await audit(req, "restore", "site_text", p.id, { page: p.label, version: v.id });
+  publicSite.refresh();
+  res.redirect(`/admin/content/page/${p.id}?notice=${encodeURIComponent("Restored that version. The wording before it is in the history if you need it back.")}`);
 }));
 
 router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next) => {
@@ -84,13 +129,28 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
     if (joined) req.body["f:core_values"] = joined;
   }
   const changed = [];
+  // Keep what the page's wording was before this save (Earlier versions, below the form).
+  const snapshot = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  let snapped = false;
+  const snap = async () => { if (!snapped) { snapped = true; await versions.save("site_text", p.id, snapshot, req.session.user.id, reset ? "Before putting back an original" : null); } };
   for (const f of p.fields) {
     const name = "f:" + f.key;
     if (!(name in req.body) && f.key !== reset) continue;
     let value = String(req.body[name] ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
+    // "Hide on the site": saved as an empty value, which removes that text's element.
+    if (!f.shared && f.key !== reset && req.body["h:" + f.key] === "1") {
+      if (have.get(f.key) !== "") {
+        await snap();
+        await pool.query(`insert into site_text (key, value) values ($1, '')
+                          on conflict (key) do update set value = '', updated_at = now()`, [f.key]);
+        changed.push(f.key);
+      }
+      continue;
+    }
     if (f.shared) {
       // Shared rows always exist (the pages expect them), so they're only ever updated.
       if (!have.has(f.key) || !value || value === have.get(f.key)) continue;
+      await snap();
       await pool.query("update site_text set value = $2, updated_at = now() where key = $1", [f.key, value]);
       changed.push(f.key);
       continue;
@@ -98,8 +158,9 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
     if (f.key === reset) value = "";
     const isDefault = !value || squash(value) === squash(f.fallback);
     if (isDefault) {
-      if (have.has(f.key)) { await pool.query("delete from site_text where key = $1", [f.key]); changed.push(f.key); }
+      if (have.has(f.key)) { await snap(); await pool.query("delete from site_text where key = $1", [f.key]); changed.push(f.key); }
     } else if (value !== have.get(f.key)) {
+      await snap();
       await pool.query(`insert into site_text (key, value) values ($1, $2)
                         on conflict (key) do update set value = excluded.value, updated_at = now()`, [f.key, value]);
       changed.push(f.key);
@@ -178,9 +239,9 @@ function check(pg) {
 }
 
 async function renderBuilder(res, pg, { errors = {}, status = 200, notice = null } = {}) {
-  const photos = (await usablePhotos()).rows;
+  const [photos, history] = await Promise.all([usablePhotos(), pg.id ? versions.list("page", pg.id, 15) : []]);
   res.status(status).render("admin/site-builder", {
-    title: pg.id ? `Edit ${pg.title || "page"}` : "New page", pg, errors, photos, BLOCKS, THEMES, NAVS, notice,
+    title: pg.id ? `Edit ${pg.title || "page"}` : "New page", pg, errors, photos: photos.rows, BLOCKS, THEMES, NAVS, notice, history,
   });
 }
 
@@ -230,6 +291,11 @@ async function savePage(req, res, next) {
   const cols = ["slug", "title", "description", "eyebrow", "lead", "hero_photo", "theme", "status", "nav", "nav_label", "sort_order", "show_cta"];
   const vals = cols.map((c) => pg[c]);
   let pageId = id;
+  if (before) {
+    const old = {}; cols.forEach((c) => { old[c] = before[c]; }); old.blocks = before.blocks;
+    const now = {}; cols.forEach((c) => { now[c] = pg[c]; }); now.blocks = pg.blocks;
+    if (JSON.stringify(old) !== JSON.stringify(now)) await versions.save("page", id, old, req.session.user.id);
+  }
   try {
     if (id) {
       await pool.query(`update pages set ${cols.map((c, i) => `${c} = $${i + 2}`).join(", ")}, blocks = $${cols.length + 2}::jsonb,
@@ -251,6 +317,28 @@ async function savePage(req, res, next) {
 }
 router.post("/pages/new", requireRole("editor"), csrf, page(savePage));
 router.post("/pages/:id(\\d+)", requireRole("editor"), csrf, page(savePage));
+
+router.post("/pages/:id(\\d+)/restore/:vid(\\d+)", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = Number(req.params.id);
+  const [cur, v] = await Promise.all([pool.query("select * from pages where id = $1", [id]), versions.get("page", id, req.params.vid)]);
+  const before = cur.rows[0];
+  if (!before || !v) return next();
+  const cols = ["slug", "title", "description", "eyebrow", "lead", "hero_photo", "theme", "status", "nav", "nav_label", "sort_order", "show_cta"];
+  const old = {}; cols.forEach((c) => { old[c] = before[c]; }); old.blocks = before.blocks;
+  await versions.save("page", id, old, req.session.user.id, `Before restoring the version from ${new Date(v.saved_at).toISOString().slice(0, 16).replace("T", " ")}`);
+  const d = v.data;
+  try {
+    await pool.query(`update pages set ${cols.map((c, i) => `${c} = $${i + 2}`).join(", ")}, blocks = $${cols.length + 2}::jsonb,
+                      updated_by = $${cols.length + 3}, updated_at = now() where id = $1`,
+      [id, ...cols.map((c) => d[c] ?? before[c]), JSON.stringify(d.blocks || []), req.session.user.id]);
+  } catch (err) {
+    if (err.code !== "23505") throw err;
+    return res.redirect(`/admin/content/pages/${id}?notice=${encodeURIComponent("Couldn't restore: another page now uses that version's address.")}`);
+  }
+  await audit(req, "restore", "pages", id, { slug: d.slug, version: v.id });
+  publicSite.refresh();
+  res.redirect(`/admin/content/pages/${id}?notice=${encodeURIComponent("Restored that version. The one before it is in the history if you need it back.")}`);
+}));
 
 router.post("/pages/:id(\\d+)/delete", requireRole("admin"), csrf, page(async (req, res, next) => {
   const pg = (await pool.query("delete from pages where id = $1 returning slug, title", [req.params.id])).rows[0];
