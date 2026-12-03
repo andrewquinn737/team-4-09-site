@@ -1,7 +1,7 @@
 // Give online form: shows the "other amount" box only when it's chosen, and keeps the
 // card-fee note and the button label in step with the chosen gift. The form works without it.
 (function () {
-  var form = document.getElementById("donate-form");
+  var form = document.querySelector("#donate-form, #give-selection");
   if (!form) return;
   var custom = document.getElementById("custom");
   var customWrap = document.getElementById("custom-wrap");
@@ -9,6 +9,7 @@
   var coverLabel = document.getElementById("cover-label");
   var submit = document.getElementById("donate-submit");
   var submitText = document.getElementById("submit-text");
+  var summary = document.getElementById("gift-summary");
   var canPay = submit && !submit.disabled;
   var demo = form.hasAttribute("data-demo");
 
@@ -27,9 +28,21 @@
     var amount = chosen("amount");
     var other = amount === "other";
     customWrap.hidden = !other;
-    var dollars = Number(other ? custom.value.replace(/[$,\s]/g, "") : amount);
-    var cents = isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : 0;
+    var raw = other ? custom.value.replace(/[$,\s]/g, "") : amount;
+    var dollars = Number(raw);
+    var cents = /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(dollars * 100) : 0;
     var monthly = chosen("frequency") === "monthly";
+    if (summary) {
+      custom.required = other;
+      var validAmount = cents >= Number(form.dataset.min) * 100 && cents <= Number(form.dataset.max) * 100;
+      custom.setCustomValidity(other && raw && !validAmount ? "Enter a valid donation amount within the displayed range." : "");
+      var designation = form.querySelector('input[name="designation"]:checked');
+      var message = [validAmount ? money(cents) : "Enter a custom amount",
+        monthly ? summary.dataset.monthly : summary.dataset.oneTime,
+        designation && designation.dataset.label].filter(Boolean).join(" · ");
+      if (summary.textContent !== message) summary.textContent = message;
+      return;
+    }
     if (cents) {
       var f = fee(cents);
       coverLabel.textContent = "Add " + money(f) + " to cover card fees, so SRCA receives your whole " + money(cents) + ".";
@@ -37,8 +50,9 @@
         var total = cents + (cover.checked ? f : 0);
         submitText.textContent = "Give " + money(total) + (monthly ? " monthly" : "");
       }
-    } else if (canPay && !demo) {
-      submitText.textContent = "Continue to secure payment";
+    } else {
+      coverLabel.textContent = "Add about 3% to cover card fees, so SRCA receives your whole gift.";
+      if (canPay && !demo) submitText.textContent = "Continue to secure payment";
     }
   }
 
@@ -48,6 +62,11 @@
     var otherRadio = form.querySelector('input[name="amount"][value="other"]');
     if (otherRadio && !otherRadio.checked) { otherRadio.checked = true; update(); }
   });
+  if (summary) {
+    window.addEventListener("pageshow", update);
+    update();
+    return;
+  }
   var preview = document.querySelector("#pay[data-preview]");
   form.addEventListener("submit", function (e) {
     if (demo) return; // Both demo actions use native submission to their own routes.

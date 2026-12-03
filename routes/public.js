@@ -10,6 +10,7 @@ const mailer = require("../lib/mailer");
 const { presets, designations, defaultDesignation, selection } = require("../lib/donation-selection");
 const payments = require("../lib/payments");
 const siteTextLib = require("../lib/siteText");
+const social = require("../lib/social");
 
 const router = express.Router();
 
@@ -50,6 +51,23 @@ router.use(page(async (req, res, next) => {
   const text = chrome.text;
   // A value saved as hidden hides its element; **bold** and [links] work (lib/siteText.js finish()).
   res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? siteTextLib.mark(text[key]) : fallback);
+  // Visual editor: Admin > Pages & stories shows the site in a frame at ?edit=1, where each
+  // editable piece of wording can be clicked (public/js/visual-frame.js).
+  const role = req.session && req.session.user && req.session.user.role;
+  const editing = req.method === "GET" && req.query.edit === "1" && ["viewer", "editor", "admin"].includes(role);
+  if (editing) {
+    const keys = siteTextLib.editableKeys();
+    res.locals.t = (key, fallback) => {
+      const has = Object.prototype.hasOwnProperty.call(text, key);
+      if (!keys.has(key)) return has ? siteTextLib.mark(text[key]) : fallback;
+      const hidden = has && text[key] === "";
+      return siteTextLib.editMark(key, hidden || !has ? fallback : siteTextLib.mark(text[key]), hidden);
+    };
+    const csp = String(res.getHeader("Content-Security-Policy") || "");
+    if (csp) res.setHeader("Content-Security-Policy", csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Cache-Control", "no-store");
+  }
   res.locals.customNav = chrome.nav || [];
   // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
   const hiddenPhotos = chrome.hidden || new Set();
@@ -65,7 +83,12 @@ router.use(page(async (req, res, next) => {
     }
     if (typeof locals === "function") { cb = locals; locals = {}; }
     if (cb) return render(view, locals, cb);
-    return render(view, locals, (err, html) => (err ? req.next(err) : res.send(siteTextLib.finish(html))));
+    return render(view, locals, (err, html) => {
+      if (err) return req.next(err);
+      html = siteTextLib.finish(html, { edit: editing });
+      if (editing) html = html.replace("</body>", '<link rel="stylesheet" href="/css/visual-frame.css"><script src="/js/visual-frame.js"></script></body>');
+      res.send(html);
+    });
   };
   next();
 }));
@@ -518,7 +541,7 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
       values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
       [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
        values.designation, campaignId, `demo_${id}`,
-       ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null]);
+       social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null]);
   }
   return req.session.save((err) => {
     if (err) return next(err);
@@ -553,7 +576,7 @@ router.post("/give/donate", csrf, page(async (req, res) => {
       name: values.name, email: values.email, newsletter: !!values.newsletter,
       designation: values.designation, campaignId: campaign ? campaign.id : null,
       campaignTitle: campaign?.title,
-      referral: ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null,
+      referral: social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null,
     }, { siteUrl: res.locals.siteUrl });
     res.redirect(303, url);
   } catch (err) {
@@ -698,8 +721,8 @@ router.post("/contact", csrf, page(async (req, res) => {
   if (Object.keys(errors).length) return renderContact(req, res, { values, errors, status: 422 });
 
   const text = await siteText();
-  // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
-  const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
+  // Credit the inquiry to Facebook/Instagram/LinkedIn when the visitor arrived from there (lib/social.js).
+  const referral = social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null;
   const saved = await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
   // The AI summary runs in the background (when switched on), so the visitor never waits for it.
   if (!saved.spam) setImmediate(() => inq.triageInquiry(saved.inquiryId).catch((err) => console.error("ai triage:", err.message)));

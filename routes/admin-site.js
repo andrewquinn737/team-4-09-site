@@ -15,6 +15,13 @@ const { audit } = require("../lib/dbadmin");
 const { registry, SHARED_HINTS } = require("../lib/siteText");
 const publicSite = require("./public");
 const versions = require("../lib/versions");
+const ai = require("../lib/ai");
+const { editableKeys } = require("../lib/siteText");
+
+const jsonBody = express.json({ limit: "200kb" });
+// The visual editor opens public pages only; these are parts of other pages or need a form sent first.
+const VISUAL_SKIP = ["header", "footer", "cta", "university_problem", "contact_thanks", "donate_thanks"];
+const safePath = (u) => { const s = String(u || "/"); return /^\/(?!\/)[^\s]*$/.test(s) && !/^\/(admin|field)(\/|$|\?)/.test(s) ? s : "/"; };
 
 const router = express.Router();
 const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -42,6 +49,9 @@ router.get("/", page(async (req, res) => {
   res.render("admin/content", {
     title: "Pages & stories", stories: stories.rows, text: shared, builtIn, pages: pages.rows,
     notice: req.query.notice || null,
+    // The visual editor at the top: which pages it can open, and the one it starts on.
+    vPages: reg.pages.filter((p) => !VISUAL_SKIP.includes(p.id)), vStart: safePath(req.query.url),
+    aiOn: (await ai.status()).on,
   });
 }));
 
@@ -119,7 +129,6 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
   const p = registry().byId[req.params.id];
   if (!p) return next();
   const { rows } = await pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]);
-  const have = new Map(rows.map((r) => [r.key, r.value]));
   const reset = String(req.body.reset || "");
   // Core values come as rows of Name + Description; stored as "Name|Description;…".
   if ("cv_name" in req.body) {
@@ -128,17 +137,36 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
     const joined = names.map((nm, i) => (nm ? `${nm}|${bodies[i] || ""}` : null)).filter(Boolean).join(";");
     if (joined) req.body["f:core_values"] = joined;
   }
+  const edits = new Map();
+  for (const f of p.fields) {
+    const name = "f:" + f.key;
+    if (!(name in req.body) && f.key !== reset) continue;
+    edits.set(f.key, { value: f.key === reset ? "" : req.body[name], hide: f.key !== reset && req.body["h:" + f.key] === "1" });
+  }
+  const changed = await writeText(req, p, rows, edits, reset ? "Before putting back an original" : null);
+  if (changed.length) await audit(req, "update", "site_text", p.id, { page: p.label, changed });
+  publicSite.refresh();
+  const msg = reset ? "Put back the original wording." : changed.length ? `Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. It shows on the site now.` : "Nothing changed.";
+  res.redirect(`/admin/content/page/${p.id}?notice=${encodeURIComponent(msg)}${reset ? "#" + encodeURIComponent("f:" + reset) : ""}`);
+}));
+
+// Saves wording for one built-in page. `rows` = its current site_text rows; `edits` = Map of
+// key -> { value, hide }. An empty value or the template's own wording removes the row (so the
+// default shows); hide saves an empty value, which removes that text's element. The page's
+// wording before the first change is kept as a version. Returns the changed keys.
+async function writeText(req, p, rows, edits, note) {
+  const have = new Map(rows.map((r) => [r.key, r.value]));
   const changed = [];
   // Keep what the page's wording was before this save (Earlier versions, below the form).
   const snapshot = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   let snapped = false;
-  const snap = async () => { if (!snapped) { snapped = true; await versions.save("site_text", p.id, snapshot, req.session.user.id, reset ? "Before putting back an original" : null); } };
+  const snap = async () => { if (!snapped) { snapped = true; await versions.save("site_text", p.id, snapshot, req.session.user.id, note || null); } };
   for (const f of p.fields) {
-    const name = "f:" + f.key;
-    if (!(name in req.body) && f.key !== reset) continue;
-    let value = String(req.body[name] ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
+    if (!edits.has(f.key)) continue;
+    const e = edits.get(f.key);
+    const value = String(e.value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
     // "Hide on the site": saved as an empty value, which removes that text's element.
-    if (!f.shared && f.key !== reset && req.body["h:" + f.key] === "1") {
+    if (!f.shared && e.hide) {
       if (have.get(f.key) !== "") {
         await snap();
         await pool.query(`insert into site_text (key, value) values ($1, '')
@@ -155,7 +183,6 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
       changed.push(f.key);
       continue;
     }
-    if (f.key === reset) value = "";
     const isDefault = !value || squash(value) === squash(f.fallback);
     if (isDefault) {
       if (have.has(f.key)) { await snap(); await pool.query("delete from site_text where key = $1", [f.key]); changed.push(f.key); }
@@ -166,10 +193,73 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
       changed.push(f.key);
     }
   }
-  if (changed.length) await audit(req, "update", "site_text", p.id, { page: p.label, changed });
+  return changed;
+}
+
+// ---- Visual editor: the public site in a frame; click wording to change it, or ask the AI -------
+
+router.get("/visual", (req, res) => res.redirect(`/admin/content?url=${encodeURIComponent(safePath(req.query.url))}#site`));
+
+// Current wording of the given keys, for the edit box and the AI: [{ key, kind, value, hidden, changed, fallback, page }].
+async function describe(keys) {
+  const map = editableKeys();
+  const known = [...new Set(keys)].filter((k) => map.has(k)).slice(0, 400);
+  const { rows } = await pool.query("select key, value from site_text where key = any($1)", [known]);
+  const have = new Map(rows.map((r) => [r.key, r.value]));
+  return known.map((k) => {
+    const { page: p, field: f } = map.get(k);
+    const hidden = have.get(k) === "";
+    return { key: k, kind: f.kind, fallback: f.fallback, value: have.has(k) && !hidden ? have.get(k) : f.fallback, hidden, changed: have.has(k), page: p.label, pageId: p.id };
+  });
+}
+
+router.post("/visual/field", jsonBody, csrf, page(async (req, res) => {
+  const [f] = await describe([String(req.body.key || "")]);
+  if (!f) return res.status(404).json({ error: "That text can't be edited here. Try the list editor." });
+  res.json(f);
+}));
+
+// Save one or more changes: { changes: [{ key, value, hide, reset }], via: "ai" | undefined }.
+router.post("/visual/save", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
+  const map = editableKeys();
+  const list = (Array.isArray(req.body.changes) ? req.body.changes : []).slice(0, 60).filter((c) => c && map.has(String(c.key)));
+  if (!list.length) return res.status(400).json({ error: "Nothing to save." });
+  const byPage = new Map();
+  for (const c of list) {
+    const { page: p } = map.get(String(c.key));
+    if (!byPage.has(p.id)) byPage.set(p.id, { p, edits: new Map() });
+    byPage.get(p.id).edits.set(String(c.key), { value: c.reset ? "" : String(c.value ?? ""), hide: !c.reset && Boolean(c.hide) });
+  }
+  const via = req.body.via === "ai" ? "AI assistant" : "Visual editor";
+  let total = 0;
+  for (const { p, edits } of byPage.values()) {
+    const { rows } = await pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]);
+    const changed = await writeText(req, p, rows, edits, `Before a change in the ${via.toLowerCase()}`);
+    if (changed.length) await audit(req, "update", "site_text", p.id, { page: p.label, changed, via });
+    total += changed.length;
+  }
   publicSite.refresh();
-  const msg = reset ? "Put back the original wording." : changed.length ? `Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. It shows on the site now.` : "Nothing changed.";
-  res.redirect(`/admin/content/page/${p.id}?notice=${encodeURIComponent(msg)}${reset ? "#" + encodeURIComponent("f:" + reset) : ""}`);
+  res.json({ ok: true, changed: total, fields: await describe(list.map((c) => String(c.key))) });
+}));
+
+// Ask the AI for changes to the wording on the page in the frame. It only proposes them.
+router.post("/visual/ai", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
+  const instruction = String(req.body.instruction || "").trim();
+  if (!instruction) return res.status(400).json({ error: "Write what you'd like changed." });
+  const fields = await describe(Array.isArray(req.body.keys) ? req.body.keys.map(String) : []);
+  if (!fields.length) return res.status(400).json({ error: "There's no editable wording on this page." });
+  const history = (Array.isArray(req.body.history) ? req.body.history : []).filter((h) => h && typeof h.text === "string");
+  try {
+    const out = await ai.editPage({ instruction, fields, page: String(req.body.title || "").slice(0, 200), history });
+    const now = new Map(fields.map((f) => [f.key, f]));
+    const changes = out.changes
+      .filter((c) => { const f = now.get(c.key); return c.hide ? !f.hidden : (f.hidden || squash(c.value) !== squash(f.value)); })
+      .map((c) => ({ ...c, kind: now.get(c.key).kind, was: now.get(c.key).hidden ? "(hidden)" : now.get(c.key).value }));
+    res.json({ reply: out.reply || (changes.length ? "Here's what I'd change." : "I didn't find anything to change."), changes });
+  } catch (err) {
+    if (err instanceof ai.AiError) return res.status(400).json({ error: err.message });
+    throw err;
+  }
 }));
 
 // ---- New pages built from blocks ---------------------------------------------------------------

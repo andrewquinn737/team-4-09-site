@@ -5,7 +5,6 @@
   function n(x) { return Number(x || 0).toLocaleString("en-US"); }
   function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
   var bank = (t("give_bank_details", "")).trim();
-  var ICON = { education: "book", "basic-needs": "home", "job-creation": "users" };
   var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
 %>
 <%- include("partials/head") %>
@@ -53,36 +52,24 @@
 </div></section>
 <% } %>
 
-<section class="site-section <%= campaign ? "" : "site-section-sand" %>" id="give"><div class="wrap">
+<section class="site-section site-section-sand" id="give"><div class="wrap">
   <div class="section-heading">
     <span class="eyebrow"><%= t("involved.give", "Give") %></span>
-    <h2><%= t("involved.choose-where-your-gift-goes", "Choose where your gift goes.") %></h2>
+    <h2><%= t("involved.choose-your-gift", "Choose your gift.") %></h2>
     <p class="muted"><%= t("give_intro", "Every gift goes to work in Solomon Islands communities, led by local people.") %> <%= t("involved.pay-securely-by-card-apple", "Pay securely by card, Apple Pay or Google Pay, once or monthly.") %></p>
   </div>
-  <div class="give-levels">
-    <% levels.forEach(function (g) { %>
-      <div class="card give-level">
-        <span class="card-icon"><%- icon(ICON[g.pillar_slug] || "heart", 24) %></span>
-        <p class="give-amount">$<%= n(g.amount) %></p>
-        <h3><%= g.title %></h3>
-        <p class="muted"><%= g.description %></p>
-        <% if (g.pillar) { %><p><span class="pill theme-<%= g.pillar_theme || "green" %>"><%= g.pillar %></span></p><% } %>
-        <a class="btn" href="/give/donate?level=<%= g.id %>"><%= t("involved.give-2", "Give $") %><%= n(g.amount) %> <%- icon("arrow", 18) %></a>
-      </div>
-    <% }) %>
-    <div class="card give-level give-level-any">
-      <span class="card-icon"><%- icon("heart", 24) %></span>
-      <p class="give-amount"><%= t("involved.any-amount", "Any amount") %></p>
-      <h3><%= t("involved.where-it-s-needed-most", "Where it's needed most") %></h3>
-      <p class="muted"><%= t("involved.lets-our-local-team-put", "Lets our local team put your gift wherever families need it most right now.") %></p>
-      <a class="btn btn-sun" href="/give/donate?amount=other"><%= t("involved.give-any-amount", "Give any amount") %> <%- icon("arrow", 18) %></a>
+  <form class="card form donate-form give-panel" id="give-selection" action="/give/donate" method="get" data-min="<%= min %>" data-max="<%= max %>">
+    <%- include("partials/donation-selection") %>
+    <div class="give-summary" role="status" aria-atomic="true">
+      <strong><%= t("donate.summary", "Donation summary") %></strong>
+      <span id="gift-summary" data-one-time="<%= t("donate.one-time", "One-time") %>" data-monthly="<%= t("donate.monthly", "Monthly") %>">$<%= values.amount %> · <%= t("donate.one-time", "One-time") %> · <%= t("donate.designation.where-needed-most", "Where needed most") %></span>
     </div>
-  </div>
+    <button class="btn btn-sun donate-submit" type="submit"><%= t("involved.continue-to-donation", "Continue to Donation") %></button>
+  </form>
   <p class="give-more muted">
-    <a href="/give/donate?frequency=monthly"><%= t("involved.give-monthly", "Give monthly") %></a> <%= t("involved.so-families-can-plan-ahead", "so families can plan ahead (change or stop any time).") %>
-    <% if (bank) { %><br><strong><%= t("involved.bank-transfer", "Bank transfer:") %></strong> <span class="give-bank"><%= bank %></span><% } %>
+    <% if (bank) { %><strong><%= t("involved.bank-transfer", "Bank transfer:") %></strong> <span class="give-bank"><%= bank %></span><% } %>
   </p>
 </div></section>
 
 
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer", { greenWaves: true, extraScripts: '<script src="/js/donate.js?v=' + v + '" defer></script>' }) %>

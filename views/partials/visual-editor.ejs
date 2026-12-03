@@ -1,0 +1,62 @@
+<%# Visual editor: the public site in a frame (Admin > Pages & stories). public/js/visual-editor.js %>
+<div class="visual-top mt8">
+  <div class="visual-pick">
+    <label for="visual-page">Page</label>
+    <select id="visual-page">
+      <% vPages.forEach(function (p) { %><option value="<%= p.url.split("#")[0] %>" <%= vStart === p.url ? "selected" : "" %>><%= p.label.replace(/ \(.*\)$/, "") %></option><% }) %>
+      <% if (pages.length) { %><optgroup label="Pages you've added"><% pages.forEach(function (c) { %><option value="/<%= c.slug %>" <%= vStart === "/" + c.slug ? "selected" : "" %>><%= c.title %></option><% }) %></optgroup><% } %>
+    </select>
+    <a class="btn btn-ghost btn-small" id="visual-open" href="<%= vStart %>" target="_blank" rel="noopener">Open ↗</a>
+  </div>
+</div>
+  <p class="muted mt8 m0">Click any wording on the page to change it<%= canEdit ? "" : " (your role can look but not save)" %>. Dashed outlines show what can be edited; dimmed text is hidden on the live site. Photos, stories and projects are edited in their own sections.</p>
+
+  <div class="visual-grid mt12" id="visual" data-csrf="<%= csrf %>" data-can-edit="<%= canEdit ? "1" : "" %>" data-ai="<%= aiOn ? "1" : "" %>">
+    <div class="visual-frame-box">
+      <iframe id="visual-frame" title="The public website, in edit mode" src="<%= vStart + (vStart.includes("?") ? "&" : "?") %>edit=1"></iframe>
+    </div>
+
+    <aside class="visual-side">
+      <section class="visual-panel" id="visual-edit" hidden>
+        <div class="visual-panel-head">
+          <strong id="ve-kind">Text</strong>
+          <button type="button" class="visual-x" id="ve-close" aria-label="Close the edit box">×</button>
+        </div>
+        <p class="muted m0 visual-where" id="ve-where"></p>
+        <label class="sr-only" for="ve-value">Wording</label>
+        <textarea id="ve-value" rows="5" maxlength="5000"></textarea>
+        <p class="muted visual-help m0">**bold** and [link text](/page) work.</p>
+        <label class="check mt8"><input type="checkbox" id="ve-hide"> Hide on the site</label>
+        <p class="muted visual-orig m0" id="ve-orig" hidden></p>
+        <div class="visual-actions mt12">
+          <button type="button" class="btn btn-small" id="ve-save">Save</button>
+          <button type="button" class="btn btn-ghost btn-small" id="ve-reset" hidden>Use the original</button>
+        </div>
+        <p class="visual-status m0" id="ve-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="visual-panel visual-empty" id="visual-hint">
+        <strong>Click any text on the page</strong>
+        <p class="muted m0">The edit box opens here. Links in the preview still work, so you can move between pages; forms don't send.</p>
+        <p class="muted m0"><a href="#site-list">Edit as a list instead</a></p>
+      </section>
+
+      <section class="visual-panel visual-chat" id="visual-chat">
+        <div class="visual-panel-head"><span class="visual-chat-title"><%- icon("sparkle", 16) %><strong>Ask AI to make changes</strong></span></div>
+        <% if (!aiOn) { %>
+          <p class="muted m0">The AI assistant is off. <% if (user.role === "admin") { %><a href="/admin/ai">Switch it on</a> to ask for changes in plain words.<% } else { %>Ask an admin to switch it on under AI assistant.<% } %></p>
+        <% } else if (!canEdit) { %>
+          <p class="muted m0">Your role can look but not change the site.</p>
+        <% } else { %>
+          <div class="visual-log" id="vc-log" aria-live="polite">
+            <p class="muted m0">For example: “Make the top banner shorter and friendlier”, “Hide the second paragraph”, or “Fix any typos on this page”. You'll see each change before it's saved.</p>
+          </div>
+          <form class="visual-chat-bar" id="vc-form">
+            <label class="sr-only" for="vc-input">What should change on this page?</label>
+            <input id="vc-input" maxlength="2000" autocomplete="off" placeholder="What should change on this page?">
+            <button class="btn btn-small" type="submit" id="vc-send">Ask</button>
+          </form>
+        <% } %>
+      </section>
+    </aside>
+  </div>
