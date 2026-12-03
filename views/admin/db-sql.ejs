@@ -1,7 +1,7 @@
-<%- include("../partials/head") %>
+<%- include("../partials/head", { backHistoryUnsafe: true }) %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/db" class="muted">← All tables</a>
+  <%- include("../partials/back-link", { fallback: "/admin/db" }) %>
   <h1 class="admin-title mt8">SQL query <span class="muted">(read-only)</span></h1>
   <p class="muted">Run one SELECT at a time to explore the data. This box can't change anything, can't see password hashes or sessions, stops after 5 seconds, and shows up to 500 rows. Every query is recorded in the audit log.</p>
   <form method="post" action="/admin/db/sql" class="db-sql-form">
