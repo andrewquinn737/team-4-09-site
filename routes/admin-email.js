@@ -77,7 +77,7 @@ router.post("/ai-draft", requireRole("admin"), express.json({ limit: "16kb" }), 
   const ai = require("../lib/ai");
   const slug = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const [entries, stories, totals] = await Promise.all([
-    pool.query(`select to_char(fe.entry_date, 'YYYY-MM-DD') as date, coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
+    pool.query(`select fe.id, to_char(fe.entry_date, 'YYYY-MM-DD') as date, coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
         fe.entry_type, fe.people_served, fe.employees, fe.hours_worked, fe.monthly_revenue, fe.note
       from field_entries fe left join projects pr on pr.id = fe.project_id left join businesses b on b.id = fe.business_id
       where fe.review_status = 'approved' and fe.entry_date > current_date - 45 order by fe.entry_date desc limit 15`),
@@ -91,7 +91,9 @@ router.post("/ai-draft", requireRole("admin"), express.json({ limit: "16kb" }), 
     e.entry_type === "visit" && "site visit", e.entry_type === "story" && "story from the field"].filter(Boolean).join(", ");
   try {
     const draft = await ai.draftUpdate({
-      entries: entries.rows.map((e) => ({ ...e, facts: facts(e), note: e.note ? String(e.note).slice(0, 400) : "" })),
+      // Each approved entry has its own public page, so every figure can link to its source.
+      entries: entries.rows.map((e) => ({ ...e, facts: facts(e), note: e.note ? String(e.note).slice(0, 400) : "", url: `${res.locals.siteUrl}/impact/updates/${e.id}` })),
+      impactUrl: `${res.locals.siteUrl}/impact`,
       stories: stories.rows.map((s) => ({ ...s, url: `${res.locals.siteUrl}/stories/${slug(s.title)}` })),
       totals: totals.rows[0], guidance: String((req.body && req.body.guidance) || "").slice(0, 1000),
     });

@@ -72,6 +72,9 @@
     </div>
     <button class="btn btn-sun donate-submit" type="submit"><%= t("involved.continue-to-donation", "Continue to donation") %></button>
   </form>
+  <%# The donor path to the inquiry form (type already filled in), for donors who want to talk first. %>
+  <p class="muted mt16 give-talk"><%= t("involved.donor-talk", "Have a question first, or thinking about a larger or yearly gift?") %>
+    <a href="/contact?type=donor"><%= t("involved.donor-talk-link", "Talk with our team") %></a></p>
 </div></section>
 
 

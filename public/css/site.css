@@ -3762,7 +3762,8 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .uni-steps .about-value-icon { flex: none; width: 40px; height: 40px; margin: 0; }
 .uni-steps h3 { margin-bottom: 4px; }
 .uni-steps p { margin: 0; line-height: 1.5; }
-@media (min-width: 800px) { .uni-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .uni-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .uni-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .uni-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .uni-brief .cp-text { margin: 0 0 24px; }
 .uni-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
@@ -3882,3 +3883,16 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .ai-accuracy .ai-stat strong { display: block; font-size: 1.5rem; color: #102a43; }
 .ai-test-table td.ok { color: #1f6b3a; font-weight: 700; }
 .ai-test-table td.miss { color: #a3361f; font-weight: 700; }
+
+/* University Project Board: milestones and funding on an application */
+.milestone-totals { color: var(--muted); }
+.milestone-totals strong { color: var(--ink); }
+.milestone-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.milestone { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--paper); }
+.milestone-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.milestone-head h3 { font-size: 1rem; }
+.milestone details summary { cursor: pointer; font-weight: 700; }
+.milestone-add { border-top: 1px solid var(--line); padding-top: 16px; }
+.give-talk { text-align: center; }
+.milestone .tag { text-transform: none; }
+.milestone details > summary { margin-bottom: 4px; }

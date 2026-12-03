@@ -1,6 +1,8 @@
 // Admin > University projects: post problems for the public University Project Board, and
 // review the teams that apply, scoring each with the same rubric (lib/uniboard.js).
-//   viewer: look   editor/admin: write problems, score and decide   admin: delete a problem
+// Accepted teams get funding released at milestones, one progress report per milestone.
+//   viewer: look   editor/admin: write problems, score and decide, plan milestones, log reports
+//   admin: delete a problem, release a milestone's funding
 const express = require("express");
 const { pool } = require("../db");
 const { requireRole, csrf } = require("../lib/auth");
@@ -117,7 +119,10 @@ async function loadApp(id) {
 router.get("/applications/:id(\\d+)", page(async (req, res, next) => {
   const a = await loadApp(req.params.id);
   if (!a) return next();
-  res.render("admin/uni-application", { title: `${a.name}: application`, a, board, notice: req.query.notice || null });
+  const milestones = (await pool.query(`select m.*, to_char(m.due_on, 'YYYY-MM-DD') as due, l.name as logged_by_name, r.name as released_by_name
+    from uni_milestones m left join users l on l.id = m.report_logged_by left join users r on r.id = m.released_by
+    where m.application_id = $1 order by m.due_on nulls last, m.id`, [a.id])).rows;
+  res.render("admin/uni-application", { title: `${a.name}: application`, a, board, milestones, notice: req.query.notice || null });
 }));
 
 router.post("/applications/:id(\\d+)", requireRole("editor"), csrf, page(async (req, res, next) => {
@@ -133,6 +138,69 @@ router.post("/applications/:id(\\d+)", requireRole("editor"), csrf, page(async (
   await audit(req, "update", "uni_applications", a.id, { scores, total, status: status !== a.status ? { from: a.status, to: status } : undefined });
   const msg = total === null ? "Saved. Score every part of the rubric to get a total." : `Saved. Score ${total} of ${board.MAX_TOTAL}.`;
   res.redirect(`/admin/university/applications/${a.id}?notice=${encodeURIComponent(msg)}`);
+}));
+
+// ---- Milestones: funding released at each one, after its progress report -----------------
+const backTo = (res, appId, msg) => res.redirect(`/admin/university/applications/${appId}?notice=${encodeURIComponent(msg)}#milestones`);
+const money = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+function readMilestone(b) {
+  const title = String(b.title || "").replace(/\s+/g, " ").trim().slice(0, 140);
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(b.due_on || "") && !isNaN(Date.parse(b.due_on)) ? b.due_on : null;
+  const raw = String(b.amount ?? "").replace(/[$,\s]/g, "");
+  const amount = raw === "" ? 0 : Number(raw);
+  if (title.length < 3) return { error: "Give the milestone a short name, like \"Prototype tested in Auki\"." };
+  if (!Number.isFinite(amount) || amount < 0 || amount > 1000000) return { error: "Enter the funding as a number of US dollars, like 1500." };
+  return { title, due, amount: Math.round(amount * 100) / 100 };
+}
+
+router.post("/applications/:id(\\d+)/milestones", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const a = await loadApp(req.params.id);
+  if (!a) return next();
+  if (a.status !== "accepted") return backTo(res, a.id, "Accept the team first (Decision: Accepted), then plan its milestones.");
+  const m = readMilestone(req.body);
+  if (m.error) return backTo(res, a.id, m.error);
+  const id = (await pool.query(`insert into uni_milestones (application_id, title, due_on, amount, created_by) values ($1, $2, $3, $4, $5) returning id`,
+    [a.id, m.title, m.due, m.amount, req.session.user.id])).rows[0].id;
+  await audit(req, "create", "uni_milestones", id, { application: a.id, title: m.title, amount: m.amount, due: m.due });
+  backTo(res, a.id, `Added "${m.title}" (${money(m.amount)}).`);
+}));
+
+async function loadMilestone(id) {
+  return (await pool.query("select * from uni_milestones where id = $1", [id])).rows[0] || null;
+}
+
+// Log the team's progress report for a milestone (pasted from their email or document).
+router.post("/milestones/:mid(\\d+)/report", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const m = await loadMilestone(req.params.mid);
+  if (!m) return next();
+  if (m.status === "released") return backTo(res, m.application_id, "That milestone's funding was already released, so its report is locked.");
+  const report = String(req.body.report || "").replace(/\r\n?/g, "\n").trim().slice(0, 10000);
+  if (report.length < 10) return backTo(res, m.application_id, "Paste the team's progress report (at least a sentence) before saving it.");
+  await pool.query(`update uni_milestones set report = $2, status = 'report_in', report_received_at = coalesce(report_received_at, now()), report_logged_by = $3 where id = $1`,
+    [m.id, report, req.session.user.id]);
+  await audit(req, "update", "uni_milestones", m.id, { title: m.title, report: m.report ? "edited" : "received" });
+  backTo(res, m.application_id, `Progress report saved for "${m.title}". An admin can now release its funding.`);
+}));
+
+// Release a milestone's funding. Admins only, and only once its progress report is in.
+router.post("/milestones/:mid(\\d+)/release", requireRole("admin"), csrf, page(async (req, res, next) => {
+  const m = await loadMilestone(req.params.mid);
+  if (!m) return next();
+  if (m.status !== "report_in") return backTo(res, m.application_id, m.status === "released" ? "That funding was already released." : "Log the team's progress report first. Funding is only released after a report.");
+  const { rowCount } = await pool.query(`update uni_milestones set status = 'released', released_at = now(), released_by = $2 where id = $1 and status = 'report_in'`, [m.id, req.session.user.id]);
+  if (!rowCount) return backTo(res, m.application_id, "That funding was already released.");
+  await audit(req, "approve", "uni_milestones", m.id, { title: m.title, released: Number(m.amount), application: m.application_id });
+  backTo(res, m.application_id, `Released ${money(m.amount)} for "${m.title}". Send the payment, then let the team know with Reply.`);
+}));
+
+router.post("/milestones/:mid(\\d+)/delete", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const m = await loadMilestone(req.params.mid);
+  if (!m) return next();
+  if (m.status === "released") return backTo(res, m.application_id, "Funding for that milestone was released, so it stays on the record.");
+  await pool.query("delete from uni_milestones where id = $1", [m.id]);
+  await audit(req, "delete", "uni_milestones", m.id, { title: m.title, application: m.application_id });
+  backTo(res, m.application_id, `Removed "${m.title}".`);
 }));
 
 module.exports = router;
