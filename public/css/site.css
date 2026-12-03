@@ -1418,7 +1418,7 @@ main:has(> .home-involved:last-child) + .footer-waves,
 
 .pillar-nav {
   padding-block: clamp(24px, 3vw, 32px);
-  background: var(--sand);
+  background: var(--paper);
   text-align: center;
 }
 .pillar-business-feature + .pillar-nav {
