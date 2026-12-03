@@ -811,7 +811,8 @@ a.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: v
   width: var(--cta-pattern-width, 40px);
   background: var(--cta-pattern-fill, var(--green));
   mask: var(--hero-diamonds) var(--cta-pattern-offset, 0px)
-    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto no-repeat;
+    calc(50% - var(--cta-wave-overlap, 0px) / 2) / var(--cta-pattern-size, 100%) auto
+    var(--cta-pattern-repeat, no-repeat);
   opacity: var(--cta-pattern-opacity, .38);
   pointer-events: none;
 }
@@ -1027,6 +1028,15 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .pillar-page .home-involved-cta:focus-visible { outline-color: var(--pillar-accent-ink); }
+
+.pillar-page .home-involved {
+  --cta-pattern-width: clamp(48px, 16vw, 152px);
+  --cta-pattern-fill: linear-gradient(to right, var(--pillar-pattern-color), transparent);
+  --cta-pattern-offset: -14px;
+  --cta-pattern-size: clamp(132px, 12vw, 152px);
+  --cta-pattern-repeat: repeat-y;
+  --cta-pattern-opacity: .16;
+}
 
 .interior-hero {
   --pillar-copy-gutter: clamp(28px, 6vw, 72px);
@@ -1625,9 +1635,16 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .site-section .section-heading-left { text-align: left; margin-left: 0; }
 .site-section > .wrap > :last-child { margin-bottom: 0; }
 
-.site-section.business-profiles .section-heading { margin-bottom: 30px; }
-.business-profiles .section-heading .eyebrow { display: block; margin-bottom: 10px; }
-.business-profiles .section-heading h2 { margin-bottom: 14px; }
+.site-section.business-profiles .section-heading,
+#partner .section-heading { margin-bottom: 30px; }
+.business-profiles .section-heading .eyebrow,
+#partner .section-heading .eyebrow { display: block; margin-bottom: 10px; }
+.business-profiles .section-heading h2,
+#partner .section-heading h2 { margin-bottom: 14px; }
+
+#partner > .grid { grid-auto-rows: 1fr; }
+#partner > .grid > .card { display: flex; flex-direction: column; }
+#partner > .grid > .card > .btn { align-self: flex-start; margin-top: auto; }
 
 .about-goals .section-heading { margin-bottom: 28px; }
 
