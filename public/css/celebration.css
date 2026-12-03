@@ -108,8 +108,73 @@
 @keyframes celebration-hand { from { transform: rotate(-10deg); } to { transform: rotate(13deg); } }
 @keyframes celebration-flag { to { transform: skewY(6deg) scaleX(.9); } }
 
+.celebration--donation {
+  --sail-time: 7.5s;
+  --boat-width: min(280px, 72vw);
+}
+
+.celebration--donation .celebration__boat svg { overflow: visible; }
+
+.celebration__cheer {
+  animation: celebration-jump 1.3s steps(5, end) infinite;
+}
+
+.celebration__cheer:nth-child(2) { animation-delay: -.32s; }
+.celebration__cheer:nth-child(3) { animation-delay: -.64s; }
+.celebration__cheer:nth-child(4) { animation-delay: -.96s; }
+
+.celebration__raised-arm {
+  transform-box: fill-box;
+  transform-origin: 70% 90%;
+  animation: celebration-hand .42s steps(3, end) infinite alternate;
+}
+
+.celebration__donation-flag {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: celebration-flag .44s steps(3, end) infinite alternate;
+}
+
+.celebration__confetti rect {
+  --drift: -42px;
+  --rise: -22px;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: celebration-confetti 2.6s infinite;
+}
+
+.celebration__confetti rect:nth-child(4n + 1) { fill: var(--lagoon); }
+.celebration__confetti rect:nth-child(4n + 2) { fill: var(--green); }
+.celebration__confetti rect:nth-child(4n + 3) { fill: var(--sun); }
+.celebration__confetti rect:nth-child(4n) { fill: var(--wave); }
+.celebration__confetti rect:nth-child(2) { --drift: -25px; --rise: -28px; animation-delay: .05s; }
+.celebration__confetti rect:nth-child(3) { --drift: -10px; --rise: -25px; animation-delay: .12s; }
+.celebration__confetti rect:nth-child(4) { --drift: 14px; --rise: -30px; }
+.celebration__confetti rect:nth-child(5) { --drift: 31px; --rise: -27px; animation-delay: .08s; }
+.celebration__confetti rect:nth-child(6) { --drift: 47px; --rise: -23px; animation-delay: .14s; }
+.celebration__confetti rect:nth-child(7) { --drift: 63px; --rise: -20px; animation-delay: .03s; }
+.celebration__confetti rect:nth-child(8) { --drift: 69px; --rise: -16px; animation-delay: .1s; }
+
+@keyframes celebration-jump {
+  0%, 62%, 100% { transform: translateY(0); }
+  26% { transform: translateY(-9px); }
+}
+
+@keyframes celebration-confetti {
+  0%, 74%, 100% { opacity: 0; }
+  4%, 61% { opacity: 1; }
+  0% { transform: translate(0, 0); animation-timing-function: ease-out; }
+  28% {
+    transform: translate(calc(var(--drift) * .42), var(--rise)) rotate(80deg);
+    animation-timing-function: ease-in;
+  }
+  74%, 100% { transform: translate(var(--drift), 24px) rotate(250deg); }
+}
+
 @media (max-width: 600px) {
   .celebration { --boat-width: min(164px, 70vw); --water-height: 36px; }
+  .celebration--donation { --boat-width: min(218px, 72vw); }
   .celebration__bubble { font-size: .875rem; }
 }
 
@@ -127,4 +192,5 @@
   }
 
   .celebration__bubble { animation: none; }
+  .celebration--donation .celebration__boat * { animation: none; }
 }
