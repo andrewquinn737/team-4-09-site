@@ -36,6 +36,7 @@
           },
           {
             photo: "devin-lindley.png",
+            photoTheme: "staff-person-photo-frame-green",
             alt: "Devin Lindley",
             role: t("staff.devin-role", "Founder’s family"),
             name: t("staff.devin-name", "Devin Lindley"),
@@ -47,8 +48,10 @@
       %>
       <% profiles.forEach(function (profile) { %>
         <article class="staff-profile">
-          <div class="staff-person-photo-frame">
-            <img class="staff-person-photo" src="/img/photos/<%= profile.photo %>?v=<%= v %>" alt="<%= profile.alt %>" width="872" height="768" loading="lazy">
+          <div class="staff-person-photo-frame<%= profile.photoTheme ? " " + profile.photoTheme : "" %>">
+            <div class="staff-person-photo-crop">
+              <img class="staff-person-photo" src="/img/photos/<%= profile.photo %>?v=<%= v %>" alt="<%= profile.alt %>" width="872" height="768" loading="lazy">
+            </div>
           </div>
           <div class="staff-profile-copy">
             <p class="eyebrow"><%= profile.role %></p>
