@@ -1377,6 +1377,9 @@ main:has(> .home-involved:last-child) + .footer-waves,
   padding-block: clamp(24px, 3vw, 32px);
   background: var(--paper);
 }
+.pillar-projects + .pillar-business-feature {
+  background: var(--teal-tint);
+}
 .pillar-business-banner {
   display: grid;
   background: var(--green);
@@ -1420,11 +1423,8 @@ main:has(> .home-involved:last-child) + .footer-waves,
 
 .pillar-nav {
   padding-block: clamp(24px, 3vw, 32px);
-  background: var(--paper);
+  background: var(--sand);
   text-align: center;
-}
-.pillar-business-feature + .pillar-nav {
-  border-top: 1px solid var(--line);
 }
 .pillar-nav .eyebrow { margin-bottom: 4px; }
 .pillar-nav h2 { margin: 0 0 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
@@ -3662,6 +3662,7 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .home-latest-story span { opacity: .8; margin-right: 4px; }
 .home-latest-story a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .site-section.pillar-stories { padding-block: clamp(24px, 3vw, 32px); }
+.pillar-stories:has(+ .pillar-nav) { --section-bg: var(--teal-tint); }
 .pillar-stories .section-heading { margin-bottom: clamp(16px, 2vw, 24px); }
 .pillar-story-list { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
 .pillar-story-list > li { min-width: 0; }
