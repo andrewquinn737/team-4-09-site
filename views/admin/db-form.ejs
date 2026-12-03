@@ -2,10 +2,10 @@
   // When the form comes back with errors, row holds exactly what was typed (row.__raw).
   function val(c) { var v = row[c.name]; return row.__raw ? (v == null ? "" : String(v)) : formValue(c, v); }
 %>
-<%- include("../partials/head") %>
+<%- include("../partials/head", { backHistoryUnsafe: true }) %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/db/t/<%= desc.table %>" class="muted">← <%= desc.table %></a>
+  <%- include("../partials/back-link", { fallback: "/admin/db/t/" + desc.table }) %>
   <h1 class="admin-title mt8"><%= pk ? "Edit row " + pk : "Add a row" %> <span class="muted">· <%= desc.table %></span></h1>
   <% errors.forEach(function (e) { %><p class="alert" role="alert"><%= e %></p><% }) %>
   <form class="form db-form" method="post" action="/admin/db/t/<%= desc.table %>/<%= pk ? "edit" : "new" %>">
