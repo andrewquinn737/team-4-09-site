@@ -1,0 +1,9 @@
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
+<%- include("partials/header") %>
+<section class="site-section"><div class="wrap narrow-wrap">
+  <h1><%= first ? t("university_problem.thanks-name", "Thank you,") + " " + first + "!" : t("university_problem.thanks", "Thank you!") %></h1>
+  <p class="lead"><%= t("university_problem.thanks-text", "Your team's application is with us. Someone from SRCA will reply within 5 business days, usually to set up a short call.") %></p>
+  <p class="muted"><%= t("university_problem.applied-for", "You applied for:") %> <strong><%= pr.title %></strong></p>
+  <p><a class="btn btn-ghost" href="/university-projects"><%= t("university_problem.back-to-board", "Back to the project board") %></a></p>
+</div></section>
+<%- include("partials/footer") %>

@@ -1,0 +1,65 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var d = function (x) { return new Date(x).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }); };
+  var STAG = { open: "tag-approved", draft: "tag-pending", in_progress: "", closed: "" };
+  var ATAG = { new: "tag-pending", shortlisted: "", accepted: "tag-approved", declined: "tag-rejected", withdrawn: "" };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <div class="db-head">
+    <h1 class="admin-title m0">University projects</h1>
+    <div class="btn-row">
+      <a class="btn btn-ghost btn-small" href="/university-projects" target="_blank" rel="noopener">View the board ↗</a>
+      <% if (canEdit) { %><a class="btn btn-small" href="/admin/university/problems/new">New problem</a><% } %>
+    </div>
+  </div>
+  <p class="muted">Post real problems from the field for university and student teams. Teams apply on the public <a href="/university-projects" target="_blank" rel="noopener">University Project Board</a>; each application also appears in <a href="/admin/inquiries?type=university">Inquiries</a>, where you can reply. Score each one with the same five questions so teams are compared fairly.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <section class="panel-card mt16">
+    <h2 class="admin-subtitle m0">Problems</h2>
+    <% if (!problems.length) { %>
+      <p class="muted mt8">None yet. <% if (canEdit) { %><a href="/admin/university/problems/new">Post the first problem</a>: what's the problem, what would help, and what skills a team needs.<% } %></p>
+    <% } else { %>
+      <div class="table-wrap mt8"><table>
+        <thead><tr><th>Problem</th><th>Status</th><th>Applications</th><th>Updated</th></tr></thead>
+        <tbody>
+          <% problems.forEach(function (p) { %>
+            <tr>
+              <td data-label="Problem"><a href="/admin/university/problems/<%= p.id %>"><strong><%= p.title %></strong></a><% if (p.pillar_name) { %><br><small class="muted"><%= p.pillar_name %></small><% } %></td>
+              <td data-label="Status"><span class="tag <%= STAG[p.status] %>"><%= board.labelOf(board.STATUSES, p.status) %></span></td>
+              <td data-label="Applications"><%= p.applications %><%= p.new_apps ? " (" + p.new_apps + " new)" : "" %></td>
+              <td data-label="Updated" class="nowrap"><%= d(p.updated_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </section>
+
+  <section class="panel-card mt16" id="applications">
+    <h2 class="admin-subtitle m0">Applications</h2>
+    <p class="tabs-inline mt8">
+      <a href="/admin/university#applications" class="<%= show ? "" : "is-active" %>">All</a>
+      <% board.APP_STATUSES.forEach(function (s) { %> · <a href="/admin/university?status=<%= s[0] %>#applications" class="<%= show === s[0] ? "is-active" : "" %>"><%= s[1] %> (<%= counts[s[0]] || 0 %>)</a><% }) %>
+    </p>
+    <% if (!apps.length) { %><p class="muted">No applications<%= show ? " with this status" : " yet" %>.</p><% } else { %>
+      <div class="table-wrap mt8"><table>
+        <thead><tr><th>Team</th><th>Problem</th><th>Score</th><th>Status</th><th>Sent</th></tr></thead>
+        <tbody>
+          <% apps.forEach(function (a) { %>
+            <tr>
+              <td data-label="Team"><a href="/admin/university/applications/<%= a.id %>"><strong><%= a.name %></strong></a><br><small class="muted"><%= a.university %> · <%= a.program %><%= a.team_size ? " · team of " + a.team_size : "" %></small></td>
+              <td data-label="Problem"><%= a.problem_title || "—" %></td>
+              <td data-label="Score"><%= a.score_total == null ? "Not scored" : a.score_total + " / " + board.MAX_TOTAL %></td>
+              <td data-label="Status"><span class="tag <%= ATAG[a.status] %>"><%= board.labelOf(board.APP_STATUSES, a.status) %></span></td>
+              <td data-label="Sent" class="nowrap"><%= d(a.created_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </section>
+</div>
+<%- include("../partials/admin-footer") %>

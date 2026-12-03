@@ -101,7 +101,7 @@ router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, nex
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
+  { type: "university", title: "Universities", cta: "See the project board", href: "/university-projects", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
   { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
   { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project." },
 ];
@@ -400,6 +400,9 @@ const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_4
   : amount < 5000 ? "1000_4999" : amount < 25000 ? "5000_24999" : "25000_plus");
 
 // Get Involved: ways to partner, the current goal, and giving.
+// University Project Board (routes/university.js).
+router.use("/university-projects", require("./university"));
+
 router.get("/get-involved", page(async (req, res) => {
   const [levels, campaign, text] = await Promise.all([
     pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
