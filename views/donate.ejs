@@ -13,21 +13,24 @@
   heroBack: "/get-involved#give",
   heroEyebrow: "Give online",
   heroTitle: toGoal ? "Help reach the goal: " + campaign.title : "Your gift, put to work by local hands.",
-  heroLead: "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
+  heroLead: demoMode ? "Try the donation form with a one-time or monthly gift." : "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
   heroTheme: "green",
   heroWave: false
 }) %>
 
 <section class="site-section"><div class="wrap donate-layout">
   <div class="card donate-card">
-    <% if (online && testMode) { %>
+    <% if (demoMode) { %>
+      <p class="donate-test" role="note">Demo mode — no payment will be collected.</p>
+    <% } else if (online && testMode) { %>
       <p class="donate-test" role="note"><strong>Test mode:</strong> no real money moves. Pay with card <code>4242 4242 4242 4242</code>, any future date and any 3-digit code.</p>
     <% } %>
     <% if (typeof canceled !== "undefined" && canceled) { %><p class="db-notice" role="status">No payment was taken. You can change your gift and try again whenever you're ready.</p><% } %>
     <% if (err("form")) { %><p class="alert" role="alert"><%= err("form") %></p><% } %>
 
-    <form class="form donate-form" method="post" action="/give/donate" novalidate id="donate-form">
+    <form class="form donate-form" method="post" action="/give/donate" novalidate id="donate-form"<% if (demoMode) { %> data-demo<% } %>>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (demoMode) { %><input type="hidden" name="demo" value="1"><% } %>
       <% if (toGoal) { %><input type="hidden" name="campaign" value="<%= campaign.id %>"><% } %>
 
       <fieldset class="donate-freq">
@@ -62,13 +65,15 @@
         <% if (err("name")) { %><p class="field-error" id="name-error"><%= err("name") %></p><% } %>
       </div>
       <div class="field">
-        <label for="email">Email <span class="optional">(for your receipt)</span></label>
+        <label for="email">Email<% if (!demoMode) { %> <span class="optional">(for your receipt)</span><% } %></label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= values.email || "" %>" <%- invalid("email") %>>
         <% if (err("email")) { %><p class="field-error" id="email-error"><%= err("email") %></p><% } %>
       </div>
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? "checked" : "" %>> Send me occasional updates showing what gifts achieve <span class="optional">(optional)</span></label>
 
-      <% if (!online) { %>
+      <% if (demoMode) { %>
+      <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><span id="submit-text">Submit test donation</span></button>
+      <% } else if (!online) { %>
       <%# Payment details. Until online giving is switched on (Stripe keys in Beanstalk) this is
           the finished design only: the card boxes have no name, so nothing typed in them is ever
           sent, not even to our server, and the button below never submits. Once Stripe is on,
