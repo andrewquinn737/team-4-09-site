@@ -19,7 +19,7 @@ const ENTRY = `
   select e.id, e.client_uuid, e.entry_type, to_char(e.entry_date, 'YYYY-MM-DD') as entry_date, e.review_status, e.review_note,
          e.latitude::float8 as latitude, e.longitude::float8 as longitude, e.gps_accuracy_m::float8 as gps_accuracy_m, e.location_source,
          e.people_served, e.employees, e.hours_worked::float8 as hours_worked, e.monthly_revenue::float8 as monthly_revenue, e.note,
-         e.version, e.created_at, e.updated_at, e.reviewed_at, e.posted_at, pb.name as posted_by_name,
+         e.project_id, e.business_id, e.version, e.created_at, e.updated_at, e.reviewed_at, e.posted_at, pb.name as posted_by_name,
          coalesce(pr.name, b.name) as subject, case when e.project_id is not null then 'Project' else 'Business' end as subject_kind,
          coalesce(pr.province, b.province) as province, u.name as recorded_by_name, rv.name as reviewed_by_name,
          (select count(*) from field_photos p where p.entry_uuid = e.client_uuid)::int as photos,
@@ -128,14 +128,41 @@ router.get("/:id(\\d+)", page(async (req, res, next) => {
     const links = share.links(res.locals.siteUrl, e.id);
     draft = { links, captions: share.captions(pub, links), photos: pub.photos };
   }
-  const [projectList, businessList] = await Promise.all([
+  const [projectList, businessList, warnings] = await Promise.all([
     pool.query("select id, name, province, status from projects order by name"),
     pool.query("select id, name, province from businesses order by name"),
+    unusualNumbers(e).catch(() => []),
   ]);
-  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, pending, rows, now, fmt, labels: FE.LABELS,
+  res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, pending, rows, now, fmt, labels: FE.LABELS, warnings,
     projectList: projectList.rows, businessList: businessList.rows, editOpen: req.query.from === "edit",
     history, draft, notice: req.query.notice || null });
 }));
+
+// Numbers worth a second look before approving: far above what this project or business
+// has reported before, very large with no history, or a typed placeholder like 9999.
+const CHECKS = {
+  people_served: { label: "People served", floor: 50, cap: 1000 },
+  employees: { label: "Employees", floor: 20, cap: 200 },
+  hours_worked: { label: "Hours worked", floor: 200, cap: 2000 },
+  monthly_revenue: { label: "Monthly revenue", floor: 5000, cap: 200000 },
+};
+async function unusualNumbers(e) {
+  const keys = Object.keys(CHECKS).filter((k) => e[k] != null && Number(e[k]) > 0);
+  if (!keys.length) return [];
+  const own = e.project_id ? ["project_id", e.project_id] : ["business_id", e.business_id];
+  const { rows: [past] } = await pool.query(`select count(*)::int as n,
+      ${keys.map((k) => `max(${k})::float as ${k}_max, percentile_cont(0.5) within group (order by ${k})::float as ${k}_mid`).join(", ")}
+    from field_entries where ${own[0]} = $1 and review_status = 'approved' and id <> $2`, [own[1], e.id]);
+  const out = [];
+  for (const k of keys) {
+    const c = CHECKS[k], n = Number(e[k]), max = past[`${k}_max`], mid = past[`${k}_mid`];
+    const where = e.project_id ? "this project" : "this business";
+    if (/^(\d)\1{3,}(\.0+)?$/.test(String(n))) out.push(`${c.label} is ${n.toLocaleString("en-US")}, which looks like a placeholder. Check with the field worker.`);
+    else if (max != null && n > Math.max(c.floor, 3 * max)) out.push(`${c.label} is ${n.toLocaleString("en-US")}: more than 3 times the highest approved for ${where} (${Math.round(max).toLocaleString("en-US")}; usually about ${Math.round(mid).toLocaleString("en-US")}).`);
+    else if (max == null && n > c.cap) out.push(`${c.label} is ${n.toLocaleString("en-US")}, which is very high for a first report from ${where}.`);
+  }
+  return out;
+}
 
 // Use values from proposed edits. picks: { field: revisionId }. close: the proposals this
 // decision settles; each is marked used (all or some of its values) or not used.
@@ -216,7 +243,14 @@ router.post("/:id(\\d+)/review", requireRole("editor"), csrf, page(async (req, r
   if (open && decision === "approved") return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Choose between the proposed edits first, then approve.")}#edits`);
   await pool.query(`update field_entries set review_status = $2, review_note = $3, reviewed_by = $4, reviewed_at = now() where id = $1`,
     [req.params.id, decision, decision === "rejected" ? note : null, req.session.user.id]);
-  await audit(req, decision === "approved" ? "approve" : "reject", "field_entries", req.params.id, { note });
+  let closed = 0;
+  if (decision === "rejected" && open) {
+    // A rejected entry has nothing left to choose between: set its proposed edits aside too,
+    // so they stop showing as waiting.
+    closed = (await pool.query(`update field_entry_revisions set status = 'dismissed', decided_by = $2, decided_at = now(),
+        decision_note = 'Entry rejected' where entry_id = $1 and status = 'pending'`, [req.params.id, req.session.user.id])).rowCount;
+  }
+  await audit(req, decision === "approved" ? "approve" : "reject", "field_entries", req.params.id, closed ? { note, edits_set_aside: closed } : { note });
   if (decision === "approved") return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Approved. It's on the public site now, and ready to post below.")}#post`);
   res.redirect(`/admin/field?notice=${encodeURIComponent(`Entry ${req.params.id} ${decision}.`)}`);
 }));

@@ -298,7 +298,14 @@ router.get("/", requireLogin, page(async (req, res) => {
       (select count(*) from inquiries where submitted_at > now() - interval '28 days')::int as inquiries_28,
       (select count(*) from field_entries where review_status = 'approved' and entry_date > current_date - 28)::int as results_28,
       (select count(*) from campaigns where active)::int as campaigns,
-      (select count(*) from social_accounts)::int as social_accounts`, [live]);
+      (select count(*) from social_accounts)::int as social_accounts,
+      (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and livemode is not distinct from $1)::bigint as gifts_total_cents,
+      (select count(distinct lower(donor_email)) from donations where status = 'paid' and livemode is not distinct from $1)::int as donors_total,
+      (select coalesce(sum(people_served), 0) from field_entries where review_status = 'approved')::int as people_reached,
+      (select count(*) from field_entries where review_status = 'approved')::int as results_total,
+      (select count(distinct entry_id) from field_entry_revisions where status = 'pending')::int as entries_with_edits,
+      (select count(*) from field_entries e where e.review_status = 'pending'
+         or exists (select 1 from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending'))::int as awaiting`, [live]);
   res.render("admin/dashboard", {
     title: "Overview", stats: rows[0], mailOn: require("../lib/mailer").configured(),
     payOn: payments.configured(), payTest: payments.testMode(),
@@ -351,8 +358,10 @@ router.get("/reports/export.csv", requireRole("admin"), page(async (req, res) =>
 // ---- Inquiries / lite CRM (brief: "Lite CRM") ------------------------------------------
 // Viewers can read; editors and admins can change status, owner, notes and people;
 // only admins can export or delete. Every change goes into the audit log.
-const staffList = async () => (await pool.query(
-  "select id, name from users where is_active and role in ('admin', 'editor', 'viewer') order by name")).rows;
+// Owners must be able to act on a contact (reply, change status), so viewers aren't offered.
+// The current owner stays in the list even if their role changed, so saving doesn't clear it.
+const staffList = async (keepId = null) => (await pool.query(
+  "select id, name from users where (is_active and role in ('admin', 'editor')) or id = $1 order by name", [keepId])).rows;
 const contactId = (req) => (/^\d+$/.test(req.params.id) ? Number(req.params.id) : null);
 
 router.get("/inquiries", requireRole("viewer"), page(async (req, res) => {
@@ -381,7 +390,7 @@ router.get("/inquiries/:id", requireRole("viewer"), page(async (req, res, next) 
   const id = contactId(req);
   const data = id && await inq.getContact(id);
   if (!data) return next();
-  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(), inq, saved: req.query.saved || "" });
+  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(data.contact.owner_id), inq, saved: req.query.saved || "" });
 }));
 
 router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (req, res, next) => {
@@ -389,8 +398,8 @@ router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (re
   if (!id) return next();
   const status = inq.keys(inq.STATUSES).includes(req.body.status) ? req.body.status : null;
   const ownerId = /^\d+$/.test(req.body.owner_id || "") ? Number(req.body.owner_id) : null;
-  if (ownerId && !(await staffList()).some((u) => u.id === ownerId)) return res.status(400).render("error", { title: "Not saved", message: "That staff member can't own contacts." });
   const before = (await pool.query("select status, owner_id from contacts where id = $1", [id])).rows[0];
+  if (ownerId && !(await staffList(before && before.owner_id)).some((u) => u.id === ownerId)) return res.status(400).render("error", { title: "Not saved", message: "Only editors and admins can own contacts." });
   if (!before || !status) return next();
   await pool.query("update contacts set status = $2, owner_id = $3, updated_at = now() where id = $1", [id, status, ownerId]);
   if (status !== "new") await inq.markResponded(id);   // moving it along counts as responding
@@ -571,6 +580,15 @@ router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, re
     client.release();
   }
   res.redirect("/admin/users");
+}));
+
+// Admin > Activity log: the audit log in plain sentences (the raw table stays under Database).
+router.get("/activity", requireRole("viewer"), page(async (req, res) => {
+  const userId = /^\d+$/.test(req.query.who || "") ? Number(req.query.who) : null;
+  const table = /^[a-z_]{1,63}$/.test(req.query.area || "") ? req.query.area : null;
+  const pageNum = Math.min(1000, Math.max(1, parseInt(req.query.page, 10) || 1));
+  const data = await require("../lib/activity").list({ userId, table, page: pageNum });
+  res.render("admin/activity", { title: "Activity log", ...data, userId, table, pageNum });
 }));
 
 // Admin > Database (browse/edit every table, read-only SQL, audit log): routes/admin-db.js

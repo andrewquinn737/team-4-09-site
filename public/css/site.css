@@ -3142,3 +3142,38 @@ html:has(> body.auth-body) { background: #0C1F33; }
 @media (max-width: 399.98px) { .site-header .lockup-name { display: none; } }
 /* Hero text never starts nearly invisible, so a slow phone doesn't show it faded. */
 :is(.home-hero-copy, .interior-hero-copy) > :is(.eyebrow, h1, p) { --motion-start-opacity: .6; }
+
+/* Viewer accounts: say up front that forms are locked. */
+.view-only-bar { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: #fff7e0; border: 1px solid #f0d68a; color: #5a4300; font-size: .95rem; }
+fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select { background: #f4f4f2; color: #444; cursor: not-allowed; }
+
+/* Proposed-edit chooser on phones: each field becomes a card listing the choices, labelled
+   with whose edit it is, instead of a table wider than the screen. */
+@media (max-width: 720px) {
+  .edits-card .table-wrap { overflow: visible; }
+  .edits-table, .edits-table tbody, .edits-table tr, .edits-table th[scope="row"], .edits-table td { display: block; width: 100%; }
+  .edits-table thead { display: none; }
+  .edits-table tr { border: 1px solid #e3e1da; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+  .edits-table th[scope="row"] { white-space: normal; padding: 0 0 6px; border: 0; font-size: 1rem; }
+  .edits-table td { border: 0; padding: 6px 0; }
+  .edits-table td::before { content: attr(data-label); display: block; font-size: .8rem; color: #6b6a64; margin-bottom: 2px; }
+}
+
+/* Activity log */
+.activity-filter { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }
+.activity-filter label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: #55544e; }
+.activity-filter select { min-width: 180px; }
+.activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.activity-item { position: relative; background: #fff; border: 1px solid #e3e1da; border-left: 4px solid #9fb8c6; border-radius: 10px; padding: 12px 14px; }
+.activity-delete, .activity-reject, .activity-revoke, .activity-disconnect { border-left-color: #d9826b; }
+.activity-create, .activity-approve, .activity-connect { border-left-color: #7fb58a; }
+.activity-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-right: 48px; }
+.activity-sentence { font-weight: 600; }
+.activity-head time { font-size: .85rem; }
+.activity-lines { margin: 6px 0 0; padding: 0; list-style: none; font-size: .92rem; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.activity-field { color: #6b6a64; }
+.activity-from { text-decoration: line-through; color: #8a8982; }
+.activity-open { position: absolute; top: 12px; right: 14px; font-size: .9rem; }
+
+.unusual-box { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #fff4e5; border: 1px solid #f2c48d; color: #6b3d00; }
+.unusual-box ul { margin: 6px 0 0; padding-left: 18px; }

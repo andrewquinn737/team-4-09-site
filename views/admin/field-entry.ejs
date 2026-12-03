@@ -49,9 +49,9 @@
             <% rows.forEach(function (k) { %>
               <tr>
                 <th scope="row"><%= LABELS[k] %></th>
-                <td><label class="edit-pick"><input type="radio" name="f_<%= k %>" value="current" checked> <span><%= fmt(k, now[k]) %></span></label></td>
+                <td data-label="Current (version <%= e.version %>)"><label class="edit-pick"><input type="radio" name="f_<%= k %>" value="current" checked> <span><%= fmt(k, now[k]) %></span></label></td>
                 <% pending.forEach(function (r) { %>
-                  <td>
+                  <td data-label="<%= r.submitted_by_name || "A field worker" %>, saved <%= at(r.edited_at) %>">
                     <% if (r.changed.indexOf(k) >= 0) { %>
                       <label class="edit-pick"><input type="radio" name="f_<%= k %>" value="<%= r.id %>"> <strong><%= fmt(k, r.data[k]) %></strong></label>
                       <% if (r.clash.indexOf(k) >= 0) { %><span class="edit-meta warn">Changed by someone else after they started</span><% } %>
@@ -84,6 +84,10 @@
   <div class="two-col mt16">
     <section class="panel-card">
       <h2>Details</h2>
+      <% if (warnings.length && e.review_status !== "rejected") { %>
+        <div class="unusual-box" role="note"><strong>Check these numbers before approving</strong>
+          <ul><% warnings.forEach(function (w) { %><li><%= w %></li><% }) %></ul></div>
+      <% } %>
       <ul class="link-list">
         <li><strong>People served:</strong>&nbsp;<%= v(e.people_served) %></li>
         <li><strong>Employees:</strong>&nbsp;<%= v(e.employees) %></li>
