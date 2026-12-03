@@ -28,6 +28,6 @@
     if (event.animationName === "celebration-tide") remove();
   });
   // Also dismiss the static message and clear the overlay before history restoration.
-  setTimeout(remove, 6700);
+  setTimeout(remove, celebration.classList.contains("celebration--donation") ? 7600 : 6700);
   window.addEventListener("pagehide", remove, { once: true });
 })();
