@@ -1151,6 +1151,15 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   object-position: 45% 35%;
 }
 
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .interior-hero:has(+ .staff-founders) .back-link svg {
+    transition: translate .18s ease-out;
+  }
+  .interior-hero:has(+ .staff-founders) .back-link:hover svg {
+    translate: -3px 0;
+  }
+}
+
 /* Shared pillar sections. Keep the hero and CTA on their existing color tokens. */
 .pillar-page {
   --pillar-approach-bg: #EAF3E2;
@@ -3359,6 +3368,10 @@ html:has(> body.auth-body) { background: #0C1F33; }
   }
   .interior-hero .wrap:has(.back-link) { padding-top: 6px; }
   .interior-hero .back-link { margin-bottom: 4px; }
+  .interior-hero:has(+ .staff-founders) .wrap:has(> .back-link) {
+    padding-block: 0 8px;
+  }
+  .interior-hero:has(+ .staff-founders) .back-link { min-height: 32px; }
   .interior-hero:has(.interior-hero-photo) .interior-hero-copy { width: auto; }
   .home-hero .wrap::before, .interior-hero::before { opacity: .18; }
   .interior-hero::before { --diamond-bottom: var(--hero-photo-height); }
