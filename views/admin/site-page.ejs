@@ -12,7 +12,7 @@
     <h1 class="admin-title m0"><%= page.label %></h1>
     <div class="btn-row"><a class="btn btn-ghost btn-small" href="<%= page.url %>" target="_blank" rel="noopener">View page ↗</a></div>
   </div>
-  <p class="muted">Every piece of text on this page, top to bottom. Change what you like and save; to undo a change, use <strong>Put back the original</strong>. Names, numbers and photos that come from other parts of the admin (projects, stories, people) are edited there.<% if (page.note) { %> <%= page.note %><% } %></p>
+  <p class="muted">Every piece of text on this page, top to bottom. Change what you like and save; to undo a change, use <strong>Put back the original</strong>. Write <code>**words**</code> for <strong>bold</strong> and <code>[words](/give)</code> for a link. Tick <strong>Hide on the site</strong> to remove a piece of text (and its button or heading) without deleting it. Names, numbers and photos that come from other parts of the admin (projects, stories, people) are edited there.<% if (page.note) { %> <%= page.note %><% } %></p>
   <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
 
   <form class="form site-text-form" method="post" action="/admin/content/page/<%= page.id %>">
@@ -27,7 +27,7 @@
           <div class="field site-text-field<%= f.changed ? " is-changed" : "" %>" id="<%= id %>">
             <label for="in-<%= n %>">
               <%= f.shared ? f.name : f.kind %>
-              <% if (f.changed) { %><span class="tag tag-approved">Changed</span><% } %>
+              <% if (f.hidden) { %><span class="tag tag-pending">Hidden</span><% } else if (f.changed) { %><span class="tag tag-approved">Changed</span><% } %>
               <% if (f.shared) { %><span class="tag">Shared</span><% } %>
             </label>
             <% if (f.key === "core_values") { var cv = String(f.value || "").split(";").map(function (v) { var p = v.split("|"); return { name: (p[0] || "").trim(), body: (p[1] || "").trim() }; }).filter(function (v) { return v.name; }); cv.push({ name: "", body: "" }, { name: "", body: "" }); %>
@@ -47,8 +47,9 @@
               <input id="in-<%= n %>" name="<%= id %>" value="<%= f.value %>" maxlength="5000">
             <% } %>
             <% if (f.hint && f.key !== "core_values") { %><p class="muted site-text-hint"><%= f.hint %></p><% } %>
+            <% if (!f.shared) { %><label class="check site-text-hide"><input type="checkbox" name="h:<%= f.key %>" value="1" <%= f.hidden ? "checked" : "" %>> Hide on the site</label><% } %>
             <% if (f.changed) { %>
-              <p class="site-text-original"><span class="muted">Original:</span> <%= f.fallback || "(empty)" %>
+              <p class="site-text-original"><span class="muted"><%= f.hidden ? "Hidden. Original:" : "Original:" %></span> <%= f.fallback || "(empty)" %>
                 <% if (canEdit) { %><button class="btn btn-ghost btn-small" type="submit" name="reset" value="<%= f.key %>">Put back the original</button><% } %></p>
             <% } %>
           </div>

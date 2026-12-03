@@ -55,7 +55,8 @@ async function loadBuiltIn(id) {
     ...s,
     fields: s.fields.filter((f) => !f.shared || have.has(f.key)).map((f) => ({
       ...f,
-      value: have.has(f.key) ? have.get(f.key).value : f.fallback,
+      value: have.has(f.key) ? (have.get(f.key).value || f.fallback) : f.fallback,
+      hidden: !f.shared && have.has(f.key) && have.get(f.key).value === "",
       changed: !f.shared && have.has(f.key),
       hint: f.shared ? SHARED_HINTS[f.key] || "Shared: also used on other pages." : null,
       name: f.shared ? label(f.key) : null,
@@ -88,6 +89,15 @@ router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next
     const name = "f:" + f.key;
     if (!(name in req.body) && f.key !== reset) continue;
     let value = String(req.body[name] ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
+    // "Hide on the site": saved as an empty value, which removes that text's element.
+    if (!f.shared && f.key !== reset && req.body["h:" + f.key] === "1") {
+      if (have.get(f.key) !== "") {
+        await pool.query(`insert into site_text (key, value) values ($1, '')
+                          on conflict (key) do update set value = '', updated_at = now()`, [f.key]);
+        changed.push(f.key);
+      }
+      continue;
+    }
     if (f.shared) {
       // Shared rows always exist (the pages expect them), so they're only ever updated.
       if (!have.has(f.key) || !value || value === have.get(f.key)) continue;

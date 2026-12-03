@@ -8,6 +8,7 @@ const inq = require("../lib/inquiries");
 const share = require("../lib/share");
 const mailer = require("../lib/mailer");
 const payments = require("../lib/payments");
+const siteTextLib = require("../lib/siteText");
 
 const router = express.Router();
 
@@ -46,7 +47,8 @@ router.use(page(async (req, res, next) => {
   res.locals.site = chrome.text;
   // t("page.key", "default wording"): any wording on the public pages, editable in Admin > Site.
   const text = chrome.text;
-  res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? text[key] : fallback);
+  // A value saved as hidden hides its element; **bold** and [links] work (lib/siteText.js finish()).
+  res.locals.t = (key, fallback) => (Object.prototype.hasOwnProperty.call(text, key) ? siteTextLib.mark(text[key]) : fallback);
   res.locals.customNav = chrome.nav || [];
   // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
   const hiddenPhotos = chrome.hidden || new Set();
@@ -60,7 +62,9 @@ router.use(page(async (req, res, next) => {
       const source = OG_SOURCE[og] || (og.startsWith("/img/photos/") ? og.slice(12) : null);
       if (source && hiddenPhotos.has(source)) locals = { ...locals, ogImage: null };
     }
-    return render(view, locals, cb);
+    if (typeof locals === "function") { cb = locals; locals = {}; }
+    if (cb) return render(view, locals, cb);
+    return render(view, locals, (err, html) => (err ? req.next(err) : res.send(siteTextLib.finish(html))));
   };
   next();
 }));
@@ -696,7 +700,7 @@ router.get("/contact/thanks", (req, res) => {
 
 // ---- Pages built in Admin > Pages & stories, at /<slug> ------------------------------------
 // Last, so every page above wins. A draft shows only to signed-in staff, with a banner.
-const { richText } = require("../lib/siteText");
+const { richText } = siteTextLib;
 router.get("/:slug([a-z0-9-]+)", page(async (req, res, next) => {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(req.params.slug)) return next();
   const pg = (await pool.query("select * from pages where slug = $1", [req.params.slug])).rows[0];

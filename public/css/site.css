@@ -3259,3 +3259,5 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .reply-form .btn { display: inline-flex; gap: 6px; align-items: center; }
 #replies details summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
 @media (max-width: 560px) { .ai-box-row { flex-direction: column; } }
+.site-text-hide { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.site-text-field:has(.site-text-hide input:checked) :is(input:not([type=checkbox]), textarea) { opacity: .5; }
