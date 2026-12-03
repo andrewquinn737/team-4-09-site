@@ -4,7 +4,6 @@
   // /give redirects here (#give), so older links (Facebook posts, emails) still land right.
   function n(x) { return Number(x || 0).toLocaleString("en-US"); }
   function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
-  var bank = (t("give_bank_details", "")).trim();
   var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
 %>
 <%- include("partials/head") %>
@@ -66,9 +65,6 @@
     </div>
     <button class="btn btn-sun donate-submit" type="submit"><%= t("involved.continue-to-donation", "Continue to Donation") %></button>
   </form>
-  <p class="give-more muted">
-    <% if (bank) { %><strong><%= t("involved.bank-transfer", "Bank transfer:") %></strong> <span class="give-bank"><%= bank %></span><% } %>
-  </p>
 </div></section>
 
 
