@@ -42,7 +42,7 @@
     var name = t.getAttribute("data-table");
     t.addEventListener("click", function () { highlight(name); });
     t.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); highlight(name); } });
-    t.addEventListener("dblclick", function () { location.href = "/admin/db/t/" + encodeURIComponent(name); });
+    if (!t.hasAttribute("data-hidden")) t.addEventListener("dblclick", function () { location.href = "/admin/db/t/" + encodeURIComponent(name); });
   });
 
   // Download: a clean copy at full size, with the stylesheet embedded.

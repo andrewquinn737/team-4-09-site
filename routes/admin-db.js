@@ -20,7 +20,7 @@ router.get("/", page(async (req, res) => {
 // ---- ERD: diagram of every table and relationship, built from the live catalog --------
 router.get("/erd", page(async (req, res) => {
   const { svg, tables, relationships, schema } = await require("../lib/erd").buildSvg();
-  res.render("admin/db-erd", { title: "Database diagram (ERD)", svg, tables, relationships, schema });
+  res.render("admin/db-erd", { title: "Database diagram (ERD)", svg, tables, relationships, schema, isHidden: require("../lib/dbadmin").isHidden });
 }));
 router.get("/erd.css", (req, res) => {
   res.type("text/css").set("Cache-Control", "private, max-age=300").send(require("../lib/erd").ERD_CSS);

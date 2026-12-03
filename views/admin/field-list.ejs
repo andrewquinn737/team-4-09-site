@@ -1,6 +1,6 @@
 <%
   var TYPES = { visit: "Visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
-  var tabs = [["pending", "Waiting for review"], ["conflicts", "Conflicts"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]];
+  var tabs = [["pending", "Waiting for review"], ["edits", "Proposed edits"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]];
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
@@ -28,7 +28,7 @@
             <td class="muted"><%= [e.people_served != null ? e.people_served + " people" : null, e.employees != null ? e.employees + " employees" : null, e.monthly_revenue != null ? "SBD " + e.monthly_revenue.toLocaleString("en-US") + "/mo" : null].filter(Boolean).join(" · ") || "—" %></td>
             <td><%= e.recorded_by_name || "—" %></td>
             <td><%= e.photos %><%= e.photos_uploading ? " (" + e.photos_uploading + " uploading)" : "" %></td>
-            <td><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span><% if (e.open_conflicts) { %> <span class="tag tag-planned">conflict</span><% } %></td>
+            <td><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span><% if (e.open_edits) { %> <span class="tag tag-planned"><%= e.open_edits %> proposed edit<%= e.open_edits === 1 ? "" : "s" %></span><% } %></td>
           </tr>
         <% }) %>
         <% if (!entries.length) { %><tr><td colspan="7" class="muted">Nothing here.</td></tr><% } %>
