@@ -63,7 +63,7 @@
         <div class="cp-button">
           <% if (b.heading) { %><h2><%= b.heading %></h2><% } %>
           <%- richText(b.body) %>
-          <% if (b.label && b.href) { %><a class="btn btn-sun" href="<%= b.href %>"<%- /^https?:/i.test(b.href) ? ' rel="noopener" target="_blank"' : "" %>><%= b.label %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a><% } %>
+          <% if (b.label && b.href) { %><a class="btn btn-sun" href="<%= b.href %>"<%- /^https?:/i.test(b.href) ? ' rel="noopener" target="_blank"' : "" %>><%= b.label %> <%- icon("arrow", 18) %></a><% } %>
         </div>
       <% } %>
     </div>

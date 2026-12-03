@@ -272,7 +272,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
           <p class="eyebrow"><%= t("pillar.local-businesses-lasting-impact", "LOCAL BUSINESSES · LASTING IMPACT") %></p>
           <h2 id="pillar-business-heading"><%= t("pillar.building-sustainable-businesses", "Building sustainable businesses.") %></h2>
           <p><%= t("pillar.creating-opportunities-for-local-people", "Creating opportunities for local people to gain practical skills, earn a living, and build businesses that can thrive independently.") %></p>
-          <a class="btn btn-sun" href="/our-businesses"><%= t("pillar.explore-our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
+          <a class="btn btn-sun" href="/our-businesses"><%= t("pillar.explore-our-businesses", "Explore our businesses") %> <%- icon("arrow", 18) %></a>
         </div>
       </div>
       <% if (businessPhoto) { %>

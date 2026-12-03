@@ -24,7 +24,7 @@
   <div class="wrap contact-layout">
     <div class="panel-card contact-form-card">
       <h2><%= t("contact.send-us-a-message", "Send us a message") %></h2>
-      <p class="muted"><%= t("contact.fields-marked", "Fields marked") %> <span aria-hidden="true">*</span><span class="sr-only"><%= t("contact.with-an-asterisk", " with an asterisk") %></span> <%= t("contact.are-required", "are required.") %></p>
+      <p class="muted"><%= t("contact.fields-marked", "Fields marked") %> <span aria-hidden="true">*</span><span class="sr-only"> <%= t("contact.with-an-asterisk", "with an asterisk") %></span> <%= t("contact.are-required", "are required.") %></p>
 
       <% if (formError) { %><p class="alert" role="alert"><%= formError %></p><% } %>
       <% if (errorKeys.length) { %>

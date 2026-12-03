@@ -40,8 +40,7 @@
         <a class="btn btn-ghost" href="/university-projects"><%= t("university_problem.other-problems", "See other problems") %></a>
       <% } else { %>
         <h2><%= t("university_problem.apply", "Apply as a team") %></h2>
-        <p class="muted"><%= t("university_problem.apply-intro", "One person fills this in for the team. It takes about 10 minutes.") %></p>
-        <p class="muted"><%= t("university_problem.required-fields", "Fields marked with an asterisk are required.") %></p>
+        <p class="muted"><%= t("university_problem.apply-intro", "One person fills this in for the team. It takes about 10 minutes.") %> <%= t("university_problem.required-fields", "Fields marked with an asterisk are required.") %></p>
         <% if (formError) { %><p class="alert" role="alert"><%= formError %></p><% } %>
         <% if (Object.keys(errors).length) { %><p class="alert" role="alert"><%= t("university_problem.fix", "Please fix the highlighted parts and send it again.") %></p><% } %>
         <form method="post" action="/university-projects/<%= pr.slug %>#apply" class="form" novalidate>

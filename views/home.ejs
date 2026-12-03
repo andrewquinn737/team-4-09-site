@@ -18,7 +18,7 @@
       <h1><%= t("home.creating-lasting-change", "Creating lasting change.") %></h1>
       <p><%= t("home.we-partner-with-local-communities", "We partner with local communities to expand education, meet basic needs, and create sustainable jobs.") %></p>
       <div class="btn-row">
-        <a class="btn btn-sun" href="/our-work"><%= t("home.our-work", "Our work") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
+        <a class="btn btn-sun" href="/our-work"><%= t("home.our-work", "Our work") %> <%- icon("arrow", 18) %></a>
         <a class="btn home-hero-secondary" href="/get-involved"><%= t("home.get-involved", "Get involved") %></a>
       </div>
     </div>
@@ -57,7 +57,7 @@
             <div class="home-pillar-copy">
               <h3><%= e("pillars", p, "name") %></h3>
               <p><%= e("pillars", p, "summary") %></p>
-              <span class="home-pillar-explore"><%= t("home.explore", "Explore") %> <%= e("pillars", p, "name") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></span>
+              <span class="home-pillar-explore"><%= t("home.explore", "Explore") %> <%= e("pillars", p, "name") %> <%- icon("arrow", 18) %></span>
             </div>
           </div>
         </a>

@@ -141,7 +141,7 @@
         <h2 id="about-team-heading"><%= t("about.local-people-local-leadership", "Local people, local leadership.") %></h2>
         <p class="muted"><%= t("about.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
       </div>
-      <a class="btn about-team-link" href="/staff"><%= t("about.meet-the-people", "Meet the team") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
+      <a class="btn about-team-link" href="/staff"><%= t("about.meet-the-people", "Meet the team") %> <%- icon("arrow", 18) %></a>
     </div>
     <div class="about-team-photos">
       <% teamPhotos.forEach(function (ph) { %>
@@ -169,7 +169,7 @@
         <span class="about-business-icon" aria-hidden="true"><%- icon("briefcase", 24) %></span>
         <h3><%= t("about.local-jobs-stronger-futures", "Local jobs. Stronger futures.") %></h3>
         <p><%= t("about.meet-the-community-businesses-creating", "Discover the community businesses creating meaningful employment, developing practical skills, and building a more self-sustaining future.") %></p>
-        <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
+        <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Explore our businesses") %> <%- icon("arrow", 18) %></a>
       </div>
       <figure class="about-business-photo">
         <img src="/img/photos/about-businesses-community.jpg?v=<%= v %>" alt="Community members working together on a local construction project" width="768" height="1024" loading="lazy">
@@ -227,7 +227,7 @@
             <h3><%= t("about.documents", "Documents") %></h3>
           </div>
           <p><%= t("about.view-annual-reports-financial-statements", "View annual reports, financial statements, and governance documents.") %></p>
-          <span class="home-pillar-explore"><%= t("about.view-documents", "View documents") %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></span>
+          <span class="home-pillar-explore"><%= t("about.view-documents", "View documents") %> <%- icon("arrow", 18) %></span>
         </div>
       </a>
     </div>

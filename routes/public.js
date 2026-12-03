@@ -18,7 +18,7 @@ const CONTACT_CELEBRATIONS = {
   volunteer: "Let’s make a difference!",
   business: "Let’s work together!",
   funder: "Let’s work together!",
-  university: "Thank you for applying!",
+  university: "Thank you for getting in touch!",
 };
 
 // Site text (mission, history...) as { key: value }, shared by many pages.
@@ -607,7 +607,7 @@ router.post("/give/donate", csrf, page(async (req, res) => {
   if (req.body.demo === "1") {
     errors.form = "Demo mode has ended. Please review the form before submitting again.";
   } else if (!payments.configured()) {
-    errors.form = "Online card payments are still being set up, so nothing was charged. Please tell us your gift instead and we’ll reply with how to give.";
+    errors.form = "Online card payments are still being set up, so nothing was charged. Contact us about your gift, and we’ll explain how to give.";
   }
   if (!Object.keys(errors).length && !checkoutLimit(req)) errors.form = "Too many attempts. Please wait a few minutes and try again.";
   if (Object.keys(errors).length) return renderDonate(res, opts, values, errors, 400);

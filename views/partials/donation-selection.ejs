@@ -28,7 +28,7 @@
 </fieldset>
 
 <fieldset class="donate-designation" <%- invalid("designation") %>>
-  <legend><%= t("donate.designation-preference", "Designation preference") %></legend>
+  <legend><%= t("donate.designation-preference", "Designation preference") %> <span aria-hidden="true">*</span></legend>
   <p class="muted designation-note"><%= t("donate.designation-note", "Tell us which area you prefer to support. Our team may use gifts where the need is greatest.") %></p>
   <div class="designation-grid">
     <% Object.entries(designations).forEach(function ([slug, option]) { %>

@@ -1,5 +1,5 @@
 <%#
-  "Share this" buttons plus "Follow SRCA" links, to grow the Facebook/Instagram audience.
+  "Share this" buttons plus "Follow SR&C" links, to grow the Facebook/Instagram audience.
   Options: shareUrl (full URL of the page to share), shareText (one line), shareHeading.
   Facebook's sharer and WhatsApp's link only receive the URL/text; nothing is posted
   until the visitor chooses to. public/js/share.js adds "Copy link" and the phone's own
@@ -20,7 +20,7 @@
     <div class="share-buttons">
       <a class="btn btn-small share-fb" href="<%= fbShare %>" target="_blank" rel="noopener"><%- icon("facebook", 18) %>Share on Facebook</a>
       <a class="btn btn-small btn-ghost" href="<%= waShare %>" target="_blank" rel="noopener"><%- icon("phone", 18) %>WhatsApp</a>
-      <button class="btn btn-small btn-ghost" type="button" data-copy="<%= u %>" data-copied="Link copied"><%- icon("doc", 18) %>Copy link</button>
+      <button class="btn btn-small btn-ghost" type="button" data-copy="<%= u %>" data-copied="Link copied"><%- icon("doc", 18) %> Copy link</button>
       <button class="btn btn-small btn-ghost" type="button" data-native-share data-url="<%= u %>" data-text="<%= t %>" hidden><%- icon("arrow", 18) %> More…</button>
     </div>
   </div>

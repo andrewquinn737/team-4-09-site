@@ -31,7 +31,7 @@
       <% if (typeof heroButtons !== "undefined" && heroButtons && heroButtons.length) { %>
         <div class="btn-row">
           <% heroButtons.forEach(function (b) { %>
-            <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <span class="motion-arrow" aria-hidden="true"><%- icon("arrow", 18) %></span></a>
+            <a class="btn <%= b.sun ? "btn-sun" : "site-hero-secondary" %>" href="<%= b.href %>"><%= b.label %> <%- icon("arrow", 18) %></a>
           <% }) %>
         </div>
       <% } %>
