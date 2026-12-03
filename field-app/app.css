@@ -240,7 +240,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
    The app is used mostly on phones, so text, spacing and controls are a notch smaller to fit
    more on screen. Tap targets stay at least 44px tall. Selectors for either look (navy header
    or white site header) are listed; ones that don't exist in this version simply do nothing. */
-body { font-size: 16px; line-height: 1.5; }
+/* 1rem = the browser's text size (16px by default), so a larger text setting on the phone carries through */
+body { font-size: 1rem; line-height: 1.5; }
 .bar { min-height: 52px; gap: 8px; padding-left: 14px; padding-right: 14px; }
 .bar strong { font-size: 1rem; }
 .lockup img { height: 38px; }
@@ -282,9 +283,9 @@ label[for="photo-input"].btn.ghost { min-height: 52px; }
 .entries { gap: 8px; margin-top: 10px; }
 .entry { padding: 11px 12px; gap: 10px; }
 .entry-main strong { font-size: .98rem; }
-.entry-main small { font-size: .84rem; }
-.entry-pillar { font-size: .74rem; }
-.badge { font-size: .72rem; padding: 4px 8px; }
+.entry-main small { font-size: .88rem; }
+.entry-pillar { font-size: .82rem; }
+.badge { font-size: .8rem; padding: 4px 9px; }
 .note, .error { padding: 9px 12px; font-size: .9rem; }
 /* Form card (site look), photos, toast */
 [data-screen="form"] .page > form { padding: 16px 14px; }
