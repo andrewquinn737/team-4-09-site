@@ -33,16 +33,18 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
-    const [pillars, text, nav, hidden] = await Promise.all([
-      pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
+    const [pillars, text, nav, hidden, styles] = await Promise.all([
+      pool.query("select id, slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
       // Pages built in Admin > Pages & stories that should appear in the header or footer.
       pool.query(`select slug, coalesce(nullif(nav_label, ''), title) as label, nav from pages
                   where status = 'published' and nav <> 'none' order by sort_order, title`).catch(() => ({ rows: [] })),
       // Photos the site must not show: children without a guardian's consent, or withdrawn.
       pool.query("select file from photos where status <> 'published' or (shows_children and not guardian_consent)"),
+      pool.query("select scope, selector, bg, fg, extract(epoch from updated_at)::bigint as at from site_styles order by scope, selector").catch(() => ({ rows: [] })),
     ]);
-    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)) };
+    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows, hidden: new Set(hidden.rows.map((r) => r.file)),
+               styles: styles.rows, stylesAt: styles.rows.length ? Math.max(...styles.rows.map((r) => Number(r.at))) + "-" + styles.rows.length : null };
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
@@ -54,10 +56,27 @@ router.use(page(async (req, res, next) => {
   // editable piece of wording can be clicked (public/js/visual-frame.js).
   const role = req.session && req.session.user && req.session.user.role;
   const editing = req.method === "GET" && req.query.edit === "1" && ["viewer", "editor", "admin"].includes(role);
+  // Database text and shared site text, printed with e(table, row, col) and ts(key); in edit
+  // mode they're marked so they can be clicked too. `shown` = the part of the value displayed.
+  res.locals.e = (table, row, col, shown) => {
+    const val = shown !== undefined ? shown : row && row[col];
+    if (!editing || !row || row.id == null || val == null || val === "" || !(siteTextLib.DB_EDIT[table] && siteTextLib.DB_EDIT[table].cols[col])) return val;
+    return siteTextLib.editMark(`db.${table}.${row.id}.${col}`, String(val), false);
+  };
+  res.locals.ts = (key, shown) => {
+    const val = shown !== undefined ? shown : text[key];
+    if (!editing || val == null || val === "" || siteTextLib.SHARED_NO_EDIT.has(key)) return val;
+    return siteTextLib.editMark(`shared.${key}`, String(val), false);
+  };
   if (editing) {
     const keys = siteTextLib.editableKeys();
     res.locals.t = (key, fallback) => {
       const has = Object.prototype.hasOwnProperty.call(text, key);
+      // Shared rows written as t("key", "default") (no page prefix), e.g. the home stories heading.
+      if (!key.includes(".")) {
+        const val = has ? text[key] : fallback;
+        return key === "core_values" || siteTextLib.SHARED_NO_EDIT.has(key) || !val ? val : siteTextLib.editMark(`shared.${key}`, val, false);
+      }
       if (!keys.has(key)) return has ? siteTextLib.mark(text[key]) : fallback;
       const hidden = has && text[key] === "";
       return siteTextLib.editMark(key, hidden || !has ? fallback : siteTextLib.mark(text[key]), hidden);
@@ -85,12 +104,35 @@ router.use(page(async (req, res, next) => {
     return render(view, locals, (err, html) => {
       if (err) return req.next(err);
       html = siteTextLib.finish(html, { edit: editing });
-      if (editing) html = html.replace("</body>", '<link rel="stylesheet" href="/css/visual-frame.css"><script src="/js/visual-frame.js"></script></body>');
+      // Colors chosen in the visual editor: the page's path on <html> so rules can target one page.
+      html = html.replace("<html lang=\"en\">", `<html lang="en" data-path="${pagePath(req.path)}">`);
+      if (chrome.stylesAt) html = html.replace("</head>", `<link rel="stylesheet" href="/site-styles.css?v=${chrome.stylesAt}"></head>`);
+      if (editing) html = html.replace("</body>", `<link rel="stylesheet" href="/css/visual-frame.css?v=${req.app.locals.v}"><script src="/js/visual-frame.js?v=${req.app.locals.v}"></script></body>`);
       res.send(html);
     });
   };
   next();
 }));
+// ---- Colors from the visual editor ------------------------------------------------------------
+const pagePath = (p) => (String(p || "/").replace(/\/+$/, "") || "/").replace(/[^A-Za-z0-9/_.-]/g, "");
+// Only simple selectors are stored (tags, #ids, .classes, :nth-of-type(n), >), checked on save too.
+const SAFE_SELECTOR = /^(?:[a-z][a-z0-9]*|[#.][A-Za-z_][A-Za-z0-9_-]*|:nth-of-type\(\d{1,3}\)|\s*>\s*|\s)+$/;
+function stylesCss(rows) {
+  const TEXT = ":is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small,figcaption,label,dt,dd,blockquote,.eyebrow,a:not(.btn)):not(.btn):not(.btn *)";
+  return rows.filter((r) => SAFE_SELECTOR.test(r.selector) && (r.scope === "*" || /^\/[A-Za-z0-9/_.-]*$/.test(r.scope))).map((r) => {
+    const sel = (r.scope === "*" ? "" : `html[data-path="${r.scope}"] `) + r.selector;
+    const out = [];
+    if (r.bg) out.push(`${sel} { background-color: ${r.bg} !important; background-image: none !important; }`);
+    if (r.fg) out.push(`${sel}, ${sel} ${TEXT} { color: ${r.fg} !important; }`);
+    return out.join("\n");
+  }).join("\n");
+}
+router.get("/site-styles.css", (req, res) => {
+  res.type("text/css").set("Cache-Control", "public, max-age=31536000, immutable").send(stylesCss(chrome.styles || []));
+});
+router.SAFE_SELECTOR = SAFE_SELECTOR;
+router.pagePath = pagePath;
+
 // The photo each 1200x630 link-preview crop in public/img/og was cut from.
 const OG_SOURCE = {
   "/img/og/office-team.jpg": "about-office-team.jpg",
@@ -157,7 +199,7 @@ const STORY_LIVE = "u.status = 'published' and u.published_on <= current_date";
 const STORY_PHOTO = `case when sp.id is null or (sp.status = 'published' and (not sp.shows_children or sp.guardian_consent))
   then u.photo end as photo`;
 async function newsUpdates(limit, pillarId = null) {
-  const { rows } = await pool.query(`select u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
     from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
     where ${STORY_LIVE} and ($2::int is null or u.pillar_id = $2)
     order by u.published_on desc, u.id desc limit $1`, [limit, pillarId]);
@@ -169,7 +211,7 @@ async function newsUpdates(limit, pillarId = null) {
 router.get("/", page(async (req, res) => {
   const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
     siteText(),
-    pool.query("select slug, name, subtitle, summary, icon, theme from pillars order by sort_order"),
+    pool.query("select id, slug, name, subtitle, summary, goal_statement, icon, theme from pillars order by sort_order"),
     headline(),
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
@@ -181,15 +223,15 @@ router.get("/", page(async (req, res) => {
 router.get("/about", page(async (req, res) => {
   const [text, people, partners, photos] = await Promise.all([
     siteText(),
-    pool.query("select name, title, bio, group_name, email from people order by group_name, sort_order"),
-    pool.query("select name, kind, website, since_year from partners order by name"),
-    pool.query("select file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
+    pool.query("select id, name, title, bio, group_name, email from people order by group_name, sort_order"),
+    pool.query("select id, name, kind, website, since_year from partners order by name"),
+    pool.query("select id, file, alt_text, caption from photos where placement = 'about' and status = 'published' and (not shows_children or guardian_consent) order by sort_order"),
   ]);
   res.render("about", { title: "About", ogImage: "/img/og/office-team.jpg", text, people: people.rows, partners: partners.rows, photos: photos.rows });
 }));
 
 router.get("/staff", page(async (req, res) => {
-  const { rows } = await pool.query(`select file, alt_text, caption from photos
+  const { rows } = await pool.query(`select id, file, alt_text, caption from photos
     where file = 'about-founders.jpg' and placement = 'about' and status = 'published'
       and (not shows_children or guardian_consent) limit 1`);
   res.render("staff", {
@@ -201,10 +243,10 @@ router.get("/staff", page(async (req, res) => {
 
 router.get("/our-work", page(async (req, res) => {
   const [pillars, projects, updates] = await Promise.all([
-    pool.query(`select p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
+    pool.query(`select p.id, p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
                 from pillars p left join projects pr on pr.pillar_id = p.id
                 group by p.id order by p.sort_order`),
-    pool.query(`select pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
+    pool.query(`select pr.id, pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
     newsUpdates(3),
   ]);
@@ -230,7 +272,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
     recentResults(5, pillar.id),
     newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
-    pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
+    pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
   res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
 }));
@@ -406,7 +448,7 @@ router.get("/our-businesses", page(async (req, res) => {
 router.get("/accountability", page(async (req, res) => {
   const [text, docs] = await Promise.all([
     siteText(),
-    pool.query("select title, category, year, url from documents order by sort_order"),
+    pool.query("select id, title, category, year, url from documents order by sort_order"),
   ]);
   res.render("accountability", { title: "Accountability", ogImage: "/img/og/field-officers.jpg", text, documents: docs.rows });
 }));
@@ -669,7 +711,7 @@ const ipHashKey = async () => ipKey || (ipKey = await sessionSecret());
 
 async function renderContact(req, res, { values = {}, errors = {}, formError = "", status = 200 } = {}) {
   const [contacts, pillars, text] = await Promise.all([
-    pool.query("select name, title, email from people where group_name = 'contact' order by sort_order"),
+    pool.query("select id, name, title, email from people where group_name = 'contact' order by sort_order"),
     pool.query("select id, name from pillars order by sort_order"),
     siteText(),
   ]);

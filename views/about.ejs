@@ -27,12 +27,12 @@
       <div class="about-goal about-vision">
         <span class="about-goal-icon"><%- icon("eye", 26) %></span>
         <h3><%= t("about.our-vision", "Our Vision") %></h3>
-        <p><%= text.vision %></p>
+        <p><%= ts("vision") %></p>
       </div>
       <div class="about-goal about-mission">
         <span class="about-goal-icon"><%- icon("target", 26) %></span>
         <h3><%= t("about.our-mission", "Our Mission") %></h3>
-        <p><%= text.mission %></p>
+        <p><%= ts("mission") %></p>
       </div>
     </div>
   </div>
@@ -53,7 +53,7 @@
         <p><%= t("about.story-local-work", "Church leaders, Relief Society sisters and ministering assignments help identify needs locally. The association hires local people for each project, providing livelihoods as well as services.") %></p>
       <% } else { %>
         <% (text.history || "").trim().split(/\r?\n\s*\r?\n/).filter(Boolean).forEach(function (paragraph) { %>
-          <p><%= paragraph %></p>
+          <p><%= ts("history", paragraph) %></p>
         <% }) %>
       <% } %>
     </div>
@@ -72,16 +72,16 @@
       <figcaption>
         <% founders.forEach(function (f) { %>
           <div class="about-story-profile">
-            <h3><%= f.name %></h3>
-            <span class="about-story-role"><%= f.title %></span>
+            <h3><%= e("people", f, "name") %></h3>
+            <span class="about-story-role"><%= e("people", f, "title") %></span>
             <%# Trim the seeded bio only when the omitted facts still appear in the story. %>
             <p><%= usesDefaultOrigins && f.bio === "Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. After serving an 18-month mission in the Solomon Islands, they founded SRCA with local Solomon Islanders and continue to fund its work. They have 8 children and 31 grandchildren."
               ? t("about.story-founder-bio", "Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. They have eight children and 31 grandchildren.")
-              : f.bio %></p>
+              : e("people", f, "bio") %></p>
           </div>
         <% }) %>
         <% if (founderPhoto && founderPhoto.caption) { %>
-          <p class="about-story-credit"><%= founderPhoto.caption %></p>
+          <p class="about-story-credit"><%= e("photos", founderPhoto, "caption") %></p>
         <% } %>
       </figcaption>
     </figure>
@@ -123,8 +123,8 @@
               <%- icon(iconName, 26) %>
             <% } %>
           </span>
-          <h3><%= v.name %></h3>
-          <p><%= v.body %></p>
+          <h3><%= ts("core_values", v.name) %></h3>
+          <p><%= ts("core_values", v.body) %></p>
         </div>
       <% }) %>
     </div>
@@ -142,12 +142,12 @@
     <div class="about-team-row">
       <div class="gallery">
         <% teamPhotos.forEach(function (ph) { %>
-          <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
+          <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= e("photos", ph, "caption") %></figcaption></figure>
         <% }) %>
       </div>
       <div class="about-team-copy">
         <p class="muted"><%= t("about.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
-        <a class="btn" href="/staff">Meet the People <span class="motion-arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href="/staff"><%= t("about.meet-the-people", "Meet the People") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
       </div>
     </div>
   </div>
@@ -191,11 +191,11 @@
             <span class="pc-icon" aria-hidden="true"><%- icon("shield", 26) %></span>
             <h3><%= t("about.legal-status", "Legal Status") %></h3>
           </div>
-          <p><%= registration ? legalStatus.replace(registration[0], "") : legalStatus %></p>
+          <p><%= ts("legal_status", registration ? legalStatus.replace(registration[0], "") : legalStatus) %></p>
           <% if (registration || text.contact_postal) { %>
             <div class="about-accountability-details">
-              <% if (registration) { %><p><%= registration[1] %></p><% } %>
-              <% if (text.contact_postal) { %><p class="muted"><%= text.contact_postal %></p><% } %>
+              <% if (registration) { %><p><%= ts("legal_status", registration[1]) %></p><% } %>
+              <% if (text.contact_postal) { %><p class="muted"><%= ts("contact_postal") %></p><% } %>
             </div>
           <% } %>
         </div>
@@ -209,7 +209,7 @@
           <% if (partners.length) { %>
             <ul class="about-accountability-partners" role="list">
               <% partners.forEach(function (p) { %>
-                <li><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= p.name %></a><% } else { %><%= p.name %><% } %></li>
+                <li><% if (p.website) { %><a href="<%= p.website %>" rel="noopener"><%= e("partners", p, "name") %></a><% } else { %><%= e("partners", p, "name") %><% } %></li>
               <% }) %>
             </ul>
           <% } %>
@@ -237,7 +237,7 @@
     <h2><%= t("about.our-board", "Our board.") %></h2>
   </div>
   <div class="grid grid-3">
-    <% board.forEach(function (p) { %><div class="card"><h3 class="m0"><%= p.name %></h3><p class="muted m0"><%= p.title %></p></div><% }) %>
+    <% board.forEach(function (p) { %><div class="card"><h3 class="m0"><%= e("people", p, "name") %></h3><p class="muted m0"><%= e("people", p, "title") %></p></div><% }) %>
   </div>
 </div></section>
 <% } %>

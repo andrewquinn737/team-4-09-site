@@ -6,6 +6,12 @@
   function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
   var bank = (t("give_bank_details", "")).trim();
   var ICON = { education: "book", "basic-needs": "home", "job-creation": "users" };
+  // The three ways to partner (their links and types are in routes/public.js INQUIRY_PATHS).
+  var PATH_TEXT = {
+    university: { title: t("involved.path-university-title", "Universities"), body: t("involved.path-university-body", "Bring a student team to a real problem on our University Project Board, with funding released at milestones."), cta: t("involved.path-university-cta", "See the project board") },
+    business: { title: t("involved.path-business-title", "Businesses"), body: t("involved.path-business-body", "Partner on a community business, offer expertise or mentoring, or donate equipment and services."), cta: t("involved.path-business-cta", "Start as a business") },
+    funder: { title: t("involved.path-funder-title", "Sponsor a project"), body: t("involved.path-funder-body", "Foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project."), cta: t("involved.path-funder-cta", "Talk about a project") },
+  };
   var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
 %>
 <%- include("partials/head") %>
@@ -25,12 +31,12 @@
     <p class="muted"><%= t("involved.each-path-opens-a-short", "Each path opens a short form set up for your kind of inquiry, and a named person on our team replies.") %></p>
   </div>
 </div><div class="wrap grid grid-3">
-  <% paths.forEach(function (p) { %>
+  <% paths.forEach(function (p) { p = Object.assign({}, p, PATH_TEXT[p.type] || {}); %>
     <div class="card">
       <span class="card-icon"><%- icon(p.icon, 24) %></span>
       <h3><%= p.title %></h3>
       <p class="muted"><%= p.body %></p>
-      <a class="btn btn-ghost" href="<%= p.href || "/contact?type=" + p.type %>"><%= p.cta || "Get in touch" %> <%- icon("arrow", 18) %></a>
+      <a class="btn btn-ghost" href="<%= p.href || "/contact?type=" + p.type %>"><%= p.cta || t("involved.get-in-touch", "Get in touch") %> <%- icon("arrow", 18) %></a>
     </div>
   <% }) %>
 </div></section>
@@ -40,8 +46,8 @@
   <div class="campaign-card">
     <div>
       <span class="eyebrow"><%= t("involved.current-goal", "Current goal") %></span>
-      <h2 class="m0"><%= campaign.title %></h2>
-      <% if (campaign.summary) { %><p class="muted"><%= campaign.summary %></p><% } %>
+      <h2 class="m0"><%= e("campaigns", campaign, "title") %></h2>
+      <% if (campaign.summary) { %><p class="muted"><%= e("campaigns", campaign, "summary") %></p><% } %>
     </div>
     <div class="campaign-progress">
       <p class="campaign-numbers"><strong>$<%= n(campaign.raised_amount) %></strong> <%= t("involved.raised-of", "raised of $") %><%= n(campaign.goal_amount) %></p>
@@ -64,8 +70,8 @@
       <div class="card give-level">
         <span class="card-icon"><%- icon(ICON[g.pillar_slug] || "heart", 24) %></span>
         <p class="give-amount">$<%= n(g.amount) %></p>
-        <h3><%= g.title %></h3>
-        <p class="muted"><%= g.description %></p>
+        <h3><%= e("giving_levels", g, "title") %></h3>
+        <p class="muted"><%= e("giving_levels", g, "description") %></p>
         <% if (g.pillar) { %><p><span class="pill theme-<%= g.pillar_theme || "green" %>"><%= g.pillar %></span></p><% } %>
         <a class="btn" href="/give/donate?level=<%= g.id %>"><%= t("involved.give-2", "Give $") %><%= n(g.amount) %> <%- icon("arrow", 18) %></a>
       </div>

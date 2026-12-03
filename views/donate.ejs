@@ -15,8 +15,8 @@
 <%- include("partials/page-hero", {
   heroBack: "/get-involved#give",
   heroEyebrow: t("donate.hero-eyebrow", "Give online"),
-  heroTitle: toGoal ? "Help reach the goal: " + campaign.title : "Your gift, put to work by local hands.",
-  heroLead: demoMode ? "Try the donation form with a one-time or monthly gift." : "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
+  heroTitle: toGoal ? t("donate.goal-title", "Help reach the goal:") + " " + e("campaigns", campaign, "title") : t("donate.hero-title", "Your gift, put to work by local hands."),
+  heroLead: demoMode ? t("donate.demo-lead", "Try the donation form with a one-time or monthly gift.") : t("donate.hero-lead", "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes."),
   heroTheme: "green",
   heroWave: false
 }) %>
@@ -47,7 +47,7 @@
         <div class="amount-grid">
           <% levels.forEach(function (l) { %>
             <label class="amount-chip"><input type="radio" name="amount" value="<%= l.amount %>" <%= values.amount === String(l.amount) ? "checked" : "" %>>
-              <span><strong>$<%= n(l.amount) %></strong><small><%= l.title %></small></span></label>
+              <span><strong>$<%= n(l.amount) %></strong><small><%= e("giving_levels", l, "title") %></small></span></label>
           <% }) %>
           <label class="amount-chip amount-chip-other"><input type="radio" name="amount" value="other" <%= isOther ? "checked" : "" %>>
             <span><strong><%= t("donate.other", "Other") %></strong><small><%= t("donate.any-amount-where-it-s", "Any amount, where it's needed most") %></small></span></label>

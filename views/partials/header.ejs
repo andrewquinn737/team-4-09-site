@@ -1,10 +1,10 @@
 <%
   var orgName = (typeof site !== "undefined" && site.org_name) || "Solomon Rise & Care Association";
   var menu = [
-    { href: "/", label: "Home", tab: "home" },
-    { href: "/our-work", label: "Our Work", tab: "work" },
-    { href: "/impact", label: "Impact", tab: "impact" },
-    { href: "/about", label: "About", tab: "about" },
+    { href: "/", label: t("header.nav-home", "Home"), tab: "home" },
+    { href: "/our-work", label: t("header.nav-our-work", "Our Work"), tab: "work" },
+    { href: "/impact", label: t("header.nav-impact", "Impact"), tab: "impact" },
+    { href: "/about", label: t("header.nav-about", "About"), tab: "about" },
   ].concat((typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "header"; })
      .map(function (n) { return { href: "/" + n.slug, label: n.label, tab: n.slug }; }));
   function current(item) {
@@ -21,7 +21,7 @@
       <img src="/img/logo-icon-header.png?v=<%= v %>" alt="" width="142" height="137">
       <span class="lockup-abbr"><%= t("header.sr-c", "SR&C") %></span>
       <% var cut = orgName.indexOf(" Care "); %>
-      <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
+      <span class="lockup-name"><% if (cut > 0) { %><span><%= ts("org_name", orgName.slice(0, cut)) %></span><span><%= ts("org_name", orgName.slice(cut + 1)) %></span><% } else { %><%= ts("org_name", orgName) %><% } %></span>
     </a>
     <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a>
     <a class="btn btn-sun btn-small header-give-phone" href="/give/donate"><%- icon("heart", 16) %><%= t("header.give-phone", "Give") %></a>

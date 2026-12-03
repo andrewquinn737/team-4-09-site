@@ -30,8 +30,8 @@
         <% list.forEach(function (p) { %>
           <a class="card uni-card" href="/university-projects/<%= p.slug %>">
             <span class="uni-meta"><span class="tag <%= p.status === "open" ? "tag-approved" : "" %>"><%= STATUS[p.status] %></span><% if (p.pillar_name) { %> <span class="muted"><%= p.pillar_name %></span><% } %></span>
-            <h3><%= p.title %></h3>
-            <p class="muted"><%= p.summary %></p>
+            <h3><%= e("uni_problems", p, "title") %></h3>
+            <p class="muted"><%= e("uni_problems", p, "summary") %></p>
             <% if (p.skills || p.timeframe) { %><p class="uni-facts"><% if (p.skills) { %><span><strong><%= t("university.skills", "Skills:") %></strong> <%= p.skills %></span><% } %><% if (p.timeframe) { %><span><strong><%= t("university.time", "Time:") %></strong> <%= p.timeframe %></span><% } %></p><% } %>
             <span class="uni-more"><%= p.status === "open" ? t("university.read-and-apply", "Read the problem and apply") : t("university.read-more", "Read more") %> <%- icon("arrow", 16) %></span>
           </a>
