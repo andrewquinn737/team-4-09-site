@@ -1832,7 +1832,10 @@ main:has(> #give:last-child) + .footer-waves { --section-bg: #E3F0FA; }
   .about-value:nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2; }
 }
 
-.site-section.about-team { padding-block: clamp(24px, 4vw, 48px); background: var(--paper); }
+.site-section.about-team {
+  padding-block: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 32px);
+  background: var(--paper);
+}
 .about-team-grid { display: grid; gap: 18px; justify-items: start; }
 .about-team-details { display: contents; }
 .about-team-copy .eyebrow { color: var(--green); }
@@ -1849,29 +1852,44 @@ main:has(> #give:last-child) + .footer-waves { --section-bg: #E3F0FA; }
 .about-team-copy p { margin: 0; }
 .about-team-link { order: 1; background: var(--green); color: #fff; }
 .about-team-photos {
-  position: relative;
-  isolation: isolate;
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: clamp(10px, 1.5vw, 18px);
 }
-.about-team-photos::before {
+.about-team-image {
+  position: relative;
+  isolation: isolate;
+}
+.about-team-photos figure:first-child .about-team-image::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: auto auto 12px -12px;
-  width: clamp(70px, 12vw, 130px);
-  aspect-ratio: 3 / 4;
+  inset: 12% auto 12% -10px;
+  width: 44px;
   background: var(--green-tint);
+  opacity: .65;
   mask: url("/img/footer-diamonds.svg") center / contain no-repeat;
   pointer-events: none;
 }
 .about-team-photos figure { margin: 0; }
 .about-team-photos figure:only-child { grid-column: 1 / -1; }
-.about-team-photos img { width: 100%; border-radius: var(--radius); }
-.about-team-photos figcaption { margin-top: 6px; color: var(--muted); font-size: .8125rem; }
+.about-team-image img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.about-team-photos figcaption {
+  margin-top: 12px;
+  color: var(--navy);
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
 
 @media (min-width: 800px) {
   .about-team-grid {
