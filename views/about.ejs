@@ -144,13 +144,15 @@
 <section class="site-section site-section-sand about-business-section" aria-labelledby="about-businesses-heading">
   <div class="wrap">
     <div class="section-heading">
-      <span class="eyebrow"><%= t("about.local-businesses-lasting-impact", "Local Businesses Lasting Impact") %></span>
-      <h2 id="about-businesses-heading"><%= t("about.explore-the-businesses-we-have", "Explore the businesses we have.") %></h2>
+      <span class="eyebrow"><%= t("about.local-businesses-lasting-impact", "LOCAL BUSINESSES. LASTING IMPACT.") %></span>
+      <h2 id="about-businesses-heading"><%= t("about.explore-the-businesses-we-have", "Building opportunity from within.") %></h2>
     </div>
-    <div class="about-business-feature">
+    <div class="about-business-feature motion-enter motion-delay-1">
       <div class="about-business-copy">
-        <p><%= t("about.meet-the-community-businesses-creating", "Meet the community businesses creating local jobs and building a more self-sustaining future.") %></p>
-        <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Our Businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
+        <span class="about-business-icon" aria-hidden="true"><%- icon("briefcase", 24) %></span>
+        <h3><%= t("about.local-jobs-stronger-futures", "Local jobs. Stronger futures.") %></h3>
+        <p><%= t("about.meet-the-community-businesses-creating", "Discover the community businesses creating meaningful employment, developing practical skills, and building a more self-sustaining future.") %></p>
+        <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Explore our businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
       </div>
       <figure class="about-business-photo">
         <img src="/img/photos/about-businesses-community.jpg?v=<%= v %>" alt="Community members working together on a local construction project" width="768" height="1024" loading="lazy">
