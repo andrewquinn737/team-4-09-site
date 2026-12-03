@@ -28,9 +28,9 @@
     var amount = chosen("amount");
     var other = amount === "other";
     customWrap.hidden = !other;
-    var raw = other ? custom.value.replace(/[$,\s]/g, "") : amount;
-    var dollars = Number(raw);
-    var cents = /^\d+(\.\d{1,2})?$/.test(raw) ? Math.round(dollars * 100) : 0;
+    var raw = other ? custom.value.trim() : amount;
+    var dollars = Number(raw.replace(/[$,]/g, ""));
+    var cents = /^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw) ? Math.round(dollars * 100) : 0;
     var monthly = chosen("frequency") === "monthly";
     if (summary) {
       custom.required = other;
