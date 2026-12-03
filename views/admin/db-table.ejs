@@ -33,7 +33,7 @@
                 <% if (canDelete) { %>
                   <details class="db-delete">
                     <summary class="btn btn-ghost btn-small">Delete</summary>
-                    <form method="post" action="/admin/db/t/<%= desc.table %>/delete">
+                    <form method="post" action="/admin/db/t/<%= desc.table %>/delete" data-confirm="Delete row <%= show(pk) %> from <%= desc.table %>? This can't be undone.">
                       <input type="hidden" name="_csrf" value="<%= csrf %>">
                       <input type="hidden" name="pk" value="<%= show(pk) %>">
                       <p>Delete row <%= show(pk) %>? This can't be undone.</p>

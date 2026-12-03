@@ -466,7 +466,9 @@ router.get("/users", requireRole("admin"), page(async (req, res) => {
      from users order by name`);
   const resetLink = req.session.resetLink || null;
   delete req.session.resetLink; // shown once
-  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {}, query: req.query, resetLink });
+  const userNotice = req.session.userNotice || null;
+  delete req.session.userNotice;
+  res.render("admin/users", { title: "Staff users", users: rows, error: null, form: {}, query: req.query, resetLink, userNotice });
 }));
 
 router.post("/users", requireRole("admin"), csrf, page(async (req, res) => {
@@ -541,7 +543,33 @@ router.post("/users/:id/reset-2fa", requireRole("admin"), csrf, page(async (req,
 
 router.post("/users/:id/delete", requireRole("admin"), csrf, page(async (req, res) => {
   const id = Number(req.params.id);
-  if (id !== req.session.user.id) await pool.query("delete from users where id = $1", [id]);
+  if (!Number.isInteger(id) || id === req.session.user.id) return res.redirect("/admin/users");
+  const { rows: [u] } = await pool.query(`select name,
+      (select count(*) from field_entries where recorded_by = $1 or reviewed_by = $1 or updated_by = $1 or posted_by = $1)::int as entries,
+      (select count(*) from contacts where owner_id = $1)::int as contacts
+    from users where id = $1`, [id]);
+  if (!u) return res.redirect("/admin/users");
+  // Staff with history keep their name on it: turn the account off instead of deleting it.
+  if (u.entries || u.contacts) {
+    const what = [u.entries && `${u.entries} field entr${u.entries === 1 ? "y" : "ies"}`, u.contacts && `${u.contacts} contact${u.contacts === 1 ? "" : "s"} they own`].filter(Boolean).join(" and ");
+    req.session.userNotice = `${u.name} can't be deleted because they're named on ${what}. Untick Active and save instead: they can't sign in any more, and the records keep their name.`;
+    return res.redirect("/admin/users");
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    // Their field phones go with the account; unlink entries from those phones first.
+    await client.query("update field_entries set device_id = null where device_id in (select id from field_devices where user_id = $1)", [id]);
+    await client.query("delete from users where id = $1", [id]);
+    await client.query("commit");
+    await audit(req, "delete", "users", id, { name: u.name });
+    req.session.userNotice = `Deleted ${u.name}.`;
+  } catch (err) {
+    await client.query("rollback").catch(() => {});
+    req.session.userNotice = `${u.name} couldn't be deleted (${err.code === "23503" ? "other records still point to them" : "database error"}). Untick Active and save to turn the account off instead.`;
+  } finally {
+    client.release();
+  }
   res.redirect("/admin/users");
 }));
 

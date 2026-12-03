@@ -51,8 +51,29 @@ router.use(page(async (req, res, next) => {
   // photo("file.jpg", "fallback.jpg"): the file, or the fallback when it can't be shown.
   const hiddenPhotos = chrome.hidden || new Set();
   res.locals.photo = (file, fallback) => (hiddenPhotos.has(file) ? fallback : file);
+  // Link previews (Facebook, messages) must follow the same rule: drop a preview image whose
+  // source photo was withdrawn or shows children without consent; the default one is used.
+  const render = res.render.bind(res);
+  res.render = (view, locals, cb) => {
+    const og = locals && locals.ogImage;
+    if (og) {
+      const source = OG_SOURCE[og] || (og.startsWith("/img/photos/") ? og.slice(12) : null);
+      if (source && hiddenPhotos.has(source)) locals = { ...locals, ogImage: null };
+    }
+    return render(view, locals, cb);
+  };
   next();
 }));
+// The photo each 1200x630 link-preview crop in public/img/og was cut from.
+const OG_SOURCE = {
+  "/img/og/office-team.jpg": "about-office-team.jpg",
+  "/img/og/field-officers.jpg": "about-field-officers.jpg",
+  "/img/og/business-class.jpg": "g-business-class.jpg",
+  "/img/og/wash-station.jpg": "g-wash-station.jpg",
+  "/img/og/bathroom.jpg": "g-new-bathroom.jpg",
+  "/img/og/water-tanks.jpg": "g-water-tank-team.jpg",
+  "/img/og/home-repair.jpg": "g-home-construction.jpg",
+};
 // Admin > Site calls this after a save so the change shows at once instead of within a minute.
 router.refresh = () => { chrome.at = 0; };
 

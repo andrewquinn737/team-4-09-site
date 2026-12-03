@@ -89,7 +89,7 @@
       <ul class="crm-notes mt12">
         <% people.forEach(function (p) { %>
           <li><strong><%= p.name %></strong><%= p.role ? ", " + p.role : "" %><br><small class="muted"><%= [p.email, p.phone].filter(Boolean).join(" · ") %></small>
-            <% if (canEdit) { %><form method="post" action="/admin/inquiries/<%= c.id %>/people/<%= p.id %>/delete" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-button" type="submit">Remove<span class="sr-only"> <%= p.name %></span></button></form><% } %></li>
+            <% if (canEdit) { %><form method="post" action="/admin/inquiries/<%= c.id %>/people/<%= p.id %>/delete" class="inline-form" data-confirm="Remove <%= p.name %> from this contact?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link-button" type="submit">Remove<span class="sr-only"> <%= p.name %></span></button></form><% } %></li>
         <% }) %>
         <% if (!people.length) { %><li class="muted">None added.</li><% } %>
       </ul>
