@@ -1,7 +1,7 @@
 <%- include("../partials/head", { extraHead: '<link rel="stylesheet" href="/admin/db/erd.css">' }) %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/db" class="muted">← Database</a>
+  <%- include("../partials/back-link", { fallback: "/admin/db" }) %>
   <div class="db-head mt8">
     <h1 class="admin-title m0">Database diagram (ERD)</h1>
     <div class="btn-row">
