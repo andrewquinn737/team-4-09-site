@@ -5,7 +5,8 @@
     { href: "/our-work", label: "Our Work", tab: "work" },
     { href: "/impact", label: "Impact", tab: "impact" },
     { href: "/about", label: "About", tab: "about" },
-  ];
+  ].concat((typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "header"; })
+     .map(function (n) { return { href: "/" + n.slug, label: n.label, tab: n.slug }; }));
   function current(item) {
     if (item.href === "/") return path === "/";
     if (item.tab === "about" && ["/our-businesses", "/accountability"].some(function (p) { return path === p || path.startsWith(p + "/"); })) return true;

@@ -305,16 +305,9 @@ router.get("/", requireLogin, page(async (req, res) => {
   });
 }));
 
-// ---- Pages & stories: the news stories and the editable page text, in one place -------
-// Editing itself goes through Admin > Database (same validation, roles and audit log).
-router.get("/content", requireLogin, page(async (req, res) => {
-  const [stories, text] = await Promise.all([
-    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
-                from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
-    pool.query("select key, value, updated_at from site_text order by key"),
-  ]);
-  res.render("admin/content", { title: "Pages & stories", stories: stories.rows, text: text.rows.filter((t) => !t.key.startsWith("give_")) });
-}));
+// ---- Pages & stories: edit any wording on the public site, build new pages, and the
+// news stories. All in routes/admin-site.js.
+router.use("/content", requireLogin, require("./admin-site"));
 
 // ---- Give page: gift options, goals and the Give page's own wording -----------------------
 // (Online gifts themselves are under Donations: routes/admin-donations.js.)

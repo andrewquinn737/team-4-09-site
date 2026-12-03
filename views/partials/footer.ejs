@@ -22,6 +22,9 @@
           <li><a href="/our-work"><%= t("footer.our-work", "Our Work") %></a></li>
           <li><a href="/impact"><%= t("footer.impact", "Impact") %></a></li>
           <li><a href="/about"><%= t("footer.about-us", "About Us") %></a></li>
+          <% (typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "footer"; }).forEach(function (n) { %>
+            <li><a href="/<%= n.slug %>"><%= n.label %></a></li>
+          <% }) %>
         </ul>
       </nav>
       <nav aria-labelledby="footer-involved">

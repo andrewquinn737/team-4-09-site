@@ -31,11 +31,14 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 let chrome = { at: 0, pillars: [], text: {} };
 router.use(page(async (req, res, next) => {
   if (Date.now() - chrome.at > 60 * 1000) {
-    const [pillars, text] = await Promise.all([
+    const [pillars, text, nav] = await Promise.all([
       pool.query("select slug, name, icon, subtitle from pillars order by sort_order"),
       siteText(),
+      // Pages built in Admin > Pages & stories that should appear in the header or footer.
+      pool.query(`select slug, coalesce(nullif(nav_label, ''), title) as label, nav from pages
+                  where status = 'published' and nav <> 'none' order by sort_order, title`).catch(() => ({ rows: [] })),
     ]);
-    chrome = { at: Date.now(), pillars: pillars.rows, text };
+    chrome = { at: Date.now(), pillars: pillars.rows, text, nav: nav.rows };
   }
   res.locals.navPillars = chrome.pillars;
   res.locals.site = chrome.text;
@@ -583,5 +586,25 @@ router.get("/contact/thanks", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.render("contact-thanks", { title: "Thank you", firstName, celebration: message ? { message } : null });
 });
+
+// ---- Pages built in Admin > Pages & stories, at /<slug> ------------------------------------
+// Last, so every page above wins. A draft shows only to signed-in staff, with a banner.
+const { richText } = require("../lib/siteText");
+router.get("/:slug([a-z0-9-]+)", page(async (req, res, next) => {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(req.params.slug)) return next();
+  const pg = (await pool.query("select * from pages where slug = $1", [req.params.slug])).rows[0];
+  const staff = req.session?.user && req.session.user.role !== "field";
+  if (!pg || (pg.status !== "published" && !staff)) return next();
+  // Photos chosen in the builder, re-checked: still published, and no children without consent.
+  const files = [pg.hero_photo, ...pg.blocks.map((b) => b.photo)].filter(Boolean);
+  const { rows } = files.length ? await pool.query(`select file, alt_text from photos where file = any($1)
+      and status = 'published' and (not shows_children or guardian_consent)`, [files]) : { rows: [] };
+  const photos = Object.fromEntries(rows.map((r) => [r.file, r]));
+  if (pg.status !== "published") res.set("Cache-Control", "no-store");
+  res.render("custom-page", {
+    title: pg.title, pageDescription: pg.description || pg.lead || null, pg, photos, richText,
+    ogImage: photos[pg.hero_photo] ? `/img/photos/${pg.hero_photo}` : null,
+  });
+}));
 
 module.exports = router;
