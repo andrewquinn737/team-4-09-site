@@ -1375,8 +1375,8 @@ main:has(> .home-involved:last-child) + .footer-waves,
 
 .pillar-discover {
   display: grid;
-  gap: 48px;
-  padding-block: clamp(24px, 3vw, 32px);
+  gap: 0;
+  padding-block: 32px 0;
   background: var(--sand);
 }
 .pillar-business-banner {
@@ -1426,8 +1426,9 @@ main:has(> .home-involved:last-child) + .footer-waves,
   text-align: center;
 }
 .pillar-discover > .pillar-nav {
-  padding-block: 0;
-  background: transparent;
+  margin-top: 32px;
+  padding-block: 32px;
+  background: var(--paper);
 }
 .pillar-nav .eyebrow { margin-bottom: 4px; }
 .pillar-nav h2 { margin: 0 0 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
