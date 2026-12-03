@@ -1673,6 +1673,11 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 #partner > .grid > .card { display: flex; flex-direction: column; }
 #partner > .grid > .card > .btn { align-self: flex-start; margin-top: auto; }
 
+#main > :is(#partner, #give) { padding-block: clamp(40px, 5vw, 56px); }
+#partner > .involved-campaign { margin-top: 24px; }
+#give,
+main:has(> #give:last-child) + .footer-waves-green { background: #E3F0FA; }
+
 .about-goals .section-heading { margin-bottom: 28px; }
 
 .site-section.about-story { padding-block: clamp(24px, 3.5vw, 40px); }
