@@ -85,9 +85,11 @@ api.post("/logout", wrap(async (req, res) => {
 // Projects and businesses to choose from; the phone keeps a copy for offline use.
 api.get("/catalog", wrap(async (req, res) => {
   const [projects, businesses] = await Promise.all([
-    pool.query(`select pr.id, pr.name, pr.province, p.name as pillar from projects pr join pillars p on p.id = pr.pillar_id
+    pool.query(`select pr.id, pr.name, pr.province, p.name as pillar,
+                       pr.latitude::float8 as latitude, pr.longitude::float8 as longitude
+                from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'completed' order by p.sort_order, pr.name`),
-    pool.query("select id, name, province from businesses order by name"),
+    pool.query("select id, name, province, latitude::float8 as latitude, longitude::float8 as longitude from businesses order by name"),
   ]);
   res.json({ projects: projects.rows, businesses: businesses.rows, at: new Date().toISOString() });
 }));
@@ -95,7 +97,7 @@ api.get("/catalog", wrap(async (req, res) => {
 // ---- Entries ------------------------------------------------------------------------------
 const TYPES = ["visit", "people_served", "business_metrics", "story"];
 const FIELDS = ["project_id", "business_id", "entry_type", "entry_date", "latitude", "longitude", "gps_accuracy_m",
-  "people_served", "employees", "hours_worked", "monthly_revenue", "note"];
+  "people_served", "employees", "hours_worked", "monthly_revenue", "note", "location_source"];
 
 // Validate and normalize one entry's data. Returns { data } or { error }.
 function clean(d = {}) {
@@ -108,10 +110,14 @@ function clean(d = {}) {
     hours_worked: num(d.hours_worked), monthly_revenue: num(d.monthly_revenue),
     note: d.note ? String(d.note).trim().slice(0, 2000) || null : null,
   };
+  // No GPS fix on site: the phone sends "site" and the server fills in the project's (or
+  // business's) saved location in fillSiteLocation(). Older app versions send nothing = GPS.
+  const site = ["site", "project", "business"].includes(d.location_source);
+  out.location_source = !site ? "gps" : out.project_id !== null ? "project" : "business";
   if ((out.project_id === null) === (out.business_id === null)) return { error: "Choose one project or one business." };
   if (!TYPES.includes(out.entry_type)) return { error: "Choose an entry type." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.entry_date)) return { error: "The date is missing." };
-  if (!(out.latitude >= -90 && out.latitude <= 90 && out.longitude >= -180 && out.longitude <= 180)) return { error: "The GPS location is missing." };
+  if (out.location_source === "gps" && !(out.latitude !== null && out.longitude !== null && out.latitude >= -90 && out.latitude <= 90 && out.longitude >= -180 && out.longitude <= 180)) return { error: "The GPS location is missing." };
   for (const k of ["gps_accuracy_m", "people_served", "employees", "hours_worked", "monthly_revenue"]) {
     if (out[k] !== null && !(Number.isFinite(out[k]) && out[k] >= 0)) return { error: `${k.replace("_", " ")} must be zero or more.` };
   }
@@ -119,11 +125,26 @@ function clean(d = {}) {
   return { data: out };
 }
 
+// No GPS fix on site: use the saved location of the chosen project or business. Looked up here,
+// not taken from the phone, so the stored point is always the real project location.
+// Returns an error message, or null when the data is ready to save.
+async function fillSiteLocation(db, data) {
+  if (data.location_source === "gps") return null;
+  const table = data.location_source === "project" ? "projects" : "businesses";
+  const { rows } = await db.query(`select latitude::float8 as lat, longitude::float8 as lng from ${table} where id = $1`,
+    [data.project_id ?? data.business_id]);
+  if (!rows[0] || rows[0].lat == null || rows[0].lng == null) {
+    return "This project has no saved location, so this entry needs a GPS reading. Open it, move outdoors and save again.";
+  }
+  data.latitude = rows[0].lat; data.longitude = rows[0].lng; data.gps_accuracy_m = null;
+  return null;
+}
+
 // The same fields read back from the database, in the same shape as clean() returns.
 const ENTRY_SELECT = `id, client_uuid, version, review_status, review_note, recorded_by,
   project_id, business_id, entry_type, to_char(entry_date, 'YYYY-MM-DD') as entry_date,
   latitude::float8 as latitude, longitude::float8 as longitude, gps_accuracy_m::float8 as gps_accuracy_m,
-  people_served, employees, hours_worked::float8 as hours_worked, monthly_revenue::float8 as monthly_revenue, note`;
+  people_served, employees, hours_worked::float8 as hours_worked, monthly_revenue::float8 as monthly_revenue, note, location_source`;
 const pick = (row) => Object.fromEntries(FIELDS.map((k) => [k, row[k] ?? null]));
 const same = (a, b) => FIELDS.every((k) => (a[k] ?? null) === (b[k] ?? null) || Number(a[k]) === Number(b[k]) && a[k] !== null && b[k] !== null);
 
@@ -139,6 +160,12 @@ api.post("/entries/sync", wrap(async (req, res) => {
     const client = await pool.connect();
     try {
       await client.query("begin");
+      const locError = await fillSiteLocation(client, data);
+      if (locError) {
+        await client.query("rollback");
+        results.push({ client_uuid: uuid, status: "error", error: locError });
+        continue;
+      }
       const cur = (await client.query(`select ${ENTRY_SELECT} from field_entries where client_uuid = $1 for update`, [uuid])).rows[0];
       let result;
       if (!cur) {
@@ -216,6 +243,8 @@ api.post("/conflicts/:id/resolve", wrap(async (req, res) => {
     } else {
       const { data, error } = clean(choice === "incoming" ? c.incoming_data : req.body.data);
       if (error) { await client.query("rollback"); return res.status(400).json({ error }); }
+      const locError = await fillSiteLocation(client, data);
+      if (locError) { await client.query("rollback"); return res.status(400).json({ error: locError }); }
       version = (await client.query(`
         update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
           version = version + 1, review_status = 'pending', updated_at = now(), updated_by = $${FIELDS.length + 2}
