@@ -1,8 +1,8 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: "Accountability",
-  heroTitle: "Built on trust. Open about where the money goes.",
+  heroEyebrow: t("accountability.hero-eyebrow", "Accountability"),
+  heroTitle: t("accountability.hero-title", "Built on trust. Open about where the money goes."),
   heroLead: text.where_money_goes,
   heroPhoto: "g-project-crew.jpg",
   heroTheme: "coral"
@@ -11,16 +11,16 @@
 <% docGroups.forEach(function (g, i) { var list = documents.filter(function (d) { return d.category === g[0]; }); %>
 <section class="site-section<%= i % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap">
   <div class="section-heading section-heading-left">
-    <span class="eyebrow">Documents</span>
+    <span class="eyebrow"><%= t("accountability.documents", "Documents") %></span>
     <h2><%= g[1] %></h2>
   </div>
   <ul class="list">
     <% list.forEach(function (d) { %>
-      <li><span><%- icon("doc", 18) %> <%= d.title %></span><a href="<%= d.url %>">View<span class="sr-only"> <%= d.title %></span></a></li>
+      <li><span><%- icon("doc", 18) %> <%= d.title %></span><a href="<%= d.url %>"><%= t("accountability.view", "View") %><span class="sr-only"> <%= d.title %></span></a></li>
     <% }) %>
   </ul>
 </div></section>
 <% }) %>
-<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note">Document links are placeholders until SRCA uploads its real reports.</p></div></section>
+<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note"><%= t("accountability.document-links-are-placeholders-until", "Document links are placeholders until SRCA uploads its real reports.") %></p></div></section>
 <%- include("partials/page-cta") %>
 <%- include("partials/footer", { greenWaves: true }) %>

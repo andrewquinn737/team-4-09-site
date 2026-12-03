@@ -12,9 +12,9 @@
 <%- include("partials/header") %>
 
 <%- include("partials/page-hero", {
-  heroEyebrow: "Contact",
-  heroTitle: "We'd love to hear from you.",
-  heroLead: "Questions, partnerships and donations: a real person on our team will reply within 5 business days.",
+  heroEyebrow: t("contact.hero-eyebrow", "Contact"),
+  heroTitle: t("contact.hero-title", "We'd love to hear from you."),
+  heroLead: t("contact.hero-lead", "Questions, partnerships and donations: a real person on our team will reply within 5 business days."),
   heroPhoto: "about-field-officers.jpg",
   heroTheme: "navy"
 }) %>
@@ -22,13 +22,13 @@
 <section class="site-section site-section-sand">
   <div class="wrap contact-layout">
     <div class="panel-card contact-form-card">
-      <h2>Send us a message</h2>
-      <p class="muted">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+      <h2><%= t("contact.send-us-a-message", "Send us a message") %></h2>
+      <p class="muted"><%= t("contact.fields-marked", "Fields marked") %> <span aria-hidden="true">*</span><span class="sr-only"><%= t("contact.with-an-asterisk", "with an asterisk") %></span> <%= t("contact.are-required", "are required.") %></p>
 
       <% if (formError) { %><p class="alert" role="alert"><%= formError %></p><% } %>
       <% if (errorKeys.length) { %>
         <div class="error-summary" role="alert" tabindex="-1" id="error-summary">
-          <h3>Please fix <%= errorKeys.length === 1 ? "this" : "these " + errorKeys.length + " things" %>:</h3>
+          <h3><%= t("contact.please-fix", "Please fix") %> <%= errorKeys.length === 1 ? "this" : "these " + errorKeys.length + " things" %>:</h3>
           <ul><% errorKeys.forEach(function (k) { %><li><a href="#<%= k === "pillars" || k === "support" ? k + "-legend" : k %>"><%= errors[k] %></a></li><% }) %></ul>
         </div>
       <% } %>
@@ -38,12 +38,12 @@
         <input type="hidden" name="source_page" value="<%= val("source_page") %>">
         <input type="hidden" name="started" value="<%= started %>">
         <%# Honeypot: hidden from people (and screen readers); bots fill it in. %>
-        <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="hp" aria-hidden="true"><label for="website"><%= t("contact.leave-this-empty", "Leave this empty") %></label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
 
         <div class="field">
-          <label for="inquiry_type">I am a… <span aria-hidden="true">*</span></label>
+          <label for="inquiry_type"><%= t("contact.i-am-a", "I am a…") %> <span aria-hidden="true">*</span></label>
           <select id="inquiry_type" name="inquiry_type" required <%- invalid("inquiry_type") %>>
-            <option value="">Choose one</option>
+            <option value=""><%= t("contact.choose-one", "Choose one") %></option>
             <% inq.TYPES.forEach(function (t) { %><option value="<%= t[0] %>" <%= val("inquiry_type") === t[0] ? "selected" : "" %>><%= t[1] %></option><% }) %>
           </select>
           <% if (err("inquiry_type")) { %><p class="field-error" id="inquiry_type-error"><%= err("inquiry_type") %></p><% } %>
@@ -51,12 +51,12 @@
 
         <div class="form-row">
           <div class="field">
-            <label for="name">Name <span aria-hidden="true">*</span></label>
+            <label for="name"><%= t("contact.name", "Name") %> <span aria-hidden="true">*</span></label>
             <input id="name" name="name" type="text" autocomplete="name" required maxlength="120" value="<%= val("name") %>" <%- invalid("name") %>>
             <% if (err("name")) { %><p class="field-error" id="name-error"><%= err("name") %></p><% } %>
           </div>
           <div class="field">
-            <label for="email">Email <span aria-hidden="true">*</span></label>
+            <label for="email"><%= t("contact.email", "Email") %> <span aria-hidden="true">*</span></label>
             <input id="email" name="email" type="email" autocomplete="email" required maxlength="200" value="<%= val("email") %>" <%- invalid("email") %>>
             <% if (err("email")) { %><p class="field-error" id="email-error"><%= err("email") %></p><% } %>
           </div>
@@ -64,13 +64,13 @@
 
         <div class="form-row">
           <div class="field">
-            <label for="phone">Phone <span class="optional">(optional)</span></label>
+            <label for="phone"><%= t("contact.phone", "Phone") %> <span class="optional"><%= t("contact.optional", "(optional)") %></span></label>
             <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40" value="<%= val("phone") %>">
           </div>
           <div class="field">
-            <label for="country">Country <span aria-hidden="true">*</span></label>
+            <label for="country"><%= t("contact.country", "Country") %> <span aria-hidden="true">*</span></label>
             <select id="country" name="country" required autocomplete="country-name" <%- invalid("country") %>>
-              <option value="">Choose one</option>
+              <option value=""><%= t("contact.choose-one-2", "Choose one") %></option>
               <% inq.COUNTRIES.forEach(function (c) { %><option <%= val("country") === c ? "selected" : "" %>><%= c %></option><% }) %>
             </select>
             <% if (err("country")) { %><p class="field-error" id="country-error"><%= err("country") %></p><% } %>
@@ -78,9 +78,9 @@
         </div>
 
         <div class="field" data-show-when-country="United States">
-          <label for="us_state">State <span class="optional">(US only)</span></label>
+          <label for="us_state"><%= t("contact.state", "State") %> <span class="optional"><%= t("contact.us-only", "(US only)") %></span></label>
           <select id="us_state" name="us_state" autocomplete="address-level1" <%- invalid("us_state") %>>
-            <option value="">Choose one</option>
+            <option value=""><%= t("contact.choose-one-3", "Choose one") %></option>
             <% inq.US_STATES.forEach(function (st) { %><option <%= val("us_state") === st ? "selected" : "" %>><%= st %></option><% }) %>
           </select>
           <% if (err("us_state")) { %><p class="field-error" id="us_state-error"><%= err("us_state") %></p><% } %>
@@ -88,24 +88,24 @@
 
         <div class="form-row" data-show-for="<%= showFor(inq.NEEDS_ORG.concat(["donor", "volunteer", "other"])) %>">
           <div class="field">
-            <label for="organization">Organization <span class="optional" data-org-hint>(required for funders, universities and businesses)</span></label>
+            <label for="organization"><%= t("contact.organization", "Organization") %> <span class="optional" data-org-hint><%= t("contact.required-for-funders-universities-and", "(required for funders, universities and businesses)") %></span></label>
             <input id="organization" name="organization" type="text" autocomplete="organization" maxlength="160" value="<%= val("organization") %>" <%- invalid("organization") %>>
             <% if (err("organization")) { %><p class="field-error" id="organization-error"><%= err("organization") %></p><% } %>
           </div>
           <div class="field">
-            <label for="org_role">Your role <span class="optional">(optional)</span></label>
+            <label for="org_role"><%= t("contact.your-role", "Your role") %> <span class="optional"><%= t("contact.optional-2", "(optional)") %></span></label>
             <input id="org_role" name="org_role" type="text" autocomplete="organization-title" maxlength="120" value="<%= val("org_role") %>">
           </div>
         </div>
 
         <div class="field" data-show-for="<%= showFor(inq.SHOWS_UNIVERSITY) %>">
-          <label for="university_program">University and program <span class="optional">(universities)</span></label>
+          <label for="university_program"><%= t("contact.university-and-program", "University and program") %> <span class="optional"><%= t("contact.universities", "(universities)") %></span></label>
           <input id="university_program" name="university_program" type="text" maxlength="200" placeholder="e.g. BYU, Information Systems" value="<%= val("university_program") %>" <%- invalid("university_program") %>>
           <% if (err("university_program")) { %><p class="field-error" id="university_program-error"><%= err("university_program") %></p><% } %>
         </div>
 
         <fieldset class="check-group" <%- invalid("pillars") %>>
-          <legend id="pillars-legend">Areas you're interested in <span aria-hidden="true">*</span></legend>
+          <legend id="pillars-legend"><%= t("contact.areas-you-re-interested-in", "Areas you're interested in") %> <span aria-hidden="true">*</span></legend>
           <% pillars.forEach(function (p) { %>
             <label class="check"><input type="checkbox" name="pillars" value="<%= p.id %>" <%= list("pillars").includes(String(p.id)) ? "checked" : "" %>> <%= p.name %></label>
           <% }) %>
@@ -113,7 +113,7 @@
         </fieldset>
 
         <fieldset class="check-group" <%- invalid("support") %>>
-          <legend id="support-legend">How you'd like to help <span aria-hidden="true">*</span></legend>
+          <legend id="support-legend"><%= t("contact.how-you-d-like-to", "How you'd like to help") %> <span aria-hidden="true">*</span></legend>
           <% inq.SUPPORT.forEach(function (s) { %>
             <label class="check"><input type="checkbox" name="support" value="<%= s[0] %>" <%= list("support").includes(s[0]) ? "checked" : "" %>> <%= s[1] %></label>
           <% }) %>
@@ -121,32 +121,32 @@
         </fieldset>
 
         <div class="field" data-show-for="<%= showFor(inq.SHOWS_GIVING) %>">
-          <label for="giving_range">Giving range you're considering <span class="optional">(donors and funders, optional)</span></label>
+          <label for="giving_range"><%= t("contact.giving-range-you-re-considering", "Giving range you're considering") %> <span class="optional"><%= t("contact.donors-and-funders-optional", "(donors and funders, optional)") %></span></label>
           <select id="giving_range" name="giving_range" <%- invalid("giving_range") %>>
-            <option value="">Prefer not to say</option>
+            <option value=""><%= t("contact.prefer-not-to-say", "Prefer not to say") %></option>
             <% inq.GIVING.forEach(function (g) { %><option value="<%= g[0] %>" <%= val("giving_range") === g[0] ? "selected" : "" %>><%= g[1] %></option><% }) %>
           </select>
         </div>
 
         <div class="field">
-          <label for="message">Message <span aria-hidden="true">*</span></label>
+          <label for="message"><%= t("contact.message", "Message") %> <span aria-hidden="true">*</span></label>
           <textarea id="message" name="message" rows="6" required maxlength="5000" <%- invalid("message") %>><%= val("message") %></textarea>
           <% if (err("message")) { %><p class="field-error" id="message-error"><%= err("message") %></p><% } %>
         </div>
 
-        <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter === true || values.newsletter === "yes" ? "checked" : "" %>> Send me occasional updates about SRCA's work <span class="optional">(optional)</span></label>
+        <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter === true || values.newsletter === "yes" ? "checked" : "" %>> <%= t("contact.send-me-occasional-updates-about", "Send me occasional updates about SRCA's work") %> <span class="optional"><%= t("contact.optional-3", "(optional)") %></span></label>
         <div>
-          <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required <%= values.consent === true || values.consent === "yes" ? "checked" : "" %> <%- invalid("consent") %>> I agree that SRCA may contact me about this message. <span aria-hidden="true">*</span></label>
+          <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required <%= values.consent === true || values.consent === "yes" ? "checked" : "" %> <%- invalid("consent") %>> <%= t("contact.i-agree-that-srca-may", "I agree that SRCA may contact me about this message.") %> <span aria-hidden="true">*</span></label>
           <% if (err("consent")) { %><p class="field-error" id="consent-error"><%= err("consent") %></p><% } %>
-          <p class="muted form-note">We only use your details to reply and, if you choose, to send updates. We never sell or share them.</p>
+          <p class="muted form-note"><%= t("contact.we-only-use-your-details", "We only use your details to reply and, if you choose, to send updates. We never sell or share them.") %></p>
         </div>
 
-        <button class="btn btn-send" type="submit">Send message <%- icon("arrow", 18) %></button>
+        <button class="btn btn-send" type="submit"><%= t("contact.send-message", "Send message") %> <%- icon("arrow", 18) %></button>
       </form>
     </div>
 
     <aside class="panel-card contact-info-card">
-      <div class="section-head"><%- icon("pin", 22) %><h2>Solomon Rise &amp; Care Association</h2></div>
+      <div class="section-head"><%- icon("pin", 22) %><h2><%= t("contact.solomon-rise-care-association", "Solomon Rise & Care Association") %></h2></div>
       <ul class="link-list">
         <% if (text.contact_address) { %><li><%- icon("home", 18) %><span><%= text.contact_address %></span></li><% } %>
         <% if (text.contact_postal) { %><li><%- icon("mail", 18) %><span><%= text.contact_postal %></span></li><% } %>
@@ -154,7 +154,7 @@
         <% if (text.contact_email) { %><li><%- icon("mail", 18) %><a href="mailto:<%= text.contact_email %>"><%= text.contact_email %></a></li><% } %>
       </ul>
       <% if (contacts.length) { %>
-        <h3 class="contact-people-title">Who will reply</h3>
+        <h3 class="contact-people-title"><%= t("contact.who-will-reply", "Who will reply") %></h3>
         <% contacts.forEach(function (c) { %>
           <p class="m0 mt8"><strong><%= c.name %></strong><br><span class="muted"><%= c.title %></span></p>
         <% }) %>

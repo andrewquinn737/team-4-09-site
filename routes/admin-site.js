@@ -1,0 +1,256 @@
+// Admin > Pages & stories: edit any wording on the public site, and build new pages.
+//   viewer: look   editor/admin: edit wording, add and edit pages   admin: delete pages
+//
+// Built-in pages: every piece of fixed wording is a t("page.key", "default") call in its
+// template (see lib/siteText.js). Saving writes a site_text row only for wording that
+// differs from the default, so "Use the original" just deletes the row.
+//
+// New pages: stored in the pages table as a list of blocks and shown at /<slug> by the
+// catch-all route at the end of routes/public.js. The block editor works without any
+// JavaScript: moving, adding and removing blocks are submit buttons that save the page.
+const express = require("express");
+const { pool } = require("../db");
+const { requireRole, csrf } = require("../lib/auth");
+const { audit } = require("../lib/dbadmin");
+const { registry, SHARED_HINTS } = require("../lib/siteText");
+const publicSite = require("./public");
+
+const router = express.Router();
+const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+const squash = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+const label = (k) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+// ---- The hub -------------------------------------------------------------------------------
+router.get("/", page(async (req, res) => {
+  const reg = registry();
+  const [stories, text, pages] = await Promise.all([
+    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
+                from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
+    pool.query("select key, value, updated_at from site_text order by key"),
+    pool.query(`select pg.id, pg.slug, pg.title, pg.status, pg.nav, pg.updated_at, u.name as updated_by
+                from pages pg left join users u on u.id = pg.updated_by order by pg.sort_order, pg.title`),
+  ]);
+  const have = new Map(text.rows.map((r) => [r.key, r]));
+  const builtIn = reg.pages.map((p) => {
+    const changed = p.fields.filter((f) => !f.shared && have.has(f.key));
+    const last = changed.map((f) => have.get(f.key).updated_at).sort((a, b) => b - a)[0] || null;
+    return { id: p.id, label: p.label, url: p.url, fields: p.fields.filter((f) => !f.shared || have.has(f.key)).length, changed: changed.length, last };
+  });
+  // Shared text = site_text rows that aren't one page's own wording (no "page." prefix).
+  const shared = text.rows.filter((t) => !t.key.includes(".") && !t.key.startsWith("give_"));
+  res.render("admin/content", {
+    title: "Pages & stories", stories: stories.rows, text: shared, builtIn, pages: pages.rows,
+    notice: req.query.notice || null,
+  });
+}));
+
+// ---- One built-in page's wording -------------------------------------------------------------
+async function loadBuiltIn(id) {
+  const p = registry().byId[id];
+  if (!p) return null;
+  const keys = p.fields.map((f) => f.key);
+  const { rows } = await pool.query("select key, value, updated_at from site_text where key = any($1)", [keys]);
+  const have = new Map(rows.map((r) => [r.key, r]));
+  const sections = p.sections.map((s) => ({
+    ...s,
+    fields: s.fields.filter((f) => !f.shared || have.has(f.key)).map((f) => ({
+      ...f,
+      value: have.has(f.key) ? have.get(f.key).value : f.fallback,
+      changed: !f.shared && have.has(f.key),
+      hint: f.shared ? SHARED_HINTS[f.key] || "Shared: also used on other pages." : null,
+      name: f.shared ? label(f.key) : null,
+    })),
+  })).filter((s) => s.fields.length);
+  return { page: p, sections };
+}
+
+router.get("/page/:id", page(async (req, res, next) => {
+  const data = await loadBuiltIn(req.params.id);
+  if (!data) return next();
+  res.render("admin/site-page", { title: `Edit ${data.page.label}`, ...data, notice: req.query.notice || null });
+}));
+
+router.post("/page/:id", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const p = registry().byId[req.params.id];
+  if (!p) return next();
+  const { rows } = await pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]);
+  const have = new Map(rows.map((r) => [r.key, r.value]));
+  const reset = String(req.body.reset || "");
+  const changed = [];
+  for (const f of p.fields) {
+    const name = "f:" + f.key;
+    if (!(name in req.body) && f.key !== reset) continue;
+    let value = String(req.body[name] ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
+    if (f.shared) {
+      // Shared rows always exist (the pages expect them), so they're only ever updated.
+      if (!have.has(f.key) || !value || value === have.get(f.key)) continue;
+      await pool.query("update site_text set value = $2, updated_at = now() where key = $1", [f.key, value]);
+      changed.push(f.key);
+      continue;
+    }
+    if (f.key === reset) value = "";
+    const isDefault = !value || squash(value) === squash(f.fallback);
+    if (isDefault) {
+      if (have.has(f.key)) { await pool.query("delete from site_text where key = $1", [f.key]); changed.push(f.key); }
+    } else if (value !== have.get(f.key)) {
+      await pool.query(`insert into site_text (key, value) values ($1, $2)
+                        on conflict (key) do update set value = excluded.value, updated_at = now()`, [f.key, value]);
+      changed.push(f.key);
+    }
+  }
+  if (changed.length) await audit(req, "update", "site_text", p.id, { page: p.label, changed });
+  publicSite.refresh();
+  const msg = reset ? "Put back the original wording." : changed.length ? `Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. It shows on the site now.` : "Nothing changed.";
+  res.redirect(`/admin/content/page/${p.id}?notice=${encodeURIComponent(msg)}${reset ? "#" + encodeURIComponent("f:" + reset) : ""}`);
+}));
+
+// ---- New pages built from blocks ---------------------------------------------------------------
+const BLOCKS = {
+  text: { label: "Text", fields: ["heading", "body"] },
+  image_text: { label: "Photo and text", fields: ["heading", "body", "photo", "side"] },
+  cards: { label: "Cards", fields: ["heading", "intro", "items"] },
+  quote: { label: "Quote", fields: ["quote", "name"] },
+  photo: { label: "Wide photo", fields: ["photo", "caption"] },
+  button: { label: "Button banner", fields: ["heading", "body", "label", "href"] },
+};
+const THEMES = { blue: "Blue", green: "Green", sun: "Yellow", coral: "Coral", navy: "Navy", sand: "Sand" };
+const NAVS = { none: "No menu", header: "Header menu", footer: "Footer (Explore list)" };
+// Web addresses the site already uses, so a new page can't hide one.
+const RESERVED = new Set(["admin", "field", "give", "impact", "impact-map", "our-work", "about", "contact", "stories", "get-involved",
+  "our-businesses", "accountability", "unsubscribe", "img", "css", "js", "vendor", "fonts", "health", "healthz", "sitemap.xml",
+  "robots.txt", "favicon.ico", "login", "logout", "api", "static", "public", "uploads", "home", "index"]);
+const slugify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
+  .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+const okHref = (h) => /^(\/(?!\/)|https?:\/\/|mailto:|tel:|#)/i.test(h);
+
+// Photos allowed on new pages: published, and never one showing children without a
+// guardian's recorded consent.
+const usablePhotos = () => pool.query(`select file, alt_text, caption from photos
+  where status = 'published' and (not shows_children or guardian_consent) order by sort_order, file`);
+
+function readPage(body, photoFiles) {
+  const str = (v, n) => String(v ?? "").replace(/\r\n?/g, "\n").trim().slice(0, n);
+  const pg = {
+    title: str(body.title, 140),
+    slug: slugify(body.slug || body.title),
+    description: str(body.description, 300),
+    eyebrow: str(body.eyebrow, 80),
+    lead: str(body.lead, 500),
+    hero_photo: photoFiles.has(body.hero_photo) ? body.hero_photo : null,
+    theme: THEMES[body.theme] ? body.theme : "blue",
+    status: body.status === "published" ? "published" : "draft",
+    nav: NAVS[body.nav] ? body.nav : "none",
+    nav_label: str(body.nav_label, 40) || null,
+    sort_order: Math.max(-999, Math.min(999, parseInt(body.sort_order, 10) || 0)),
+    show_cta: body.show_cta === "on",
+    blocks: [],
+  };
+  const idx = Object.keys(body).map((k) => k.match(/^b(\d+)_type$/)).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
+  for (const i of idx) {
+    const type = body[`b${i}_type`];
+    if (!BLOCKS[type]) continue;
+    const b = { type, bg: body[`b${i}_bg`] === "sand" ? "sand" : "white" };
+    for (const f of BLOCKS[type].fields) b[f] = str(body[`b${i}_${f}`], f === "body" || f === "items" ? 8000 : 500);
+    if ("photo" in b && !photoFiles.has(b.photo)) b.photo = "";
+    if ("side" in b) b.side = b.side === "left" ? "left" : "right";
+    pg.blocks.push(b);
+  }
+  return pg;
+}
+
+function check(pg) {
+  const errors = {};
+  if (!pg.title) errors.title = "Give the page a title.";
+  if (!pg.slug) errors.slug = "The web address needs letters or numbers.";
+  else if (RESERVED.has(pg.slug)) errors.slug = "The site already uses this address. Choose another.";
+  pg.blocks.forEach((b, i) => {
+    if (b.type === "button" && b.href && !okHref(b.href)) errors[`b${i}`] = "The button link must start with / (a page on this site) or https://";
+    if (b.type === "button" && b.label && !b.href) errors[`b${i}`] = "Add where the button goes.";
+  });
+  return errors;
+}
+
+async function renderBuilder(res, pg, { errors = {}, status = 200, notice = null } = {}) {
+  const photos = (await usablePhotos()).rows;
+  res.status(status).render("admin/site-builder", {
+    title: pg.id ? `Edit ${pg.title || "page"}` : "New page", pg, errors, photos, BLOCKS, THEMES, NAVS, notice,
+  });
+}
+
+router.get("/pages/new", requireRole("editor"), page(async (req, res) => {
+  renderBuilder(res, { title: "", slug: "", description: "", eyebrow: "", lead: "", hero_photo: null, theme: "blue", status: "draft",
+    nav: "none", nav_label: "", sort_order: 0, show_cta: true, blocks: [{ type: "text", bg: "white", heading: "", body: "" }] });
+}));
+
+router.get("/pages/:id(\\d+)", page(async (req, res, next) => {
+  const pg = (await pool.query("select * from pages where id = $1", [req.params.id])).rows[0];
+  if (!pg) return next();
+  renderBuilder(res, pg, { notice: req.query.notice || null });
+}));
+
+// One handler for new and existing pages; every button saves.
+async function savePage(req, res, next) {
+  const id = req.params.id ? Number(req.params.id) : null;
+  let before = null;
+  if (id) {
+    before = (await pool.query("select * from pages where id = $1", [id])).rows[0];
+    if (!before) return next();
+  }
+  const photoFiles = new Set((await usablePhotos()).rows.map((p) => p.file));
+  const pg = readPage(req.body, photoFiles);
+  if (id) pg.id = id;
+
+  // Block buttons: add, move up/down, remove.
+  const op = String(req.body.op || "save");
+  let jump = "";
+  const [verb, arg] = op.split(":");
+  const n = Number(arg);
+  if (verb === "add" && BLOCKS[req.body.add_type]) {
+    const b = { type: req.body.add_type, bg: "white" };
+    BLOCKS[b.type].fields.forEach((f) => { b[f] = f === "side" ? "right" : ""; });
+    pg.blocks.push(b);
+    jump = `#block-${pg.blocks.length - 1}`;
+  } else if (verb === "up" && n > 0 && n < pg.blocks.length) {
+    [pg.blocks[n - 1], pg.blocks[n]] = [pg.blocks[n], pg.blocks[n - 1]]; jump = `#block-${n - 1}`;
+  } else if (verb === "down" && n >= 0 && n < pg.blocks.length - 1) {
+    [pg.blocks[n + 1], pg.blocks[n]] = [pg.blocks[n], pg.blocks[n + 1]]; jump = `#block-${n + 1}`;
+  } else if (verb === "del" && n >= 0 && n < pg.blocks.length) {
+    pg.blocks.splice(n, 1); jump = "#blocks";
+  }
+
+  const errors = check(pg);
+  if (Object.keys(errors).length) return renderBuilder(res, pg, { errors, status: 400 });
+  const cols = ["slug", "title", "description", "eyebrow", "lead", "hero_photo", "theme", "status", "nav", "nav_label", "sort_order", "show_cta"];
+  const vals = cols.map((c) => pg[c]);
+  let pageId = id;
+  try {
+    if (id) {
+      await pool.query(`update pages set ${cols.map((c, i) => `${c} = $${i + 2}`).join(", ")}, blocks = $${cols.length + 2}::jsonb,
+                        updated_by = $${cols.length + 3}, updated_at = now() where id = $1`,
+        [id, ...vals, JSON.stringify(pg.blocks), req.session.user.id]);
+    } else {
+      pageId = (await pool.query(`insert into pages (${cols.join(", ")}, blocks, created_by, updated_by)
+                                  values (${cols.map((_, i) => `$${i + 1}`).join(", ")}, $${cols.length + 1}::jsonb, $${cols.length + 2}, $${cols.length + 2}) returning id`,
+        [...vals, JSON.stringify(pg.blocks), req.session.user.id])).rows[0].id;
+    }
+  } catch (err) {
+    if (err.code !== "23505") throw err;
+    return renderBuilder(res, pg, { errors: { slug: "Another page already uses this address." }, status: 400 });
+  }
+  await audit(req, id ? "update" : "create", "pages", pageId, { slug: pg.slug, status: pg.status, op: verb });
+  publicSite.refresh();
+  const msg = verb === "save" ? (pg.status === "published" ? "Saved. The page is live." : "Saved as a draft. Only signed-in staff can see it.") : "Saved.";
+  res.redirect(`/admin/content/pages/${pageId}?notice=${encodeURIComponent(msg)}${jump}`);
+}
+router.post("/pages/new", requireRole("editor"), csrf, page(savePage));
+router.post("/pages/:id(\\d+)", requireRole("editor"), csrf, page(savePage));
+
+router.post("/pages/:id(\\d+)/delete", requireRole("admin"), csrf, page(async (req, res, next) => {
+  const pg = (await pool.query("delete from pages where id = $1 returning slug, title", [req.params.id])).rows[0];
+  if (!pg) return next();
+  await audit(req, "delete", "pages", req.params.id, { slug: pg.slug, title: pg.title });
+  publicSite.refresh();
+  res.redirect(`/admin/content?notice=${encodeURIComponent(`Deleted the page "${pg.title}".`)}#pages`);
+}));
+
+module.exports = router;
