@@ -15,6 +15,16 @@ After a payment, the website:
 
 Until the keys below are added, the page shows "Online giving opens soon" and charges nothing.
 
+## INTEX demo donations
+
+Set the server environment property `DONATION_DEMO_MODE=true` to let visitors
+submit the donation form and see the confirmation and celebration. The demo works
+without Stripe keys and takes precedence over configured keys. It requests no card
+details and keeps only a confirmation ID in the visitor's session. It creates no
+donation records, fundraising totals, or financial reporting entries and sends no emails.
+
+Remove the property or set it to `false` to restore the regular donation flow.
+
 ## 1. Create the Stripe account (about 10 minutes, no bank needed)
 
 1. Sign up at **dashboard.stripe.com/register** with SRCA's email.
