@@ -1,0 +1,18 @@
+<%
+  // A "Draft with AI" box for a form. Params: aiUrl (POST, returns {subject, body} or {error}),
+  // aiSubject / aiBody (ids of the fields it fills), aiLabel, aiHint. Needs aiOn in the page's data.
+  var on = typeof aiOn !== "undefined" && aiOn;
+%>
+<% if (on) { %>
+  <div class="ai-box" data-ai-url="<%= aiUrl %>" data-ai-subject="<%= aiSubject %>" data-ai-body="<%= aiBody %>">
+    <div class="ai-box-head"><%- icon("sparkle", 16) %><strong><%= aiLabel %></strong></div>
+    <div class="ai-box-row">
+      <label class="sr-only" for="<%= aiBody %>-guide">What should it say? (optional)</label>
+      <input id="<%= aiBody %>-guide" class="ai-guide" maxlength="1000" placeholder="Optional: <%= aiHint %>">
+      <button class="btn btn-ghost btn-small ai-go" type="button"><%- icon("sparkle", 14) %>Draft</button>
+    </div>
+    <p class="ai-status muted m0" role="status" aria-live="polite">The AI writes a draft only. Read and edit it before sending; anything in [square brackets] is for you to fill in.</p>
+  </div>
+<% } else if (typeof user !== "undefined" && user.role === "admin") { %>
+  <p class="muted ai-off"><%- icon("sparkle", 14) %> AI drafting is off. <a href="/admin/ai">Switch on the AI assistant</a> to get a first draft here.</p>
+<% } %>

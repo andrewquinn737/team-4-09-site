@@ -1,8 +1,9 @@
 // Field app (/field) for SRCA field staff: the offline web app plus its API.
 //
 // Kept separate from the rest of the site:
-//   - Only accounts with the "field" role can sign in here, and field accounts can't use
-//     /admin (see lib/auth.js and routes/admin.js).
+//   - Only accounts with the "field" role can sign in here with a password, and field accounts
+//     can't use /admin (see lib/auth.js and routes/admin.js). Admins open it from the admin
+//     site instead ("Open the field app"), which hands this app a one-time code (below).
 //   - The API uses a per-phone device token (Authorization: Bearer ...), never the admin
 //     site's session cookie, so an admin session can't call it and a field token can't
 //     open admin pages.
@@ -61,7 +62,22 @@ api.post("/login", wrap(async (req, res) => {
   res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
 }));
 
-// Every other API call needs a valid, unrevoked device token of an active field account.
+// Admin hand-off: the admin site made a one-time code (POST /admin/field-app) that's good for
+// 2 minutes; swap it for a normal 30-day device token. Only active admins.
+api.post("/handoff", wrap(async (req, res) => {
+  const code = String((req.body && req.body.code) || "");
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(code)) return res.status(400).json({ error: "That link has expired. Open the field app again from the admin site." });
+  const token = crypto.randomBytes(32).toString("base64url");
+  const { rows } = await pool.query(`update field_devices d set token_hash = $2, handoff = false, expires_at = now() + interval '30 days', last_seen_at = now()
+    from users u where u.id = d.user_id and d.token_hash = $1 and d.handoff and d.revoked_at is null and d.expires_at > now()
+      and u.is_active and u.role = 'admin'
+    returning u.id, u.name, u.email`, [sha256(code), sha256(token)]);
+  if (!rows[0]) return res.status(401).json({ error: "That link has expired. Open the field app again from the admin site." });
+  res.json({ token, user: rows[0] });
+}));
+
+// Every other API call needs a valid, unrevoked device token of an active field account
+// (or an admin who opened the app from the admin site).
 api.use(wrap(async (req, res, next) => {
   const m = /^Bearer (\S+)$/.exec(req.get("authorization") || "");
   if (!m) return res.status(401).json({ error: "Please sign in." });
@@ -69,7 +85,7 @@ api.use(wrap(async (req, res, next) => {
     select d.id as device_id, u.id, u.name, u.email
     from field_devices d join users u on u.id = d.user_id
     where d.token_hash = $1 and d.revoked_at is null and d.expires_at > now()
-      and u.is_active and u.role = 'field'`, [sha256(m[1])]);
+      and not d.handoff and u.is_active and u.role in ('field', 'admin')`, [sha256(m[1])]);
   if (!rows[0]) return res.status(401).json({ error: "Your sign-in has expired or was turned off. Please sign in again." });
   req.field = rows[0];
   // Renew the 30 days at most once an hour.

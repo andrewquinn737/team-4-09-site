@@ -1,0 +1,56 @@
+<% var isAdmin = user.role === "admin"; %>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap narrow-admin">
+  <h1 class="admin-title m0">AI assistant</h1>
+  <p class="muted mt8">Claude, an AI from Anthropic, can write first drafts and summaries for staff. It never sends anything or changes a record by itself: a person reads, edits and presses Send.</p>
+  <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>
+  <% if (error) { %><p class="alert mt16" role="alert"><%= error %></p><% } %>
+
+  <section class="panel-card mt16">
+    <h2 class="admin-subtitle m0">Status</h2>
+    <% if (status.on) { %>
+      <p class="mt8"><span class="tag tag-approved">On</span> Using <%= status.model %> with the key ending <code><%= status.hint %></code><%= status.from === "env" ? " (set on the server as ANTHROPIC_API_KEY)" : "" %>.</p>
+      <p class="muted m0">Used <%= used.month %> time<%= used.month === 1 ? "" : "s" %> in the last 30 days (each use is in the <a href="/admin/activity">Activity log</a>).</p>
+    <% } else { %>
+      <p class="mt8"><span class="tag tag-pending">Off</span> No API key yet, so the AI buttons are hidden. Everything else works as normal.</p>
+    <% } %>
+  </section>
+
+  <section class="panel-card mt16">
+    <h2 class="admin-subtitle m0">What it does</h2>
+    <ul class="mt8">
+      <li><strong>Inquiries:</strong> each new contact-form message gets a one-line summary, a category and a suggested next step. If it's clearly a sales pitch or scam, it goes to <a href="/admin/inquiries?spam=1">Possible spam</a> (press "Not spam" to undo).</li>
+      <li><strong>Replies:</strong> "Draft a reply with AI" on an inquiry writes a reply from what they asked and your notes. Parts it can't know are left in [square brackets] for you.</li>
+      <li><strong>Update emails:</strong> under <a href="/admin/email">Email</a>, it drafts the donor update from approved field results and published stories. It only uses numbers that are in the approved entries.</li>
+    </ul>
+    <p class="muted m0">Messages from the public are sent to Anthropic to do this. Anthropic doesn't use API data to train its models. Costs are per use, usually well under 5 cents for a draft.</p>
+  </section>
+
+  <% if (isAdmin) { %>
+    <section class="panel-card mt16">
+      <h2 class="admin-subtitle m0"><%= status.on && status.from !== "env" ? "Replace the key" : "Switch it on" %></h2>
+      <% if (status.from === "env") { %>
+        <p class="muted mt8">The key is set on the server, so it can't be changed here.</p>
+      <% } else { %>
+        <ol class="mt8 muted">
+          <li>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> with SRCA's account and add some credit under Billing.</li>
+          <li>Open <strong>API keys</strong>, press <strong>Create key</strong>, name it "SRCA website", and copy it.</li>
+          <li>Paste it below. It's checked with Anthropic first, then stored encrypted.</li>
+        </ol>
+        <form method="post" action="/admin/ai/key" class="form mt12" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field"><label for="ai-key">Anthropic API key</label><input id="ai-key" name="key" type="password" required placeholder="sk-ant-…" spellcheck="false" autocomplete="off"></div>
+          <button class="btn" type="submit">Check and save</button>
+        </form>
+        <% if (status.on) { %>
+          <form method="post" action="/admin/ai/key/delete" class="mt16" data-confirm="Remove the key? The AI buttons switch off for everyone.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-outline btn-small" type="submit">Remove the key</button>
+          </form>
+        <% } %>
+      <% } %>
+    </section>
+  <% } %>
+</div>
+<%- include("../partials/admin-footer") %>

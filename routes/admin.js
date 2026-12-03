@@ -36,9 +36,9 @@ router.use(async (req, res, next) => {
   if (!u || u.role === "field" || req.method !== "GET") return next();
   try {
     const { rows } = await pool.query(`select
-        (select count(*) from contacts where status = 'new')::int as inquiries,
-        (select count(distinct contact_id) from inquiries where first_response_at is null
-           and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue,
+        (select count(*) from contacts where status = 'new' and not is_spam)::int as inquiries,
+        (select count(distinct i.contact_id) from inquiries i join contacts c on c.id = i.contact_id where not c.is_spam
+           and i.first_response_at is null and business_days_between(i.submitted_at::date, current_date) >= 5)::int as overdue,
         (select count(*) from field_entries where review_status = 'pending')::int as pending,
         (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed"`);
     res.locals.navCounts = rows[0];
@@ -284,13 +284,13 @@ router.get("/", requireLogin, page(async (req, res) => {
   const payments = require("../lib/payments");
   const live = payments.configured() && !payments.testMode(); // count test gifts only while testing
   const { rows } = await pool.query(`select
-      (select count(*) from contacts where status = 'new')::int as new_contacts,
-      (select count(distinct contact_id) from inquiries where first_response_at is null
-         and business_days_between(submitted_at::date, current_date) >= 5)::int as overdue_inquiries,
+      (select count(*) from contacts where status = 'new' and not is_spam)::int as new_contacts,
+      (select count(distinct i.contact_id) from inquiries i join contacts c on c.id = i.contact_id where not c.is_spam
+         and i.first_response_at is null and business_days_between(i.submitted_at::date, current_date) >= 5)::int as overdue_inquiries,
       (select count(*) from field_entries where review_status = 'pending')::int as pending,
       (select count(*) from email_outbox where status = 'failed')::int as emails_failed,
       (select count(*) from email_outbox where status = 'queued')::int as emails_queued,
-      (select count(*) from contacts where newsletter and unsubscribed_at is null)::int as subscribers,
+      (select count(*) from contacts where newsletter and newsletter_confirmed_at is not null and unsubscribed_at is null and not is_spam)::int as subscribers,
       (select coalesce(sum(amount_cents), 0) from donations where status = 'paid' and livemode is not distinct from $1
          and paid_at >= date_trunc('month', now()))::bigint as gifts_month_cents,
       (select count(distinct subscription_id) from donations where status = 'paid' and livemode is not distinct from $1
@@ -373,12 +373,12 @@ const staffList = async (keepId = null) => (await pool.query(
 const contactId = (req) => (/^\d+$/.test(req.params.id) ? Number(req.params.id) : null);
 
 router.get("/inquiries", requireRole("viewer"), page(async (req, res) => {
-  const filters = { type: req.query.type, status: req.query.status, pillar: req.query.pillar, owner: req.query.owner, overdue: req.query.overdue };
+  const filters = { type: req.query.type, status: req.query.status, pillar: req.query.pillar, owner: req.query.owner, overdue: req.query.overdue, spam: req.query.spam };
   const [contacts, summary, staff, pillars] = await Promise.all([
     inq.listContacts(filters), inq.counts(), staffList(),
     pool.query("select id, name from pillars order by sort_order"),
   ]);
-  res.render("admin/inquiries", { title: "Inquiries", contacts, summary, staff, pillars: pillars.rows, filters, inq });
+  res.render("admin/inquiries", { title: "Inquiries", contacts, summary, staff, pillars: pillars.rows, filters, inq, notice: req.query.notice || null });
 }));
 
 // CSV of every inquiry with its contact. Admin only (brief), logged in the audit log.
@@ -398,7 +398,82 @@ router.get("/inquiries/:id", requireRole("viewer"), page(async (req, res, next) 
   const id = contactId(req);
   const data = id && await inq.getContact(id);
   if (!data) return next();
-  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(data.contact.owner_id), inq, saved: req.query.saved || "" });
+  const ai = require("../lib/ai");
+  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(data.contact.owner_id), inq, saved: req.query.saved || "", why: String(req.query.why || "").slice(0, 300),
+    mailOn: mailer.configured(), aiOn: (await ai.status()).on, replyDraft: (req.session.replyDrafts || {})[data.contact.id] || null });
+}));
+
+// ---- Reply to a contact by email (logged in contact_replies, sent through the email queue) ----
+router.post("/inquiries/:id/reply", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const c = id && (await pool.query("select id, email, name, status from contacts where id = $1", [id])).rows[0];
+  if (!c) return next();
+  const subject = String(req.body.subject || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  const body = String(req.body.body || "").replace(/\r\n?/g, "\n").trim().slice(0, 10000);
+  const drafts = (req.session.replyDrafts = req.session.replyDrafts || {});
+  drafts[id] = { subject, body, ai: req.body.ai_drafted === "1" };
+  if (!subject || !body) return res.redirect(303, `/admin/inquiries/${id}?saved=reply-empty#reply`);
+  if (/\[[^\]\n]{2,80}\]/.test(body) && req.body.placeholders_ok !== "1") return res.redirect(303, `/admin/inquiries/${id}?saved=reply-placeholders#reply`);
+  const client = await pool.connect();
+  let replyId;
+  try {
+    await client.query("begin");
+    const email = (await client.query(`insert into email_outbox (kind, to_email, subject, body, contact_id) values ('staff_reply', $1, $2, $3, $4) returning id`,
+      [c.email, subject, body, c.id])).rows[0].id;
+    replyId = (await client.query(`insert into contact_replies (contact_id, user_id, to_email, subject, body, email_id, ai_drafted)
+      values ($1, $2, $3, $4, $5, $6, $7) returning id`, [c.id, req.session.user.id, c.email, subject, body, email, req.body.ai_drafted === "1"])).rows[0].id;
+    await client.query("update inquiries set first_response_at = now() where contact_id = $1 and first_response_at is null", [c.id]);
+    await client.query("update contacts set status = case when status = 'new' then 'contacted' else status end, is_spam = false, updated_at = now() where id = $1", [c.id]);
+    await client.query("commit");
+  } catch (err) {
+    await client.query("rollback").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  delete drafts[id];
+  await audit(req, "send", "contact_replies", replyId, { contact_id: c.id, to: c.email, subject, ai_drafted: req.body.ai_drafted === "1" });
+  if (mailer.configured()) mailer.sendQueued(20).catch((err) => console.error("mailer:", err.message));
+  res.redirect(303, `/admin/inquiries/${id}?saved=${mailer.configured() ? "reply-sent" : "reply-queued"}#replies`);
+}));
+
+// AI: draft a reply (returns JSON for the reply form; nothing is sent or saved).
+router.post("/inquiries/:id/ai-draft", requireRole("editor"), json, csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const data = id && await inq.getContact(id);
+  if (!data) return next();
+  const ai = require("../lib/ai");
+  try {
+    const draft = await ai.draftReply({ contact: data.contact, inquiries: data.inquiries, notes: data.notes, replies: data.replies,
+      staffName: req.session.user.name, guidance: String((req.body && req.body.guidance) || "").slice(0, 1000) });
+    await audit(req, "ai", "contacts", id, { task: "draft_reply" });
+    res.json(draft);
+  } catch (err) {
+    if (!(err instanceof ai.AiError)) throw err;
+    res.status(503).json({ error: err.message });
+  }
+}));
+
+// AI: summarize and check the newest message again.
+router.post("/inquiries/:id/ai-triage", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const i = id && (await pool.query("select id from inquiries where contact_id = $1 order by submitted_at desc limit 1", [id])).rows[0];
+  if (!i) return next();
+  const r = await inq.triageInquiry(i.id, { force: true });
+  if (r && r.error) return res.redirect(303, `/admin/inquiries/${id}?saved=ai-error&why=${encodeURIComponent(r.error)}`);
+  await audit(req, "ai", "inquiries", i.id, { task: "triage" });
+  res.redirect(303, `/admin/inquiries/${id}?saved=ai-triaged`);
+}));
+
+// Spam or not: moves the contact out of (or into) the inbox.
+router.post("/inquiries/:id/spam", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  if (!id) return next();
+  const isSpam = req.body.spam === "1";
+  const { rowCount } = await pool.query("update contacts set is_spam = $2, updated_at = now() where id = $1", [id, isSpam]);
+  if (!rowCount) return next();
+  await audit(req, "update", "contacts", id, { is_spam: isSpam });
+  res.redirect(303, isSpam ? `/admin/inquiries?notice=${encodeURIComponent("Moved to Possible spam.")}` : `/admin/inquiries/${id}?saved=not-spam`);
 }));
 
 router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (req, res, next) => {
@@ -605,6 +680,20 @@ router.use("/db", require("./admin-db"));
 router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
 router.use("/email", require("./admin-email"));
+router.use("/ai", require("./admin-ai"));
+
+// Open the field app as an admin: make a one-time code (2 minutes) and send the browser to
+// /field, which swaps it for its own device token (routes/field.js /api/handoff). The device
+// shows under Field entries > Devices like a phone and can be turned off there.
+router.post("/field-app", requireRole("admin"), csrf, page(async (req, res) => {
+  const crypto = require("crypto");
+  const code = crypto.randomBytes(32).toString("base64url");
+  const { rows } = await pool.query(`insert into field_devices (user_id, token_hash, label, expires_at, handoff)
+    values ($1, $2, $3, now() + interval '2 minutes', true) returning id`,
+    [req.session.user.id, crypto.createHash("sha256").update(code).digest("hex"), "Admin browser"]);
+  await audit(req, "connect", "field_devices", rows[0].id, { via: "admin" });
+  res.redirect(303, `/field/#handoff=${code}`);
+}));
 router.use("/donations", require("./admin-donations"));
 // Admin > Projects (projects and businesses, with a map picker): routes/admin-projects.js
 router.use("/projects", requireLogin, require("./admin-projects"));

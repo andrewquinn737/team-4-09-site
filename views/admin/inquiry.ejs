@@ -2,7 +2,16 @@
   var fmt = function (d) { return d ? new Date(d).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : ""; };
   var canEdit = user.role === "admin" || user.role === "editor";
   var c = contact;
-  var savedMsg = { status: "Status and owner saved.", note: "Note added.", person: "Contact person added.", "person-removed": "Contact person removed.", "confirm-needed": "Type delete in the box to confirm." }[saved];
+  var savedMsg = { status: "Status and owner saved.", note: "Note added.", person: "Contact person added.", "person-removed": "Contact person removed.", "confirm-needed": "Type delete in the box to confirm.",
+    "reply-sent": "Reply sent. It's in the list of replies below.", "reply-queued": "Reply saved and queued. It will be sent as soon as email sending is switched on (Admin > Email).",
+    "reply-empty": "Write a subject and a message first.", "reply-placeholders": "The message still has parts in [square brackets] to fill in. Fill them in, or tick the box to send it as it is.",
+    "ai-triaged": "AI summary updated.", "ai-error": "The AI couldn't summarize it: " + (typeof why !== "undefined" ? why : ""), "not-spam": "Marked as not spam. It's back in the inbox." }[saved];
+  var isErr = ["confirm-needed", "reply-empty", "reply-placeholders", "ai-error"].indexOf(saved) >= 0;
+  var latest = inquiries[0] || {};
+  var looksSpam = c.is_spam || (latest.spam_score >= 5);
+  var draft = replyDraft || {};
+  var first = String(c.name || "").split(" ")[0];
+  var URG = { high: "Urgent", normal: "Normal", low: "Low" };
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
@@ -15,7 +24,20 @@
     </div>
     <span class="tag status-<%= c.status %>"><%= inq.labelOf(inq.STATUSES, c.status) %></span>
   </div>
-  <% if (savedMsg) { %><p class="<%= saved === "confirm-needed" ? "alert" : "notice" %> mt12" role="status"><%= savedMsg %></p><% } %>
+  <% if (savedMsg) { %><p class="<%= isErr ? "alert" : "notice" %> mt12" role="status"><%= savedMsg %></p><% } %>
+  <% if (looksSpam) { %>
+    <div class="spam-box mt12" role="note">
+      <div><strong><%= c.is_spam ? "In Possible spam." : "This message looks like spam." %></strong>
+        <% var why = [].concat(latest.spam_reasons || []); if (latest.ai_triage && latest.ai_triage.likely_spam && latest.ai_triage.spam_reason) why.push("AI: " + latest.ai_triage.spam_reason); %>
+        <% if (why.length) { %><span class="muted"> Why: <%= why.join(", ") %>.</span><% } %>
+        <% if (c.is_spam) { %><br><span class="muted">It didn't get an automatic reply, and staff weren't emailed about it.</span><% } %></div>
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/inquiries/<%= c.id %>/spam"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="spam" value="<%= c.is_spam ? "0" : "1" %>">
+          <button class="btn btn-small <%= c.is_spam ? "" : "btn-ghost" %>" type="submit"><%= c.is_spam ? "Not spam" : "Move to spam" %></button></form>
+      <% } %>
+    </div>
+  <% } %>
 
   <div class="grid grid-2 mt20 crm-grid">
     <section class="card">
@@ -23,7 +45,7 @@
       <dl class="crm-details mt12">
         <dt>Email</dt><dd><a href="mailto:<%= c.email %>"><%= c.email %></a></dd>
         <% if (c.phone) { %><dt>Phone</dt><dd><%= c.phone %></dd><% } %>
-        <dt>Updates by email</dt><dd><%= c.newsletter ? "Yes, opted in" : "No" %></dd>
+        <dt>Updates by email</dt><dd><%= c.unsubscribed_at ? "No (unsubscribed " + fmt(c.unsubscribed_at) + ")" : !c.newsletter ? "No" : c.newsletter_confirmed_at ? "Yes, confirmed " + fmt(c.newsletter_confirmed_at) : "Asked, but hasn't clicked the confirmation link yet" %></dd>
         <dt>Agreed to be contacted</dt><dd><%= fmt(c.consent_at) %></dd>
         <dt>First contact</dt><dd><%= fmt(c.created_at) %></dd>
       </dl>
@@ -57,6 +79,13 @@
         </div>
         <% if (!i.first_response_at && i.business_days_waiting >= 5) { %><p class="overdue-flag m0"><%- icon("info", 14) %>No reply for <%= i.business_days_waiting %> business days</p><% } %>
         <p class="crm-message-body"><%= i.message %></p>
+        <% if (i.ai_triage) { var t = i.ai_triage; %>
+          <div class="ai-summary">
+            <p class="m0"><%- icon("sparkle", 14) %> <strong>AI summary</strong> <span class="tag"><%= String(t.category || "").replace(/_/g, " ") %></span><% if (t.urgency === "high") { %> <span class="tag tag-rejected"><%= URG[t.urgency] %></span><% } %></p>
+            <p class="m0"><%= t.summary %></p>
+            <% if (t.next_step) { %><p class="m0 muted">Suggested next step: <%= t.next_step %></p><% } %>
+          </div>
+        <% } %>
         <p class="muted m0 crm-meta">
           <% if (i.pillars) { %>Interested in: <%= i.pillars %>. <% } %>
           <% if (i.support) { %>Wants to help with: <%= i.support.split(",").map(function (s) { return inq.labelOf(inq.SUPPORT, s).toLowerCase(); }).join(", ") %>. <% } %>
@@ -66,6 +95,42 @@
         </p>
       </article>
     <% }) %>
+  </section>
+
+  <% if (canEdit && aiOn) { %>
+    <form method="post" action="/admin/inquiries/<%= c.id %>/ai-triage" class="mt8"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="link-button" type="submit"><%- icon("sparkle", 14) %> <%= latest.ai_triage ? "Summarize the newest message again" : "Summarize the newest message with AI" %></button></form>
+  <% } %>
+
+  <section class="card mt28" id="reply">
+    <h2 class="admin-subtitle m0">Reply to <%= first %></h2>
+    <% if (canEdit) { %>
+      <p class="muted mt8">Goes to <strong><%= c.email %></strong> from the website's email address<%= mailOn ? "" : " (email sending isn't switched on yet, so it waits in the queue until it is)" %>. Their reply comes to SRCA's inbox. Sending marks the inquiry as responded.</p>
+      <form method="post" action="/admin/inquiries/<%= c.id %>/reply" class="form mt12 reply-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="ai_drafted" value="<%= draft.ai ? "1" : "0" %>">
+        <%- include("../partials/ai-draft", { aiUrl: "/admin/inquiries/" + c.id + "/ai-draft", aiSubject: "reply-subject", aiBody: "reply-body", aiLabel: "Draft a reply with AI", aiHint: "e.g. invite them to a 20-minute call next week" }) %>
+        <div class="field"><label for="reply-subject">Subject</label><input id="reply-subject" name="subject" maxlength="200" required value="<%= draft.subject || "Re: your message to Solomon Rise & Care" %>"></div>
+        <div class="field"><label for="reply-body">Message</label><textarea id="reply-body" name="body" rows="10" maxlength="10000" required><%= draft.body || ("Hi " + first + ",\n\n\n\n" + String(user.name || "").split(" ")[0] + "\nSolomon Rise & Care Association") %></textarea></div>
+        <% if (saved === "reply-placeholders") { %><label class="check"><input type="checkbox" name="placeholders_ok" value="1"> Send it with the [square bracket] parts as they are</label><% } %>
+        <button class="btn mt8" type="submit" data-confirm="Send this email to <%= c.email %>?"><%- icon("reply", 16) %>Send reply</button>
+      </form>
+    <% } else { %>
+      <p class="muted mt8">Viewers can't send replies.</p>
+    <% } %>
+    <div id="replies">
+      <h3 class="mt20">Replies sent (<%= replies.length %>)</h3>
+      <ul class="crm-notes mt8">
+        <% replies.forEach(function (r) { %>
+          <li>
+            <p class="m0"><strong><%= r.subject %></strong> <span class="tag"><%= r.email_status === "sent" ? "Sent" : r.email_status === "failed" ? "Failed" : r.email_status ? "Waiting to send" : "Removed" %></span><% if (r.ai_drafted) { %> <span class="tag">AI draft, edited by staff</span><% } %></p>
+            <small class="muted"><%= r.sender_name || "Former staff member" %> · <%= fmt(r.created_at) %><%= r.sent_at ? " · sent " + fmt(r.sent_at) : "" %><%= r.last_error ? " · " + r.last_error : "" %></small>
+            <details><summary>Message</summary><p class="crm-message-body m0"><%= r.body %></p></details>
+          </li>
+        <% }) %>
+        <% if (!replies.length) { %><li class="muted">No replies sent from here yet.</li><% } %>
+      </ul>
+    </div>
   </section>
 
   <div class="grid grid-2 mt28 crm-grid">
@@ -110,9 +175,10 @@
 
   <section class="card mt28">
     <h2 class="admin-subtitle m0">Emails</h2>
-    <p class="muted mt8">The automatic reply and the staff notice for each message. They stay queued until an email service is connected.</p>
+    <p class="muted mt8">Every email the website sent (or is waiting to send) to or about this contact.</p>
+    <% var EK = { auto_reply: "Automatic thank-you", staff_notice: "Staff notice", staff_reply: "Staff reply", newsletter: "Update email", newsletter_confirm: "Confirm sign-up", donation_receipt: "Gift thank-you", test: "Test", password_reset: "Password reset" }; %>
     <ul class="crm-notes mt12">
-      <% emails.forEach(function (e) { %><li><strong><%= e.kind === "auto_reply" ? "Auto-reply" : "Staff notice" %></strong> to <%= e.to_email %> · <span class="tag"><%= e.status %></span><br><small class="muted"><%= e.subject %> · <%= fmt(e.created_at) %></small></li><% }) %>
+      <% emails.forEach(function (e) { %><li><strong><%= EK[e.kind] || e.kind %></strong> to <%= e.to_email %> · <span class="tag"><%= e.status %></span><br><small class="muted"><%= e.subject %> · <%= fmt(e.created_at) %></small></li><% }) %>
       <% if (!emails.length) { %><li class="muted">None.</li><% } %>
     </ul>
   </section>
@@ -129,4 +195,5 @@
     </section>
   <% } %>
 </div>
+<script src="/js/ai-draft.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>

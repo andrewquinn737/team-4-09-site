@@ -28,6 +28,7 @@
       { href: "/admin/social", label: "Social media", icon: "chart" } ] },
     { title: "System", items: [
       { href: "/admin/activity", label: "Activity log", icon: "news" },
+      { href: "/admin/ai", label: "AI assistant", icon: "sparkle" },
       { href: "/admin/db", label: "Database", icon: "gear" } ].concat([{ href: "/admin/security", label: "Sign-in security", icon: "lock" }]).concat(signedIn && user.role === "admin" ? [{ href: "/admin/users", label: "Staff users", icon: "shield" }] : []) },
   ];
   // The highlighted item is the one whose address matches the most of the current one.
@@ -77,6 +78,7 @@
       </div>
     <% }) %>
     <a class="admin-nav-public" href="/" target="_blank" rel="noopener">View public site ↗</a>
+    <% if (user.role === "admin") { %><form method="post" action="/admin/field-app" target="_blank" class="admin-nav-field"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="admin-nav-public">Open the field app ↗</button></form><% } %>
   </nav>
   <main id="main" class="admin-main">
   <% if (user.role === "viewer") { %><p class="view-only-bar" role="note"><strong>View only.</strong> You can look at everything here, but forms are locked. Ask an admin if you need to make changes.</p><% } %>

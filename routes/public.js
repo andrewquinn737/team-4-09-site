@@ -597,9 +597,22 @@ router.get("/unsubscribe/:id/:token", page(async (req, res, next) => {
 }));
 router.post("/unsubscribe/:id/:token", page(async (req, res, next) => {
   if (!(await mailer.checkUnsubscribe(req.params.id, req.params.token))) return next();
-  await pool.query("update contacts set newsletter = false, unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() where id = $1", [Number(req.params.id)]);
+  await pool.query("update contacts set newsletter = false, newsletter_confirmed_at = null, unsubscribed_at = coalesce(unsubscribed_at, now()), updated_at = now() where id = $1", [Number(req.params.id)]);
   if (req.body["List-Unsubscribe"] === "One-Click") return res.status(200).send("Unsubscribed");
   res.render("unsubscribe", { title: "Unsubscribed", done: true, action: null });
+}));
+
+// ---- Confirm newsletter sign-up (double opt-in; link in the confirmation email) ------------
+// GET shows a button and POST confirms, so email link scanners can't confirm on someone's behalf.
+router.get("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
+  res.render("newsletter-confirm", { title: "Confirm updates", done: false, action: req.originalUrl });
+}));
+router.post("/newsletter/confirm/:id/:token", page(async (req, res, next) => {
+  if (!(await mailer.checkConfirm(req.params.id, req.params.token))) return next();
+  await pool.query(`update contacts set newsletter = true, newsletter_confirmed_at = now(), unsubscribed_at = null, updated_at = now()
+    where id = $1`, [Number(req.params.id)]);
+  res.render("newsletter-confirm", { title: "Confirmed", done: true, action: null });
 }));
 
 // ---- Contact form (brief: "Inquiry form"; saved into the lite CRM, see lib/inquiries.js) ----
@@ -661,7 +674,9 @@ router.post("/contact", csrf, page(async (req, res) => {
   const text = await siteText();
   // Credit the inquiry to Facebook/Instagram when the visitor arrived from there (lib/social.js).
   const referral = ["facebook", "instagram"].includes(req.session && req.session.ref) ? req.session.ref : null;
-  await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
+  const saved = await inq.saveInquiry(values, { ipHash, orgEmail: text.contact_email, referral, siteUrl: res.locals.siteUrl });
+  // The AI summary runs in the background (when switched on), so the visitor never waits for it.
+  if (!saved.spam) setImmediate(() => inq.triageInquiry(saved.inquiryId).catch((err) => console.error("ai triage:", err.message)));
   req.session.inquiryFirstName = values.name.split(" ")[0];
   req.session.inquiryCelebration = CONTACT_CELEBRATIONS[values.inquiry_type] || "We'll be in touch soon!";
   res.redirect(303, "/contact/thanks");   // Post/Redirect/Get: refreshing can't send it twice

@@ -55,7 +55,7 @@ router.get("/", page(async (req, res) => {
 router.get("/devices", requireRole("admin"), page(async (req, res) => {
   const { rows } = await pool.query(`
     select d.id, d.label, d.created_at, d.last_seen_at, d.expires_at, d.revoked_at, u.name, u.email
-    from field_devices d join users u on u.id = d.user_id order by d.revoked_at nulls first, d.last_seen_at desc`);
+    from field_devices d join users u on u.id = d.user_id where not d.handoff order by d.revoked_at nulls first, d.last_seen_at desc`);
   res.render("admin/field-devices", { title: "Field phones", devices: rows });
 }));
 
