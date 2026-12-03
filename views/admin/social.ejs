@@ -121,7 +121,7 @@
            var change = d.followers != null && d.followersBefore != null ? d.followers - d.followersBefore : null; %>
         <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.followers) %></strong><span><%= NAMES[p] %> followers<%= change ? " · " + (change > 0 ? "+" : "") + fmt(change) : "" %></span></div>
         <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.totals.reach) %></strong><span><%= NAMES[p] %> reach (accounts that saw SRCA)</span></div>
-        <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.totals.engagement) %></strong><span><%= NAMES[p] %> engagement (likes, comments, shares…)</span></div>
+        <div class="stat social-stat-<%= p %>"><strong><%= fmt(d.totals.engagement) %></strong><span><%= NAMES[p] %> <%= p === "facebook" ? "post interactions (reactions, comments, shares and clicks)" : "interactions (likes, comments, shares, saves)" %></span></div>
       <% }) %>
     </div>
 
@@ -177,6 +177,7 @@
 
   <% if (connected) { %>
     <h2 class="admin-subtitle mt28">Recent posts</h2>
+    <p class="muted m0">Each post shows its reactions, comments and shares. The Facebook interactions number above also counts clicks (opening a photo, "See more", a link), so it can be higher than the posts add up to.</p>
     <% if (recent.length) { %>
       <div class="social-posts">
         <% recent.forEach(function (p) { %><%- include("social-post", { p: p, NAMES: NAMES, short: short, fmt: fmt, fmtDate: fmtDate }) %><% }) %>
