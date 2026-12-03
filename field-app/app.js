@@ -363,7 +363,7 @@
 
     screen("form", [
       h("header", { class: "bar" }, [
-        h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }),
+        h("button", { class: "link back-link", type: "button", text: "← Back", onclick: showHome }),
         h("strong", { text: existing ? "Edit entry" : "New entry" }),
       ]),
       h("main", { class: "page" }, [
@@ -431,7 +431,7 @@
       } catch (ex) { toast(ex.message); }
     }
     screen("conflict", [
-      h("header", { class: "bar" }, [h("button", { class: "link", type: "button", text: "← Back", onclick: showHome }), h("strong", { text: "Two versions" })]),
+      h("header", { class: "bar" }, [h("button", { class: "link back-link", type: "button", text: "← Back", onclick: showHome }), h("strong", { text: "Two versions" })]),
       h("main", { class: "page" }, [
         h("p", { text: "Someone changed this entry on the server while your edit was waiting to upload. Nothing has been lost: choose which version to keep for each difference." }),
         h("div", { class: "stack" }, rows.length ? rows : [h("p", { class: "muted", text: "The two versions are the same." })]),
