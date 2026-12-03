@@ -14,7 +14,7 @@
       el.hidden = t !== "" && el.getAttribute("data-show-for").split(" ").indexOf(t) === -1;
     });
     var hint = form.querySelector("[data-org-hint]");
-    if (hint) hint.textContent = needsOrg.indexOf(t) !== -1 ? "(required)" : t ? "(optional)" : "(required for funders, universities and businesses)";
+    if (hint) hint.textContent = needsOrg.indexOf(t) !== -1 ? "(required)" : t ? "(optional)" : "(required for funders, universities, and businesses)";
     form.querySelectorAll("[data-show-when-country]").forEach(function (el) {
       el.hidden = country.value !== el.getAttribute("data-show-when-country");
     });

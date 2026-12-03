@@ -9,11 +9,11 @@
 <%- include("partials/head", { backHistoryUnsafe: true, extraHead: celebration ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("donate_thanks.hero-eyebrow", "Give"),
-  heroTitle: demo ? t("donate_thanks.demo-title", "Demo donation complete") : testPayment ? t("donate_thanks.test-title", "Test donation complete") : realPayment ? "Thank you, " + first + "!" : pending ? "Almost done…" : "Payment not confirmed",
+  heroEyebrow: t("donate_thanks.hero-eyebrow", "GIVE"),
+  heroTitle: demo ? t("donate_thanks.demo-title", "Demo donation complete") : testPayment ? t("donate_thanks.test-title", "Test donation complete") : realPayment ? "Thank you, " + first + "!" : pending ? "Payment confirmation in progress" : "Payment not confirmed",
   heroLead: demo ? t("donate_thanks.demo-lead", "Your demo donation was submitted successfully. No payment was collected.") : testPayment ? t("donate_thanks.test-lead", "Your test payment was completed. No real money moved.") : realPayment
     ? "Your " + dollars(d.amount_cents) + (monthly ? " monthly gift" : " gift") + " was received. It pays for materials and local wages on projects led by Solomon Islanders."
-    : pending ? "We're confirming your payment with Stripe. This usually takes a few seconds." : "There is no confirmed donation for this link.",
+    : pending ? "We’re confirming your payment with Stripe. This usually takes a few seconds." : "There is no confirmed donation for this link.",
   heroTheme: "green",
   heroBack: "/",
   heroWave: false
@@ -26,7 +26,7 @@
       <ul class="donate-points">
         <li><%- icon("mail", 20) %><span><%= t("donate_thanks.a-thank-you-email-from", "A thank-you email from us and a payment receipt from Stripe are on their way to") %> <strong><%= d.donor_email %></strong>.</span></li>
         <% if (monthly) { %><li><%- icon("calendar", 20) %><span><%= t("donate_thanks.your-gift-repeats-each-month", "Your gift repeats each month. Reply to your receipt email any time to change or stop it.") %></span></li><% } %>
-        <li><%- icon("chart", 20) %><span><%= t("donate_thanks.we-ll-show-what-gifts", "We'll show what gifts like yours achieve, with photos from the field.") %></span></li>
+        <li><%- icon("chart", 20) %><span><%= t("donate_thanks.we-ll-show-what-gifts", "We’ll show what gifts like yours achieve, with photos from the field.") %></span></li>
       </ul>
       <div class="btn-row mt16">
         <a class="btn" href="/impact"><%= t("donate_thanks.see-the-results", "See the results") %> <%- icon("arrow", 18) %></a>
@@ -47,7 +47,7 @@
 
 <% if (realPayment) { %>
 <section class="site-section site-section-sand"><div class="wrap">
-  <%- include("partials/share-follow", { shareUrl: siteUrl + "/get-involved", shareText: "I just gave to Solomon Rise & Care: clean water, safe homes, schooling and local jobs in the Solomon Islands, led by local people.", shareHeading: "Invite a friend to give too" }) %>
+  <%- include("partials/share-follow", { shareUrl: siteUrl + "/get-involved", shareText: "I just gave to Solomon Rise & Care: clean water, safe homes, schooling, and local jobs in the Solomon Islands, led by local people.", shareHeading: "Invite a friend to give too" }) %>
 </div></section>
 <% } %>
 <%- include("partials/celebration") %>

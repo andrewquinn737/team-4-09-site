@@ -1,26 +1,26 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("accountability.hero-eyebrow", "Accountability"),
+  heroEyebrow: t("accountability.hero-eyebrow", "ACCOUNTABILITY"),
   heroTitle: t("accountability.hero-title", "Built on trust. Open about where the money goes."),
-  heroLead: text.where_money_goes,
+  heroLead: ts("where_money_goes", text.where_money_goes),
   heroPhoto: "g-project-crew.jpg",
   heroTheme: "coral"
 }) %>
-<% var docGroups = [["annual_report", "Annual reports"], ["financial", "Financial statements"], ["governance", "Governance documents"]].filter(function (g) { return documents.some(function (d) { return d.category === g[0]; }); }); %>
+<% var docGroups = [["annual_report", t("accountability.annual-reports", "Annual reports")], ["financial", t("accountability.financial-statements", "Financial statements")], ["governance", t("accountability.governance-documents", "Governance documents")]].filter(function (g) { return documents.some(function (d) { return d.category === g[0]; }); }); %>
 <% docGroups.forEach(function (g, i) { var list = documents.filter(function (d) { return d.category === g[0]; }); %>
 <section class="site-section<%= i % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap">
   <div class="section-heading section-heading-left">
-    <span class="eyebrow"><%= t("accountability.documents", "Documents") %></span>
+    <span class="eyebrow"><%= t("accountability.documents", "DOCUMENTS") %></span>
     <h2><%= g[1] %></h2>
   </div>
   <ul class="list">
     <% list.forEach(function (d) { %>
-      <li><span><%- icon("doc", 18) %> <%= d.title %></span><a href="<%= d.url %>"><%= t("accountability.view", "View") %><span class="sr-only"> <%= d.title %></span></a></li>
+      <li><span><%- icon("doc", 18) %> <%= e("documents", d, "title") %></span><a href="<%= d.url %>"><%= t("accountability.view", "View") %><span class="sr-only"> <%= d.title %></span></a></li>
     <% }) %>
   </ul>
 </div></section>
 <% }) %>
-<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note"><%= t("accountability.document-links-are-placeholders-until", "Document links are placeholders until SRCA uploads its real reports.") %></p></div></section>
+<section class="site-section<%= docGroups.length % 2 === 0 ? " site-section-sand" : "" %>"><div class="wrap"><p class="note"><%= t("accountability.document-links-are-placeholders-until", "Document links are placeholders until SR&C uploads its real reports.") %></p></div></section>
 <%- include("partials/page-cta") %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

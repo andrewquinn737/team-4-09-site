@@ -110,27 +110,21 @@
               <span class="muted">Not linked. Link an Instagram Business account to the Facebook Page, then reconnect.</span>
             <% } %>
           </div>
-          <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
+          <div class="social-account-links">
+            <% if (a && a.url) { %><a class="btn btn-ghost btn-small" href="<%= a.url %>" target="_blank" rel="noopener">Open <%= NAMES[p] %> ↗</a><% } %>
+            <% if (p === "instagram") { %><a class="btn btn-ghost btn-small" href="https://business.instagram.com/getting-started" target="_blank" rel="noopener">Set up Instagram ↗</a><% } %>
+          </div>
         </div>
       <% }) %>
-    </div>
-    <div class="social-linkedin-card card mt12">
-    <div class="social-account social-linkedin">
-      <span class="social-badge">in</span>
-      <div>
-        <strong>LinkedIn</strong>
-        <span class="muted">Not connected yet. Website visits and inquiries from LinkedIn are already counted below.</span>
-      </div>
-    </div>
-    <details class="mt12">
-      <summary>Setting up SRCA's LinkedIn Page</summary>
-      <ol class="mt8">
-        <li>Signed in to LinkedIn as an SRCA staff member, choose <em>For Business → Create a Company Page</em> and pick the organization type that fits SRCA.</li>
-        <li>Add the logo, a short description and the website link <code><%= siteUrl %>/?utm_source=linkedin</code>. Add your team as Page admins.</li>
-        <li>When you share a post that links here, use the same ending (<code>?utm_source=linkedin</code>) so the visit is credited to LinkedIn.</li>
-        <li>Follower and post numbers stay on LinkedIn for now (<em>Page → Analytics</em>). Tell the website team once the Page exists if you want them shown here too.</li>
-      </ol>
-    </details>
+      <div class="social-account social-linkedin">
+          <span class="social-badge">in</span>
+          <div>
+            <strong>LinkedIn</strong>
+            <span class="muted">Not connected yet</span>
+            <span class="social-updated social-li-note">Visits and inquiries from LinkedIn are still counted</span>
+          </div>
+          <a class="btn btn-ghost btn-small" href="https://www.linkedin.com/company/setup/new/" target="_blank" rel="noopener">Set up LinkedIn ↗</a>
+        </div>
     </div>
 
     <h2 class="admin-subtitle mt28">Results · <%= ranges[days].toLowerCase() %></h2>
@@ -158,24 +152,17 @@
   <% } %>
 
   <% if (!connected) { %>
-  <section class="card mt20 social-linkedin-card">
+  <div class="social-accounts mt20">
     <div class="social-account social-linkedin">
-      <span class="social-badge">in</span>
-      <div>
-        <strong>LinkedIn</strong>
-        <span class="muted">Not connected yet. Website visits and inquiries from LinkedIn are already counted below.</span>
-      </div>
-    </div>
-    <details class="mt12">
-      <summary>Setting up SRCA's LinkedIn Page</summary>
-      <ol class="mt8">
-        <li>Signed in to LinkedIn as an SRCA staff member, choose <em>For Business → Create a Company Page</em> and pick the organization type that fits SRCA.</li>
-        <li>Add the logo, a short description and the website link <code><%= siteUrl %>/?utm_source=linkedin</code>. Add your team as Page admins.</li>
-        <li>When you share a post that links here, use the same ending (<code>?utm_source=linkedin</code>) so the visit is credited to LinkedIn.</li>
-        <li>Follower and post numbers stay on LinkedIn for now (<em>Page → Analytics</em>). Tell the website team once the Page exists if you want them shown here too.</li>
-      </ol>
-    </details>
-  </section>
+          <span class="social-badge">in</span>
+          <div>
+            <strong>LinkedIn</strong>
+            <span class="muted">Not connected yet</span>
+            <span class="social-updated social-li-note">Visits and inquiries from LinkedIn are still counted</span>
+          </div>
+          <a class="btn btn-ghost btn-small" href="https://www.linkedin.com/company/setup/new/" target="_blank" rel="noopener">Set up LinkedIn ↗</a>
+        </div>
+  </div>
   <% } %>
 
   <% if (connected || Object.keys(visits || {}).length || (inquiries && inquiries.length)) { %>

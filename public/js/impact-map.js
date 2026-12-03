@@ -51,7 +51,7 @@
       "<strong>" + esc(p.name) + "</strong><br><em>" + esc(p.label) + "</em>" +
       (p.detail ? "<br>" + esc(p.detail) : "") +
       "<br>" + esc(p.summary) +
-      '<span class="map-popup-cta">See latest results in the table ↓</span></a>'
+      '<span class="map-popup-cta">See the latest results ↓</span></a>'
     );
     m.cat = p.cat;
     m.on("click", function () { revealResult(resultFor(p.id)); });
@@ -108,6 +108,7 @@
   var count = document.getElementById("results-count");
   var more = document.getElementById("results-more");
   var moreLabel = more.querySelector("span");
+  var moreText = moreLabel.textContent;
   var total = document.getElementById("results-total");
   function linkOf(row) { return row.querySelector(".r-link"); }
   function updateTable(animate) {
@@ -123,7 +124,7 @@
     controls.hidden = matchingRows.length <= pageSize;
     count.textContent = controls.hidden ? "" : "Showing " + fmt(shown) + " of " + fmt(matchingRows.length) + " entries.";
     var complete = shown === matchingRows.length;
-    moreLabel.textContent = complete ? "Show less" : "Show more projects";
+    moreLabel.textContent = complete ? "Show fewer results" : moreText;
     more.classList.toggle("is-complete", complete);
   }
 

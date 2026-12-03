@@ -7,48 +7,49 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("privacy.hero-eyebrow", "Privacy"),
-  heroTitle: t("privacy.hero-title", "How we look after your information."),
+  heroEyebrow: t("privacy.hero-eyebrow", "PRIVACY"),
+  heroTitle: t("privacy.hero-title", "How we look after your information"),
   heroLead: t("privacy.hero-lead", "What we collect when you contact us or give, why, who sees it, and how to have it changed or deleted."),
-  heroTheme: "navy"
+  heroTheme: "navy",
+  heroBack: "/"
 }) %>
 <section class="site-section"><div class="wrap">
   <div class="cp-text privacy-text">
     <p class="muted"><%= t("privacy.updated", "Last updated 2 December 2026.") %></p>
 
     <h2><%= t("privacy.who-heading", "Who we are") %></h2>
-    <p><%= t("privacy.who", "This website is run by Solomon Rise & Care Association (SRCA), a non-profit association based in Honiara, Solomon Islands. When this policy says \"we\", it means SRCA.") %></p>
+    <p><%= t("privacy.who", "This website is run by Solomon Rise & Care Association (SR&C), a non-profit association based in Honiara, Solomon Islands. When this policy says “we,” it means SR&C.") %></p>
 
     <h2><%= t("privacy.collect-heading", "What we collect") %></h2>
     <ul>
-      <li><strong><%= t("privacy.collect-contact-label", "When you send a message:") %></strong> <%= t("privacy.collect-contact", "your name, email and message, plus anything else you choose to tell us on the form, such as your organization, phone number, country and the kind of help you're interested in.") %></li>
-      <li><strong><%= t("privacy.collect-gift-label", "When you give online:") %></strong> <%= t("privacy.collect-gift", "your name, email, the amount and how often you give, and the country your card is from. Payments are handled by Stripe on its own secure page; your card number never reaches us.") %></li>
+      <li><strong><%= t("privacy.collect-contact-label", "When you send a message:") %></strong> <%= t("privacy.collect-contact", "your name, email, and message, plus anything else you choose to tell us on the form, such as your organization, phone number, country, and the kind of help you’re interested in.") %></li>
+      <li><strong><%= t("privacy.collect-gift-label", "When you give online:") %></strong> <%= t("privacy.collect-gift", "your name, email, the amount you give, how often you give, and the country your card is from. Payments are handled by Stripe on its own secure page. Your card number never reaches us.") %></li>
       <li><strong><%= t("privacy.collect-updates-label", "If you ask for updates:") %></strong> <%= t("privacy.collect-updates", "your name and email, so we can send occasional news about what gifts achieve.") %></li>
-      <li><strong><%= t("privacy.collect-visit-label", "When you visit:") %></strong> <%= t("privacy.collect-visit", "one cookie that keeps forms secure and remembers, for that visit only, whether you arrived from our Facebook or Instagram. We count those visits as totals only. We don't use advertising or tracking cookies.") %></li>
+      <li><strong><%= t("privacy.collect-visit-label", "When you visit:") %></strong> <%= t("privacy.collect-visit", "one cookie that keeps forms secure and remembers, for that visit only, whether you arrived from our Facebook or Instagram. We count those visits as totals only. We don’t use advertising or tracking cookies.") %></li>
     </ul>
 
     <h2><%= t("privacy.use-heading", "How we use it") %></h2>
-    <p><%= t("privacy.use", "To reply to you, to process and receipt your gift, to send updates you asked for, and to keep records of who has supported our work. We never sell or rent your information, and we don't share it except with the services below that help us do these things.") %></p>
+    <p><%= t("privacy.use", "To reply to you, to process your gift and send a receipt, to send updates you asked for, and to keep records of who has supported our work. We never sell or rent your information, and we don’t share it except with the services below that help us do these things.") %></p>
 
     <h2><%= t("privacy.services-heading", "Services that help us") %></h2>
     <ul>
       <li><%= t("privacy.services-aws", "Amazon Web Services hosts this website and its database and sends our emails.") %></li>
       <li><%= t("privacy.services-stripe", "Stripe processes online gifts.") %></li>
-      <li><%= t("privacy.services-google", "Google Fonts supplies the website's lettering, and the map on the Impact page uses Esri map images. Your browser contacts them directly, which shares your IP address with them.") %></li>
+      <li><%= t("privacy.services-google", "Google Fonts supplies the website’s lettering, and the map on the Impact page uses Esri map images. Your browser contacts them directly, which shares your IP address with them.") %></li>
     </ul>
 
     <h2><%= t("privacy.photos-heading", "Photos of people") %></h2>
-    <p><%= t("privacy.photos", "We only publish photos of people who have agreed to it. Photos showing children are published only with a parent's or guardian's consent. If you're in a photo on this site and want it removed, tell us and we'll take it down.") %></p>
+    <p><%= t("privacy.photos", "We only publish photos of people who have agreed to it. Photos showing children are published only with a parent’s or guardian’s consent. If you’re in a photo on this site and want it removed, tell us and we’ll take it down.") %></p>
 
     <h2><%= t("privacy.keep-heading", "How long we keep it") %></h2>
-    <p><%= t("privacy.keep", "Messages and supporter records are kept while they're useful for our work and for gift records we have to keep. You can ask us to delete your details at any time.") %></p>
+    <p><%= t("privacy.keep", "Messages and supporter records are kept while they’re useful for our work and for gift records we have to keep. You can ask us to delete your details at any time.") %></p>
 
     <h2><%= t("privacy.choices-heading", "Your choices") %></h2>
-    <p><%= t("privacy.choices", "You can ask to see the information we hold about you, have it corrected, or have it deleted. Every updates email has a link to stop them.") %></p>
+    <p><%= t("privacy.choices", "You can ask to see the information we hold about you, have it corrected, or have it deleted. Every update email has an unsubscribe link.") %></p>
 
     <h2><%= t("privacy.contact-heading", "Contact us") %></h2>
     <p><%= t("privacy.contact", "For anything about your information, email us or use the contact form, and a member of our team will reply within 5 business days.") %>
-      <% if (email) { %><a href="mailto:<%= email %>"><%= email %></a><% } else { %><a href="/contact"><%= t("privacy.contact-link", "Contact us") %></a><% } %></p>
+      <% if (email) { %><a href="mailto:<%= email %>"><%= ts("contact_email", email) %></a><% } else { %><a href="/contact"><%= t("privacy.contact-link", "Contact us") %></a><% } %></p>
   </div>
 </div></section>
 <%- include("partials/footer") %>

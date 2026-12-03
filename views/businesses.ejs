@@ -1,29 +1,29 @@
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroEyebrow: t("businesses.hero-eyebrow", "Our Businesses"),
+  heroEyebrow: t("businesses.hero-eyebrow", "OUR BUSINESSES"),
   heroTitle: t("businesses.hero-title", "Community businesses that pay their own way."),
-  heroLead: t("businesses.hero-lead", "Each SRCA business creates local jobs and works toward covering its own costs, so the good it does lasts."),
+  heroLead: t("businesses.hero-lead", "Each SR&C business creates local jobs and works toward covering its own costs so it can keep serving its community."),
   heroPhoto: "banner-job-creation.jpg",
   heroTheme: "coral",
   heroBack: "/our-work/job-creation"
 }) %>
 <section class="site-section site-section-sand business-profiles"><div class="wrap">
   <div class="section-heading">
-    <span class="eyebrow"><%= t("businesses.business-profiles", "Business profiles") %></span>
+    <span class="eyebrow"><%= t("businesses.business-profiles", "BUSINESS PROFILES") %></span>
     <h2><%= t("businesses.local-jobs-close-to-home", "Local jobs, close to home.") %></h2>
-    <p class="muted"><%= t("businesses.progress-shows-how-much-of", "Progress shows how much of each business's costs its own income now covers.") %></p>
+    <p class="muted"><%= t("businesses.progress-shows-how-much-of", "Progress shows how much of each business’s costs its own income now covers.") %></p>
   </div>
 </div><div class="wrap grid grid-3 business-grid">
   <% businesses.forEach(function (b) { %>
     <article class="card business-card">
       <span class="card-icon"><%- icon("briefcase", 24) %></span>
-      <h3><%= b.name %></h3>
-      <p class="muted"><%= b.what_it_does %></p>
+      <h3><%= e("businesses", b, "name") %></h3>
+      <p class="muted"><%= e("businesses", b, "what_it_does") %></p>
       <div class="business-card-details">
         <div class="meta">
           <span><%- icon("users", 16) %><%= b.people_employed %> <%= t("businesses.people-employed", "people employed") %></span>
-          <span><%- icon("pin", 16) %><%= b.province %></span>
+          <span><%- icon("pin", 16) %><%= e("businesses", b, "province") %></span>
           <% if (b.started_on) { %><span class="business-card-start"><%= t("businesses.started", "Started") %> <%= new Date(b.started_on).toLocaleDateString("en-US", { month: "short", year: "numeric" }) %></span><% } %>
         </div>
         <progress class="progress" max="100" value="<%= b.sustainability_pct %>" aria-label="Progress toward self-sustaining"><%= b.sustainability_pct %>%</progress>
@@ -33,10 +33,10 @@
   <% }) %>
 </div></section>
 <%- include("partials/page-cta", {
-  ctaEyebrow: t("businesses.cta-eyebrow", "Partner with us"),
+  ctaEyebrow: t("businesses.cta-eyebrow", "PARTNER WITH US"),
   ctaTitle: t("businesses.cta-title", "Help a business grow."),
-  ctaText: t("businesses.cta-text", "Businesses and mentors can share funding, equipment or expertise."),
+  ctaText: t("businesses.cta-text", "Businesses and mentors can share funding, equipment, or expertise."),
   ctaLabel: t("businesses.cta-label", "Partner with us"),
   ctaHref: "/contact?type=business"
 }) %>
-<%- include("partials/footer", { greenWaves: true }) %>
+<%- include("partials/footer") %>

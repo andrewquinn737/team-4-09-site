@@ -16,7 +16,7 @@ const { registry, SHARED_HINTS } = require("../lib/siteText");
 const publicSite = require("./public");
 const versions = require("../lib/versions");
 const ai = require("../lib/ai");
-const { editableKeys } = require("../lib/siteText");
+const { editableKeys, DB_EDIT, SHARED_NO_EDIT } = require("../lib/siteText");
 
 const jsonBody = express.json({ limit: "200kb" });
 // The visual editor opens public pages only; these are parts of other pages or need a form sent first.
@@ -200,17 +200,40 @@ async function writeText(req, p, rows, edits, note) {
 
 router.get("/visual", (req, res) => res.redirect(`/admin/content?url=${encodeURIComponent(safePath(req.query.url))}#site`));
 
-// Current wording of the given keys, for the edit box and the AI: [{ key, kind, value, hidden, changed, fallback, page }].
+// Current wording of the given keys, for the edit box and the AI. Three kinds of key:
+//   page.key            a page's own wording (site_text, default in the template)
+//   shared.key          a shared site_text row (mission, contact details...), used on several pages
+//   db.table.id.column  text from a database record (pillar, story, project...), see DB_EDIT
+// Returns [{ key, kind, value, hidden, changed, fallback, page, canHide, canReset, hint, admin }].
+const parseDb = (k) => { const m = /^db\.([a-z_]+)\.(\d+)\.([a-z_]+)$/.exec(k); return m && DB_EDIT[m[1]] && DB_EDIT[m[1]].cols[m[3]] ? { table: m[1], id: Number(m[2]), col: m[3] } : null; };
+const parseShared = (k) => { const m = /^shared\.([a-z0-9_]+)$/.exec(k); return m && !SHARED_NO_EDIT.has(m[1]) ? m[1] : null; };
 async function describe(keys) {
   const map = editableKeys();
-  const known = [...new Set(keys)].filter((k) => map.has(k)).slice(0, 400);
-  const { rows } = await pool.query("select key, value from site_text where key = any($1)", [known]);
+  const all = [...new Set(keys)].slice(0, 400);
+  const pageKeys = all.filter((k) => map.has(k));
+  const sharedKeys = all.map(parseShared).filter(Boolean);
+  const { rows } = await pool.query("select key, value from site_text where key = any($1)", [[...pageKeys, ...sharedKeys]]);
   const have = new Map(rows.map((r) => [r.key, r.value]));
-  return known.map((k) => {
-    const { page: p, field: f } = map.get(k);
-    const hidden = have.get(k) === "";
-    return { key: k, kind: f.kind, fallback: f.fallback, value: have.has(k) && !hidden ? have.get(k) : f.fallback, hidden, changed: have.has(k), page: p.label, pageId: p.id };
-  });
+  const out = [];
+  for (const k of all) {
+    if (map.has(k)) {
+      const { page: p, field: f } = map.get(k);
+      const hidden = have.get(k) === "";
+      out.push({ key: k, kind: f.kind, fallback: f.fallback, value: have.has(k) && !hidden ? have.get(k) : f.fallback, hidden, changed: have.has(k),
+                 page: p.label, canHide: true, canReset: true });
+    } else if (parseShared(k)) {
+      const name = parseShared(k);
+      out.push({ key: k, kind: "Shared text: " + label(name), value: have.get(name) || "", hidden: false, changed: false, fallback: "",
+                 page: "Used on several pages: changing it changes it everywhere", hint: SHARED_HINTS[name] || null, canHide: false, canReset: false });
+    } else if (parseDb(k)) {
+      const d = parseDb(k), t = DB_EDIT[d.table];
+      const r = await pool.query(`select ${d.col} as v from ${d.table} where id = $1`, [d.id]); // table/column come from DB_EDIT, never the request
+      if (!r.rows.length) continue;
+      out.push({ key: k, kind: `${t.label}: ${t.cols[d.col]}`, value: r.rows[0].v || "", hidden: false, changed: false, fallback: "",
+                 page: `From the database (${t.label.toLowerCase()} record), so it changes everywhere it's shown`, admin: t.admin(d.id), canHide: false, canReset: false });
+    }
+  }
+  return out;
 }
 
 router.post("/visual/field", jsonBody, csrf, page(async (req, res) => {
@@ -222,24 +245,72 @@ router.post("/visual/field", jsonBody, csrf, page(async (req, res) => {
 // Save one or more changes: { changes: [{ key, value, hide, reset }], via: "ai" | undefined }.
 router.post("/visual/save", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
   const map = editableKeys();
-  const list = (Array.isArray(req.body.changes) ? req.body.changes : []).slice(0, 60).filter((c) => c && map.has(String(c.key)));
-  if (!list.length) return res.status(400).json({ error: "Nothing to save." });
-  const byPage = new Map();
-  for (const c of list) {
-    const { page: p } = map.get(String(c.key));
-    if (!byPage.has(p.id)) byPage.set(p.id, { p, edits: new Map() });
-    byPage.get(p.id).edits.set(String(c.key), { value: c.reset ? "" : String(c.value ?? ""), hide: !c.reset && Boolean(c.hide) });
-  }
+  const list = (Array.isArray(req.body.changes) ? req.body.changes : []).slice(0, 60).filter((c) => c && typeof c.key === "string");
   const via = req.body.via === "ai" ? "AI assistant" : "Visual editor";
+  const byPage = new Map();
   let total = 0;
+  const errors = [];
+  for (const c of list) {
+    const value = String(c.value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, 5000);
+    if (map.has(c.key)) {
+      const { page: p } = map.get(c.key);
+      if (!byPage.has(p.id)) byPage.set(p.id, { p, edits: new Map() });
+      byPage.get(p.id).edits.set(c.key, { value: c.reset ? "" : value, hide: !c.reset && Boolean(c.hide) });
+    } else if (parseShared(c.key)) {
+      const name = parseShared(c.key);
+      if (!value) { errors.push("Shared text can't be empty."); continue; }
+      const old = await pool.query("select value from site_text where key = $1", [name]);
+      if (old.rows.length && old.rows[0].value === value) continue;
+      await pool.query(`insert into site_text (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()`, [name, value]);
+      await audit(req, "update", "site_text", name, { changed: [name], was: old.rows.length ? old.rows[0].value : null, via });
+      total++;
+    } else if (parseDb(c.key)) {
+      const d = parseDb(c.key);
+      if (!value && d.col === "name" || !value && d.col === "title") { errors.push("A name or title can't be empty."); continue; }
+      const old = await pool.query(`select ${d.col} as v from ${d.table} where id = $1`, [d.id]);
+      if (!old.rows.length || (old.rows[0].v || "") === value) continue;
+      await pool.query(`update ${d.table} set ${d.col} = $2 where id = $1`, [d.id, value || null]);
+      await audit(req, "update", d.table, d.id, { column: d.col, was: old.rows[0].v, via });
+      total++;
+    }
+  }
   for (const { p, edits } of byPage.values()) {
     const { rows } = await pool.query("select key, value from site_text where key = any($1)", [p.fields.map((f) => f.key)]);
     const changed = await writeText(req, p, rows, edits, `Before a change in the ${via.toLowerCase()}`);
     if (changed.length) await audit(req, "update", "site_text", p.id, { page: p.label, changed, via });
     total += changed.length;
   }
+  if (!total && errors.length) return res.status(400).json({ error: errors[0] });
   publicSite.refresh();
-  res.json({ ok: true, changed: total, fields: await describe(list.map((c) => String(c.key))) });
+  res.json({ ok: true, changed: total, fields: await describe(list.map((c) => c.key)) });
+}));
+
+// ---- Colors (site_styles, served by routes/public.js as /site-styles.css) ----------------------
+const HEX = /^#[0-9a-fA-F]{6}$/;
+router.post("/visual/style", jsonBody, csrf, page(async (req, res) => {
+  const scope = req.body.scope === "*" ? "*" : publicSite.pagePath(req.body.scope);
+  const selector = String(req.body.selector || "").slice(0, 300);
+  if (!publicSite.SAFE_SELECTOR.test(selector)) return res.status(400).json({ error: "That part of the page can't be colored." });
+  const { rows } = await pool.query("select bg, fg from site_styles where scope = $1 and selector = $2", [scope, selector]);
+  res.json(rows[0] || { bg: null, fg: null });
+}));
+router.post("/visual/style/save", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
+  const scope = req.body.scope === "*" ? "*" : publicSite.pagePath(req.body.scope);
+  const selector = String(req.body.selector || "").slice(0, 300);
+  if (!publicSite.SAFE_SELECTOR.test(selector)) return res.status(400).json({ error: "That part of the page can't be colored." });
+  const bg = HEX.test(req.body.bg || "") ? req.body.bg : null;
+  const fg = HEX.test(req.body.fg || "") ? req.body.fg : null;
+  const old = (await pool.query("select bg, fg from site_styles where scope = $1 and selector = $2", [scope, selector])).rows[0] || null;
+  if (!bg && !fg) {
+    await pool.query("delete from site_styles where scope = $1 and selector = $2", [scope, selector]);
+  } else {
+    await pool.query(`insert into site_styles (scope, selector, label, bg, fg, updated_by) values ($1, $2, $3, $4, $5, $6)
+      on conflict (scope, selector) do update set label = excluded.label, bg = excluded.bg, fg = excluded.fg, updated_by = excluded.updated_by, updated_at = now()`,
+      [scope, selector, String(req.body.label || "").slice(0, 120) || null, bg, fg, req.session.user.id]);
+  }
+  await audit(req, "update", "site_styles", `${scope} ${selector}`.slice(0, 200), { bg, fg, was: old });
+  publicSite.refresh();
+  res.json({ ok: true, bg, fg });
 }));
 
 // Ask the AI for changes to the wording on the page in the frame. It only proposes them.

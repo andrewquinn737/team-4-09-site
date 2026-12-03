@@ -10,7 +10,7 @@
         <h2 class="footer-heading footer-brand-heading">
           <a class="footer-brand" href="/">
             <img src="/img/logo-icon.png?v=<%= v %>" alt="" width="168" height="145">
-            <span><strong><%= t("footer.sr-c", "SR&C") %></strong><%= s.org_name || "Solomon Rise & Care Association" %></span>
+            <span><strong><%= t("footer.sr-c", "SR&C") %></strong><%= ts("org_name", s.org_name || "Solomon Rise & Care Association") %></span>
           </a>
         </h2>
         <p><%= t("footer.supporting-stronger-solomon-islands-communities", "Supporting stronger Solomon Islands communities through education, basic needs, and sustainable employment.") %></p>
@@ -19,18 +19,18 @@
         <h2 class="footer-heading" id="footer-explore"><%= t("footer.explore", "Explore") %></h2>
         <ul>
           <li><a href="/"><%= t("footer.home", "Home") %></a></li>
-          <li><a href="/our-work"><%= t("footer.our-work", "Our Work") %></a></li>
+          <li><a href="/our-work"><%= t("footer.our-work", "Our work") %></a></li>
           <li><a href="/impact"><%= t("footer.impact", "Impact") %></a></li>
-          <li><a href="/about"><%= t("footer.about-us", "About Us") %></a></li>
+          <li><a href="/about"><%= t("footer.about-us", "About") %></a></li>
           <% (typeof customNav !== "undefined" ? customNav : []).filter(function (n) { return n.nav === "footer"; }).forEach(function (n) { %>
             <li><a href="/<%= n.slug %>"><%= n.label %></a></li>
           <% }) %>
         </ul>
       </nav>
       <nav aria-labelledby="footer-involved">
-        <h2 class="footer-heading" id="footer-involved"><%= t("footer.get-involved", "Get Involved") %></h2>
+        <h2 class="footer-heading" id="footer-involved"><%= t("footer.get-involved", "Get involved") %></h2>
         <ul>
-          <li><a href="/get-involved"><%= t("footer.partner-or-give", "Partner or give") %></a></li>
+          <li><a href="/get-involved"><%= t("footer.partner-or-give", "Get involved") %></a></li>
           <li><a href="/contact?type=university"><%= t("footer.university-projects", "University projects") %></a></li>
           <li><a href="/accountability"><%= t("footer.accountability", "Accountability") %></a></li>
           <li><a href="/contact"><%= t("footer.contact-us", "Contact us") %></a></li>
@@ -39,13 +39,13 @@
       <div>
         <h2 class="footer-heading"><%= t("footer.contact", "Contact") %></h2>
         <ul class="footer-contact">
-          <li><%- icon("mail", 16) %><a href="<%= s.contact_email ? "mailto:" + s.contact_email : "/contact" %>"><%= s.contact_email || "Contact us" %></a></li>
+          <li><%- icon("mail", 16) %><a href="<%= s.contact_email ? "mailto:" + s.contact_email : "/contact" %>"><%= s.contact_email ? ts("contact_email", s.contact_email) : t("footer.contact-us", "Contact us") %></a></li>
           <% if (s.contact_phones) { %>
             <li>
               <%- icon("phone", 16) %>
               <span>
                 <% s.contact_phones.split("·").forEach(function (phone) { %>
-                  <span class="footer-phone"><%= phone.trim() %></span>
+                  <span class="footer-phone"><%= ts("contact_phones", phone.trim()) %></span>
                 <% }) %>
               </span>
             </li>
@@ -53,18 +53,18 @@
           <li><%- icon("pin", 16) %><span><%= t("footer.honiara-solomon-islands", "Honiara, Solomon Islands") %></span></li>
         </ul>
         <% if (s.facebook_url || s.instagram_url) { %>
-          <ul class="footer-social" aria-label="SRCA on social media">
+          <ul class="footer-social" aria-label="SR&amp;C on social media">
             <% if (s.facebook_url) { %><li><a href="<%= s.facebook_url %>" rel="noopener" target="_blank"><%- icon("facebook", 18) %><%= t("footer.facebook", "Facebook") %></a></li><% } %>
             <% if (s.instagram_url) { %><li><a href="<%= s.instagram_url %>" rel="noopener" target="_blank"><%- icon("instagram", 18) %><%= t("footer.instagram", "Instagram") %></a></li><% } %>
           </ul>
         <% } %>
       </div>
     </div>
-    <p class="footer-disclosure"><%= t("footer.content-marked-sample-and-the", "Content marked \"sample\" and the illustrations are placeholders until SRCA provides its own text and photos.") %></p>
+    <p class="footer-disclosure"><%= t("footer.content-marked-sample-and-the", "Content marked \"sample\" and the illustrations are placeholders until SR&C provides its own text and photos.") %></p>
     <div class="footer-bottom">
-      <p>© <%= new Date().getFullYear() %> <%= s.org_name || "Solomon Rise & Care Association" %>.</p>
-      <a class="footer-privacy" href="/privacy"><%= t("footer.privacy", "Privacy policy") %></a>
-      <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.staff-login", "Staff login") %></a>
+      <p>© <%= new Date().getFullYear() %> <%= ts("org_name", s.org_name || "Solomon Rise & Care Association") %>.</p>
+      <a class="footer-privacy" href="/privacy"><%= t("footer.privacy", "Privacy Policy") %></a>
+      <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.admin-login", "Admin Login") %></a>
     </div>
   </div>
 </footer>

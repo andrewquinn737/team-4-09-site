@@ -22,6 +22,8 @@ app.locals.imgSize = require("./lib/imgsize").size; // link-preview image sizes
 app.locals.v = Date.now().toString(36);
 // Editable wording (see routes/public.js); outside the public site it just shows the default.
 app.locals.t = (key, fallback) => fallback;
+app.locals.e = (table, row, col, shown) => (shown !== undefined ? shown : row && row[col]); // database text (visual editor marks it)
+app.locals.ts = (key, shown) => (shown !== undefined ? shown : undefined);                  // shared site text
 app.locals.customNav = [];
 app.locals.photo = (file, fallback) => file;
 // Safe small-markdown text (paragraphs, lists, **bold**, links) for admin-written text.
@@ -113,7 +115,7 @@ async function start() {
   app.use("/admin", require("./routes/admin"));
 
   // 404 and error pages.
-  app.use((req, res) => res.status(404).render("error", { title: "Page not found", message: "We couldn't find that page." }));
+  app.use((req, res) => res.status(404).render("error", { title: "Page not found", message: "We couldn’t find that page." }));
   app.use((err, req, res, next) => {
     console.error(err);
     res.status(500).render("error", { title: "Something went wrong", message: "Please try again in a moment." });
