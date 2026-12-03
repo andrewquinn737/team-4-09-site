@@ -103,6 +103,22 @@
     </fieldset>
   </form>
 
+
+  <% if (typeof history !== "undefined" && history.length) { %>
+    <section class="panel-card mt28">
+      <h2>Earlier versions</h2>
+      <p class="muted">Each save keeps the version before it. Restoring keeps the current one here too.</p>
+      <ol class="version-list">
+        <% history.forEach(function (h) { %>
+          <li>
+            <div><strong><%= new Date(h.saved_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) %></strong> <span class="muted">· replaced by <%= h.saved_by_name || "staff" %><%= h.note ? " · " + h.note : "" %></span></div>
+            <details><summary>What it was</summary><p class="m0"><strong><%= h.data.title %></strong> <span class="tag"><%= h.data.status === "published" ? "Live" : "Draft" %></span> <span class="muted">/<%= h.data.slug %> · <%= (h.data.blocks || []).length %> block<%= (h.data.blocks || []).length === 1 ? "" : "s" %></span></p></details>
+            <% if (canEdit) { %><form method="post" action="/admin/content/pages/<%= pg.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
   <% if (!isNew && user.role === "admin") { %>
     <form method="post" action="/admin/content/pages/<%= pg.id %>/delete" class="mt16" data-confirm="Delete the page &quot;<%= pg.title %>&quot;? This can't be undone.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">

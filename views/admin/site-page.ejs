@@ -61,6 +61,22 @@
     <% } %>
     </fieldset>
   </form>
+
+  <% if (typeof history !== "undefined" && history.length) { %>
+    <section class="panel-card mt28">
+      <h2>Earlier versions</h2>
+      <p class="muted">Each save keeps the version before it. Restoring keeps the current one here too.</p>
+      <ol class="version-list">
+        <% history.forEach(function (h) { %>
+          <li>
+            <div><strong><%= new Date(h.saved_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) %></strong> <span class="muted">· replaced by <%= h.saved_by_name || "staff" %><%= h.note ? " · " + h.note : "" %></span></div>
+            <% if (h.diffs.length) { %><details><summary><%= h.diffs.length %> difference<%= h.diffs.length === 1 ? "" : "s" %> from now</summary><ul class="version-diffs"><% h.diffs.slice(0, 20).forEach(function (d) { %><li><span class="muted"><%= d.label %>:</span> <%= d.was %></li><% }) %></ul></details><% } else { %><p class="muted m0">Same as now.</p><% } %>
+            <% if (canEdit) { %><form method="post" action="/admin/content/page/<%= page.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  <% } %>
 </div>
 <script src="/js/mfa.js?v=<%= v %>" defer></script>
 <%- include("../partials/admin-footer") %>
