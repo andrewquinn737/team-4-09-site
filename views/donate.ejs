@@ -7,10 +7,10 @@
   var isOther = values.amount === "other" || (values.amount && presetAmounts.indexOf(values.amount) === -1);
   var toGoal = campaign && values.campaign === String(campaign.id);
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroBack: { href: "/give", label: "Give" },
+  heroBack: "/give",
   heroEyebrow: "Give online",
   heroTitle: toGoal ? "Help reach the goal: " + campaign.title : "Your gift, put to work by local hands.",
   heroLead: "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
