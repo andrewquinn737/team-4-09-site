@@ -24,6 +24,8 @@ app.locals.v = Date.now().toString(36);
 app.locals.t = (key, fallback) => fallback;
 app.locals.customNav = [];
 app.locals.photo = (file, fallback) => file;
+// Safe small-markdown text (paragraphs, lists, **bold**, links) for admin-written text.
+app.locals.richText = require("./lib/siteText").richText;
 
 // Health check for the load balancer and Beanstalk: fast, no database, no redirects.
 app.get("/health", (req, res) => res.json({ status: "ok" }));

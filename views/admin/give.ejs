@@ -15,7 +15,7 @@
 
   <div class="db-head mt28">
     <h2 class="admin-subtitle m0">Gift options</h2>
-    <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/giving_levels/new"><%- icon("edit", 16) %>Add a gift option</a><% } %>
+    <% if (canEdit) { %><a class="btn btn-small" href="/admin/records/giving_levels/new"><%- icon("edit", 16) %>Add a gift option</a><% } %>
   </div>
   <div class="table-wrap mt12"><table>
     <thead><tr><th>Amount</th><th>Name</th><th>What it pays for</th><th>Area</th><th>Showing</th><th>Gifts</th><% if (canEdit) { %><th></th><% } %></tr></thead>
@@ -29,7 +29,7 @@
           <td><%= g.pillar || "—" %></td>
           <td><%= g.active ? "Yes" : "No" %></td>
           <td><%= g.gifts %></td>
-          <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/giving_levels/edit?pk=<%= g.id %>">Edit</a></td><% } %>
+          <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/records/giving_levels/<%= g.id %>">Edit</a></td><% } %>
         </tr>
       <% }) %>
     </tbody>
@@ -37,7 +37,7 @@
 
   <div class="db-head mt28">
     <h2 class="admin-subtitle m0">Goals</h2>
-    <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/campaigns/new"><%- icon("edit", 16) %>Add a goal</a><% } %>
+    <% if (canEdit) { %><a class="btn btn-small" href="/admin/records/campaigns/new"><%- icon("edit", 16) %>Add a goal</a><% } %>
   </div>
   <div class="table-wrap mt12"><table>
     <thead><tr><th>Goal</th><th>Raised</th><th>Donors</th><th>Ends</th><th>Showing</th><% if (canEdit) { %><th></th><% } %></tr></thead>
@@ -50,7 +50,7 @@
           <td><%= c.donor_count %></td>
           <td class="nowrap"><%= c.ends_on ? new Date(c.ends_on).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—" %></td>
           <td><%= c.active ? "Yes" : "No" %></td>
-          <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/db/t/campaigns/edit?pk=<%= c.id %>">Edit</a></td><% } %>
+          <% if (canEdit) { %><td><a class="btn btn-ghost btn-small" href="/admin/records/campaigns/<%= c.id %>">Edit</a></td><% } %>
         </tr>
       <% }) %>
     </tbody>

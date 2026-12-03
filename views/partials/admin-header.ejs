@@ -15,11 +15,14 @@
       { href: "/admin/reports", label: "Reports", icon: "chart" } ] },
     { title: "Giving", items: [
       { href: "/admin/donations", label: "Donations", icon: "heart" },
-      { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns"] } ] },
+      { href: "/admin/give", label: "Giving", icon: "heart-handshake", also: ["/admin/db/t/giving_levels", "/admin/db/t/campaigns", "/admin/records/giving_levels", "/admin/records/campaigns"] } ] },
     { title: "Website", items: [
       { href: "/admin/content", label: "Pages & stories", icon: "news", also: ["/admin/db/t/updates", "/admin/db/t/site_text", "/admin/db/t/pages"] },
+      { href: "/admin/photos", label: "Photos", icon: "image", also: ["/admin/db/t/photos"] },
       { href: "/admin/projects", label: "Projects", icon: "pin", also: ["/admin/db/t/projects", "/admin/db/t/businesses"] },
-      { href: "/admin/db/t/partners", label: "Partners", icon: "users" } ] },
+      { href: "/admin/records/people", label: "Board & team", icon: "people" },
+      { href: "/admin/records/partners", label: "Partners", icon: "users", also: ["/admin/db/t/partners"] },
+      { href: "/admin/records/documents", label: "Documents", icon: "file", also: ["/admin/db/t/documents"] } ] },
     { title: "Outreach", items: [
       { href: "/admin/email", label: "Email", icon: "mail", badge: nav.emailsFailed, alert: nav.emailsFailed },
       { href: "/admin/social", label: "Social media", icon: "chart" } ] },

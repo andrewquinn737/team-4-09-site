@@ -1,0 +1,53 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var TABS = { all: "All", consent: "Need guardian consent", withdrawn: "Withdrawn", uploaded: "Uploaded here" };
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <h1 class="admin-title mt8">Photos</h1>
+  <p class="muted">Every photo the website can use. A photo is shown to the public only when it's <strong>published</strong> and, if it shows anyone under 18, a <strong>parent or guardian's consent is recorded</strong>. Withdrawing a photo removes it from every page and link preview within a minute.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <nav class="tab-row" aria-label="Filter photos">
+    <% Object.keys(TABS).forEach(function (k) { %><a class="tab-link<%= show === k ? " is-active" : "" %>" href="/admin/photos?show=<%= k %>"<%- show === k ? ' aria-current="page"' : "" %>><%= TABS[k] %> <span class="tab-count"><%= counts[k] %></span></a><% }) %>
+  </nav>
+
+  <% if (!photos.length) { %><p class="muted mt16">No photos here.</p><% } %>
+  <ul class="photo-grid">
+    <% photos.forEach(function (p) { var ok = showable(p); %>
+      <li class="photo-tile<%= ok ? "" : " is-hidden" %>">
+        <a href="/admin/photos/<%= p.id %>">
+          <img src="/img/photos/<%= p.file %>?v=<%= v %>" alt="" loading="lazy">
+          <span class="photo-tile-text">
+            <strong><%= p.caption || p.alt_text %></strong>
+            <span class="muted"><%= PLACEMENTS[p.placement] || p.placement %><%= p.pillar_name ? " · " + p.pillar_name : "" %></span>
+            <span class="photo-tags">
+              <% if (p.status === "withdrawn") { %><span class="tag tag-rejected">Withdrawn</span>
+              <% } else if (p.shows_children && !p.guardian_consent) { %><span class="tag tag-pending">Needs guardian consent</span>
+              <% } else { %><span class="tag tag-approved">Can be shown</span><% } %>
+              <% if (p.shows_children && p.guardian_consent) { %><span class="tag">Children · consent recorded</span><% } %>
+            </span>
+          </span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+
+  <% if (canEdit) { %>
+    <section class="panel-card mt28" id="upload">
+      <h2>Upload a photo</h2>
+      <form class="form" method="post" action="/admin/photos/new">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <%- include("../partials/photo-picker", { pickName: "", pickCurrent: null, pickPhotos: [], pickId: "lib", pickNoSelect: true, pickUpload: upload }) %>
+        <div class="form-pair mt8">
+          <div class="field"><label for="placement">Use it for</label><select id="placement" name="placement"><% Object.keys(PLACEMENTS).forEach(function (k) { %><option value="<%= k %>"><%= PLACEMENTS[k] %></option><% }) %></select></div>
+          <div class="field"><label for="pillar_id">Pillar <span class="muted">(for pillar page galleries)</span></label><select id="pillar_id" name="pillar_id"><option value="">None</option><% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select></div>
+        </div>
+        <button class="btn" type="submit">Save photo</button>
+      </form>
+    </section>
+  <% } %>
+</div>
+<script src="/js/uploader.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

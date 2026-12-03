@@ -315,6 +315,14 @@ router.get("/", requireLogin, page(async (req, res) => {
 // ---- Pages & stories: edit any wording on the public site, build new pages, and the
 // news stories. All in routes/admin-site.js.
 router.use("/content", requireLogin, require("./admin-site"));
+// Friendly editors: board & team, partners, gift options, goals, documents: routes/admin-records.js
+router.use("/records", requireLogin, require("./admin-records"));
+// Photo library with consent records: routes/admin-photos.js
+router.use("/photos", requireLogin, require("./admin-photos"));
+// Story editor (draft, preview, publish, versions): routes/admin-stories.js
+router.use("/stories", requireLogin, require("./admin-stories"));
+// Photo and PDF uploads (JSON endpoints used by the pickers): routes/admin-files.js
+router.use("/files", requireRole("editor"), require("./admin-files"));
 
 // ---- Give page: gift options, goals and the Give page's own wording -----------------------
 // (Online gifts themselves are under Donations: routes/admin-donations.js.)

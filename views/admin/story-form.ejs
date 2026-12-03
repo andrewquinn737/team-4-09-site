@@ -1,0 +1,106 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var isNew = !story.id;
+  var action = isNew ? "/admin/stories/new" : "/admin/stories/" + story.id;
+  function err(k) { return errors[k] ? '<p class="field-error" role="alert">' + String(errors[k]).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</p>" : ""; }
+  function when(d) { return new Date(d).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); }
+  var live = story.status === "published";
+  var previewImg = story.photo && !photoHidden ? "/img/photos/" + story.photo : "/img/og-default.jpg";
+%>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/content#stories" }) %>
+  <div class="db-head mt8">
+    <h1 class="admin-title m0"><%= isNew ? "New story" : story.title %></h1>
+    <% if (!isNew) { %>
+      <div class="btn-row">
+        <span class="tag tag-<%= live ? "approved" : "pending" %>"><%= live ? "Live" : "Draft" %></span>
+        <a class="btn btn-ghost btn-small" href="/stories/preview/<%= story.id %>" target="_blank" rel="noopener"><%= live ? "View story ↗" : "Preview draft ↗" %></a>
+      </div>
+    <% } %>
+  </div>
+  <p class="muted">A published story shows on <strong>Our Work</strong>, on its <strong>pillar page</strong>, and the newest one on <strong>Home</strong>. It also gets its own page to share. Save as a draft to check it first: drafts are only visible to signed-in staff.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (Object.keys(errors).length) { %><p class="alert" role="alert">Please fix the highlighted parts. Nothing was saved.</p><% } %>
+  <% if (photoHidden) { %><p class="alert" role="alert">This story's photo is hidden from the public (withdrawn, or it shows children without recorded consent), so the story shows its illustration instead. Record consent in <a href="/admin/photos">Photos</a> or choose another photo.</p><% } %>
+
+  <form class="form story-form" method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset <%= canEdit ? "" : "disabled" %>>
+    <div class="story-grid">
+      <section class="panel-card">
+        <h2>The story</h2>
+        <div class="field"><label for="title">Title</label><input id="title" name="title" required maxlength="140" value="<%= story.title %>"><%- err("title") %>
+          <% if (slug) { %><p class="muted site-text-hint">Its page: /stories/<%= slug %></p><% } %></div>
+        <div class="field"><label for="summary">Summary <span class="muted">(1–2 sentences: shown on story cards and in Facebook/WhatsApp link previews)</span></label>
+          <textarea id="summary" name="summary" rows="3" maxlength="320" required><%= story.summary %></textarea><%- err("summary") %></div>
+        <div class="field"><label for="body">Full story <span class="muted">(optional)</span></label>
+          <textarea id="body" name="body" rows="14" maxlength="20000"><%= story.body %></textarea>
+          <p class="muted site-text-hint">Leave a blank line between paragraphs. <code>**bold**</code>, <code>[words](/give)</code> for a link, <code>- </code> at the start of lines for a list, <code>## </code> for a small heading.</p></div>
+      </section>
+
+      <div class="story-side">
+        <section class="panel-card">
+          <h2>Publishing</h2>
+          <div class="field"><label for="status">Status</label>
+            <select id="status" name="status"><option value="draft" <%= live ? "" : "selected" %>>Draft (staff only)</option><option value="published" <%= live ? "selected" : "" %>>Published on the website</option></select></div>
+          <div class="field"><label for="published_on">Date</label><input id="published_on" name="published_on" type="date" value="<%= story.published_on %>" required><%- err("published_on") %>
+            <p class="muted site-text-hint">A future date keeps it hidden until that day, even when published.</p></div>
+          <div class="field"><label for="pillar_id">Pillar</label>
+            <select id="pillar_id" name="pillar_id"><option value="">None</option><% pillars.forEach(function (p) { %><option value="<%= p.id %>" <%= story.pillar_id === p.id ? "selected" : "" %>><%= p.name %></option><% }) %></select></div>
+        </section>
+        <section class="panel-card mt16">
+          <h2>Photo</h2>
+          <%- include("../partials/photo-picker", { pickName: "photo", pickCurrent: story.photo, pickPhotos: photos, pickLabel: "Story photo", pickId: "story-photo", pickUpload: upload }) %>
+          <%- err("photo") %><%- err("np") %>
+          <div class="field mt8"><label for="art">Illustration when there's no photo</label>
+            <select id="art" name="art"><% Object.keys(ART).forEach(function (k) { %><option value="<%= k %>" <%= story.art === k ? "selected" : "" %>><%= ART[k] %></option><% }) %></select></div>
+        </section>
+      </div>
+    </div>
+    <% if (canEdit) { %>
+      <div class="sticky-save"><button class="btn" type="submit"><%= isNew ? "Save story" : "Save changes" %></button><a class="btn btn-ghost" href="/admin/content#stories">Cancel</a></div>
+    <% } %>
+    </fieldset>
+  </form>
+
+  <% if (!isNew) { %>
+    <div class="two-col mt28">
+      <section class="panel-card">
+        <h2>Link preview</h2>
+        <p class="muted">Roughly how the story looks when it's shared on Facebook or WhatsApp (after saving).</p>
+        <div class="og-card">
+          <img src="<%= previewImg %>" alt="" loading="lazy">
+          <div class="og-card-text"><span class="og-card-site"><%= (siteUrl || "").replace(/^https?:\/\//, "") %></span><strong><%= story.title %></strong><span><%= story.summary %></span></div>
+        </div>
+      </section>
+      <section class="panel-card">
+        <h2>Earlier versions</h2>
+        <% if (!history.length) { %><p class="muted">None yet. Each time the story is saved, the version before is kept here.</p><% } else { %>
+          <ol class="version-list">
+            <% history.forEach(function (h) { %>
+              <li>
+                <div><strong><%= when(h.saved_at) %></strong> <span class="muted">· replaced by <%= h.saved_by_name || "staff" %><%= h.note ? " · " + h.note : "" %></span></div>
+                <details><summary>What it said</summary>
+                  <p class="m0"><strong><%= h.data.title %></strong> <span class="tag"><%= h.data.status === "published" ? "Live" : "Draft" %></span></p>
+                  <p class="muted"><%= h.data.summary %></p>
+                  <% if (h.data.body) { %><p class="version-body"><%= String(h.data.body).slice(0, 600) %><%= String(h.data.body).length > 600 ? "…" : "" %></p><% } %>
+                </details>
+                <% if (canEdit) { %><form method="post" action="/admin/stories/<%= story.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
+              </li>
+            <% }) %>
+          </ol>
+        <% } %>
+      </section>
+    </div>
+    <% if (user.role === "admin") { %>
+      <form method="post" action="/admin/stories/<%= story.id %>/delete" class="mt16" data-confirm="Delete the story &quot;<%= story.title %>&quot;? It disappears from the website. (A copy stays in the version history.)">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-outline btn-small" type="submit">Delete story</button>
+      </form>
+    <% } %>
+  <% } %>
+</div>
+<script src="/js/uploader.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

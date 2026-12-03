@@ -77,6 +77,24 @@ const OG_SOURCE = {
 // Admin > Site calls this after a save so the change shows at once instead of within a minute.
 router.refresh = () => { chrome.at = 0; };
 
+// Photos and PDFs uploaded in the admin (lib/files.js). Built-in files in public/ are served
+// first by express.static; these routes only run when no such file exists. A withdrawn
+// uploaded photo, or one showing children without consent, is only shown to signed-in staff.
+router.get("/img/photos/:name([a-z0-9][a-z0-9._-]+)", page(async (req, res, next) => {
+  const f = await require("../lib/files").get(req.params.name);
+  if (!f || f.kind !== "photo") return next();
+  const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (!staff && res.locals.photo(f.name, null) === null) return next();
+  res.set({ "Content-Type": f.mime, "Cache-Control": staff ? "private, no-store" : "public, max-age=604800" });
+  res.end(f.bytes);
+}));
+router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, next) => {
+  const f = await require("../lib/files").get(req.params.name);
+  if (!f || f.kind !== "document") return next();
+  res.set({ "Content-Type": f.mime, "Cache-Control": "public, max-age=86400", "Content-Disposition": `inline; filename="${f.name}"` });
+  res.end(f.bytes);
+}));
+
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
   { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
@@ -106,11 +124,19 @@ const publishedPhotos = (preferred, placement, count) => pool.query(
    order by array_position($1::text[], file) nulls last, sort_order
    limit $3`, [preferred, placement, count]);
 
-async function newsUpdates(limit) {
-  const { rows } = await pool.query(`select u.title, u.summary, u.art, u.photo, p.name as pillar_name, p.slug as pillar_slug
-    from updates u left join pillars p on p.id = u.pillar_id
-    order by u.published_on desc, u.id desc limit $1`, [limit]);
-  return withStoryUrls(rows);
+// Stories the public may see: published, dated today or earlier. A story's photo is left out
+// (its illustration shows instead) when that photo is withdrawn or shows children without consent.
+const STORY_LIVE = "u.status = 'published' and u.published_on <= current_date";
+const STORY_PHOTO = `case when sp.id is null or (sp.status = 'published' and (not sp.shows_children or sp.guardian_consent))
+  then u.photo end as photo`;
+async function newsUpdates(limit, pillarId = null) {
+  const { rows } = await pool.query(`select u.title, u.summary, u.art, ${STORY_PHOTO}, p.name as pillar_name, p.slug as pillar_slug
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
+    where ${STORY_LIVE} and ($2::int is null or u.pillar_id = $2)
+    order by u.published_on desc, u.id desc limit $1`, [limit, pillarId]);
+  // Story pages are keyed by title, so look up all live titles to link each card correctly.
+  const slugs = new Set((await publishedStories()).map((s) => s.slug));
+  return rows.map((u) => ({ ...u, storyUrl: slugs.has(slugify(u.title)) ? `/stories/${slugify(u.title)}` : null }));
 }
 
 router.get("/", page(async (req, res) => {
@@ -121,7 +147,8 @@ router.get("/", page(async (req, res) => {
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
   ]);
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows });
+  const latestStory = (await newsUpdates(1))[0] || null;
+  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestStory });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -161,7 +188,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, photos] = await Promise.all([
+  const [projects, results, stories, photos] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -174,10 +201,11 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                 ) photo on true
                 where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
+    newsUpdates(3, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, stories, photos: photos.rows });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -187,21 +215,11 @@ const STORY_OG = { "update-water-tank.jpg": "/img/og/water-tanks.jpg", "update-h
 
 // ---- Stories: one shareable page per news story (the "updates" table) ----------------------
 const slugify = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-function withStoryUrls(updates) {
-  const storySlugs = new Set();
-  return updates.map((update) => {
-    const slug = slugify(update.title);
-    // The story route resolves a shared slug to the newest matching update.
-    const storyUrl = slug && !storySlugs.has(slug) ? `/stories/${slug}` : null;
-    storySlugs.add(slug);
-    return { ...update, storyUrl };
-  });
-}
 async function publishedStories() {
-  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.photo, u.published_on,
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.body, u.photo_alt, ${STORY_PHOTO}, u.published_on,
       p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
-    from updates u left join pillars p on p.id = u.pillar_id
-    where u.published_on <= current_date
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo
+    where ${STORY_LIVE}
     order by u.published_on desc, u.id desc`);
 
   // Each slug belongs to the newest published article with that title.
@@ -219,6 +237,22 @@ function relatedStories(stories, article) {
   const samePillar = (story) => article.pillar_slug && story.pillar_slug === article.pillar_slug;
   return [...others.filter(samePillar), ...others.filter((story) => !samePillar(story))].slice(0, 3);
 }
+
+// Staff preview of any story, including drafts and scheduled ones (Admin > Stories > Preview).
+router.get("/stories/preview/:id(\\d+)", page(async (req, res, next) => {
+  const u = req.session && req.session.user;
+  if (!u || u.role === "field") return next();
+  // The photo follows the public rule too, so the preview shows exactly what visitors will see.
+  const { rows } = await pool.query(`select u.id, u.title, u.summary, u.body, u.photo_alt, ${STORY_PHOTO}, u.published_on, u.status,
+      u.published_on > current_date as scheduled, p.slug as pillar_slug, p.name as pillar, p.icon as pillar_icon, p.summary as pillar_summary
+    from updates u left join pillars p on p.id = u.pillar_id left join photos sp on sp.file = u.photo where u.id = $1`, [req.params.id]);
+  const story = rows[0];
+  if (!story) return next();
+  story.slug = slugify(story.title);
+  if (story.status === "published" && !story.scheduled && (await publishedStories()).some((s) => s.id === story.id)) return res.redirect(`/stories/${story.slug}`);
+  res.set("Cache-Control", "no-store");
+  res.render("story", { title: story.title, story, more: [], preview: true, pageDescription: story.summary, ogType: "article" });
+}));
 
 router.get("/stories/:slug", page(async (req, res, next) => {
   const stories = await publishedStories();

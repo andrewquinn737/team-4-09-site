@@ -24,7 +24,7 @@ const label = (k) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 router.get("/", page(async (req, res) => {
   const reg = registry();
   const [stories, text, pages] = await Promise.all([
-    pool.query(`select u.id, u.title, u.summary, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
+    pool.query(`select u.id, u.title, u.summary, u.status, u.published_on > current_date as scheduled, to_char(u.published_on, 'YYYY-MM-DD') as published_on, p.name as pillar
                 from updates u left join pillars p on p.id = u.pillar_id order by u.published_on desc, u.id desc`),
     pool.query("select key, value, updated_at from site_text order by key"),
     pool.query(`select pg.id, pg.slug, pg.title, pg.status, pg.nav, pg.updated_at, u.name as updated_by
