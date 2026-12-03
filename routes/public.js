@@ -43,9 +43,9 @@ router.use(page(async (req, res, next) => {
 
 // Inquiry types offered on Get Involved; each path ends at the contact form with the type set.
 const INQUIRY_PATHS = [
-  { type: "donor", href: "/give", title: "Donors", cta: "Give now", icon: "heart", body: "Give once or monthly and see exactly what your gift supports in our results and annual reports." },
   { type: "university", title: "Universities", cta: "Start as a university", icon: "cap", body: "Bring a student team to a real problem on our University Project Board, with funding released at milestones." },
   { type: "business", title: "Businesses", cta: "Start as a business", icon: "briefcase", body: "Partner on a community business, offer expertise or mentoring, or donate equipment and services." },
+  { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families and congregations can fund a whole water system, home repair or school term, and get reports from that exact project." },
 ];
 
 // Headline numbers for Home, from approved field entries (projects with results,
@@ -303,11 +303,7 @@ router.get("/accountability", page(async (req, res) => {
   res.render("accountability", { title: "Accountability", ogImage: "/img/og/field-officers.jpg", text, documents: docs.rows });
 }));
 
-router.get("/get-involved", (req, res) => {
-  res.render("get-involved", { title: "Get Involved", ogImage: "/img/og/work-in-progress.jpg", paths: INQUIRY_PATHS });
-});
-
-// ---- Give: what a gift does, the current goal, and how to give ----------------------------
+// ---- Get Involved and giving --------------------------------------------------------------
 async function activeCampaign() {
   const { rows } = await pool.query(`select c.*, pr.name as project from campaigns c left join projects pr on pr.id = c.project_id
     where c.active and (c.ends_on is null or c.ends_on >= current_date) order by c.updated_at desc limit 1`);
@@ -318,20 +314,28 @@ async function activeCampaign() {
 const rangeFor = (amount) => (amount < 100 ? "under_100" : amount < 500 ? "100_499" : amount < 1000 ? "500_999"
   : amount < 5000 ? "1000_4999" : amount < 25000 ? "5000_24999" : "25000_plus");
 
-router.get("/give", page(async (req, res) => {
-  const [levels, campaign, text, stats, latest] = await Promise.all([
+// Get Involved: ways to partner, proof that gifts work, the current goal, and giving.
+router.get("/get-involved", page(async (req, res) => {
+  const [levels, campaign, text, stats] = await Promise.all([
     pool.query(`select g.id, g.amount, g.title, g.description, p.slug as pillar_slug, p.name as pillar, p.theme as pillar_theme
                 from giving_levels g left join pillars p on p.id = g.pillar_id where g.active order by g.sort_order, g.amount`),
     activeCampaign(),
     siteText(),
     headline(),
-    recentResults(3),
   ]);
-  res.render("give", {
-    title: "Give", ogImage: "/img/og/wash-station.jpg", levels: levels.rows, campaign, text, stats, latest,
-    pageDescription: "Fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
+  res.render("get-involved", {
+    title: "Get Involved", ogImage: "/img/og/wash-station.jpg", paths: INQUIRY_PATHS,
+    levels: levels.rows, campaign, text, stats,
+    pageDescription: "Partner with SRCA or give to fund clean water, safe homes, schooling and local jobs in the Solomon Islands. See exactly what every gift achieves.",
   });
 }));
+
+// The old Give page is now the giving section of Get Involved. Links already out there
+// (Facebook posts and the Page button, emails, printed material) keep working.
+router.get("/give", (req, res) => {
+  const q = req.originalUrl.indexOf("?");
+  res.redirect(301, "/get-involved" + (q >= 0 ? req.originalUrl.slice(q) : "") + "#give");
+});
 
 // ---- Online giving: choose a gift here, pay on Stripe's secure page (lib/payments.js) -------
 async function donateOptions() {

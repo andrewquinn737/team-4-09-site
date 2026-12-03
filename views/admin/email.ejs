@@ -47,7 +47,7 @@
 
   <section class="panel-card mt16">
     <h2 class="admin-subtitle m0">Send an update to subscribers</h2>
-    <p class="muted"><%= subscribers %> <%= subscribers === 1 ? "person has" : "people have" %> asked for updates. A short monthly email works best: one result with a number, one story, and one way to help (link to <a href="/give" target="_blank">the Give page</a>). Each email starts with "Hi (first name)," and ends with SRCA's postal address and an unsubscribe link, as the law requires.</p>
+    <p class="muted"><%= subscribers %> <%= subscribers === 1 ? "person has" : "people have" %> asked for updates. A short monthly email works best: one result with a number, one story, and one way to help (link to <a href="/get-involved#give" target="_blank">Get Involved</a>). Each email starts with "Hi (first name)," and ends with SRCA's postal address and an unsubscribe link, as the law requires.</p>
     <% if (isAdmin) { %>
       <form method="post" action="/admin/email/newsletter" class="form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">

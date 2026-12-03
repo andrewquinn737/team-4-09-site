@@ -265,7 +265,7 @@ router.get("/give", requireLogin, page(async (req, res) => {
     pool.query("select count(*)::int as n from giving_levels where active"),
   ]);
   res.render("admin/give", {
-    title: "Give page", levels: levels.rows, campaigns: campaigns.rows,
+    title: "Giving", levels: levels.rows, campaigns: campaigns.rows,
     text: text.rows.filter((t) => !RETIRED_GIVE_KEYS.includes(t.key)), online: require("../lib/payments").configured(),
   });
 }));
