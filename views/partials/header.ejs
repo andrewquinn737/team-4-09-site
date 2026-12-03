@@ -9,12 +9,17 @@
      .map(function (n) { return { href: "/" + n.slug, label: n.label, tab: n.slug }; }));
   function current(item) {
     if (item.href === "/") return path === "/";
-    if (item.tab === "about" && ["/our-businesses", "/accountability"].some(function (p) { return path === p || path.startsWith(p + "/"); })) return true;
+    if (item.tab === "about" && (path === "/staff" || ["/our-businesses", "/accountability"].some(function (p) { return path === p || path.startsWith(p + "/"); }))) return true;
     return path.startsWith(item.href);
   }
 %>
+<<<<<<< HEAD
+<body class="public-body">
+<a class="skip" href="#main">Skip to content</a>
+=======
 <body>
 <a class="skip" href="#main"><%= t("header.skip-to-content", "Skip to content") %></a>
+>>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
 <header class="site-header">
   <div class="wrap">
     <a class="lockup" href="/" aria-label="SR&amp;C home, <%= orgName %>">
@@ -23,9 +28,14 @@
       <% var cut = orgName.indexOf(" Care "); %>
       <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
+<<<<<<< HEAD
+    <a class="btn btn-sun btn-small header-give" href="/get-involved#give"><%- icon("heart", 16) %>Give</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label">Menu</span></button>
+=======
     <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %><%= t("header.get-involved", "Get Involved") %></a>
     <a class="btn btn-sun btn-small header-give-phone" href="/give/donate"><%- icon("heart", 16) %><%= t("header.give-phone", "Give") %></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label"><%= t("header.menu", "Menu") %></span></button>
+>>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>

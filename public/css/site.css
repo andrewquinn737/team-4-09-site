@@ -301,15 +301,6 @@ body { background: var(--paper); }
 .site-header .lockup-name { display: block; font-size: .92rem; max-width: none; }
 .lockup-name > span { display: block; white-space: nowrap; }
 
-@media (max-width: 419px) {
-  .site-header .wrap { gap: 8px; padding-inline: 12px; }
-  .site-header .lockup { gap: 6px; }
-  .site-header .lockup img { height: 42px; }
-  .site-header .lockup-abbr { font-size: 1.45rem; }
-  .site-header .lockup-name { padding-left: 6px; font-size: .85rem; }
-  .site-header .menu-toggle { flex-shrink: 0; }
-}
-
 @media (min-width: 900px) {
   .site-header .wrap { min-height: 87px; }
   .site-header .lockup img { height: 68px; }
@@ -1674,7 +1665,8 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .staff-founder-photo img { width: 100%; max-height: 460px; object-fit: cover; }
 .staff-founder-photo figcaption { padding: 10px 14px; color: var(--muted); font-size: .92rem; }
 .staff-profile { padding: clamp(20px, 3vw, 32px); }
-.staff-person-photo { width: 136px; height: 136px; margin: 0 0 18px; border-radius: 50%; object-fit: cover; object-position: center; border: 4px solid var(--paper); box-shadow: var(--shadow); }
+.staff-person-photo-frame { position: relative; display: block; width: 148px; height: 148px; margin: 0 0 18px; overflow: hidden; border: 5px solid var(--paper); border-radius: 50%; box-shadow: var(--shadow); }
+.staff-person-photo { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center; transform: scale(1.24); }
 .staff-profile .eyebrow { margin: 0 0 8px; color: var(--lagoon); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .staff-profile h3 { margin: 0 0 10px; font-size: 1.4rem; }
 .staff-profile p:not(.eyebrow) { margin: 0 0 14px; }
@@ -2169,6 +2161,8 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 @media (max-width: 899.98px) {
   .site-nav .nav-cta a { gap: 8px; }
 }
+<<<<<<< HEAD
+=======
 /* Phones: the name lockup needs the room, so Give lives in the menu there. */
 /* Phones: the name lockup needs the room, so a short "Give" button replaces Get Involved. */
 .header-give-phone { display: none; }
@@ -2178,6 +2172,7 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
   .header-give-phone svg { flex-shrink: 0; }
 }
 
+>>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
 /* ---------- Give page ---------- */
 .campaign-card { display: grid; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
 @media (min-width: 800px) { .campaign-card { grid-template-columns: 1.2fr 1fr; padding: 28px; } }
@@ -2846,12 +2841,6 @@ html { scroll-behavior: smooth; }
   outline-offset: 2px;
 }
 
-@media (max-width: 419.98px) {
-  body:has(.article-page) .site-header .lockup { min-width: 0; }
-  body:has(.article-page) .site-header .lockup-name { min-width: 0; overflow-wrap: anywhere; }
-  body:has(.article-page) .site-header .lockup-name > span { white-space: normal; }
-}
-
 @media (min-width: 720px) {
   .article-hero-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .field-update .r-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3053,6 +3042,111 @@ html:has(> body.auth-body) { background: #0C1F33; }
 
 .admin-body .form.project-form { max-width: none; }
 
+<<<<<<< HEAD
+/* Public phone and tablet layouts share the desktop navigation breakpoint. */
+@media (max-width: 899.98px) {
+  .public-body {
+    --mobile-gutter: clamp(16px, 3vw, 20px);
+    --mobile-section: clamp(24px, 4vw, 32px);
+    --mobile-hero-title: clamp(1.8rem, 5vw, 2.65rem);
+    --mobile-hero-photo: clamp(180px, 51vw, 240px);
+    line-height: 1.5;
+  }
+
+  .public-body .wrap { padding-inline: var(--mobile-gutter); }
+  .site-header .wrap { min-height: 56px; gap: 8px; }
+  .site-header .lockup { min-width: 0; min-height: 44px; gap: 6px; }
+  .site-header .lockup img { height: 38px; }
+  .site-header .lockup-abbr { font-size: 1.25rem; }
+  .site-header .lockup-name { padding-inline-start: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+  .lockup-name > span { white-space: normal; }
+  .site-header :is(.header-give, .menu-toggle) { min-height: 44px; flex: none; }
+  .site-header .menu-toggle { justify-content: center; min-width: 44px; padding-inline: 10px; }
+  .site-nav ul { padding-inline: var(--mobile-gutter); }
+  .public-body :is(#give, #partner, #stories, #team) { scroll-margin-top: 64px; }
+
+  /* Stack the copy first, with the photo and its original transition below. */
+  :is(.home-hero, .interior-hero) { --diamond-strip: 22px; }
+  .home-hero { display: flex; flex-direction: column; }
+  .home-hero .wrap { order: -1; }
+  .interior-hero { --hero-photo-height: var(--mobile-hero-photo); --hero-wave-height: 26px; }
+  :is(.home-hero, .interior-hero) .wrap {
+    min-height: 0;
+    padding: 22px var(--mobile-gutter);
+  }
+  .interior-hero .wrap:has(.back-link) { padding-top: 6px; }
+  .interior-hero .back-link { margin-bottom: 4px; }
+  .interior-hero:has(.interior-hero-photo) .interior-hero-copy { width: auto; }
+  .home-hero .wrap::before, .interior-hero::before { opacity: .18; }
+  .interior-hero::before { --diamond-bottom: var(--hero-photo-height); }
+  .interior-hero-nophoto::before { --diamond-bottom: 0px; }
+  :is(.home-hero, .interior-hero, .article-hero) h1 {
+    font-size: var(--mobile-hero-title);
+    line-height: 1.12;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+  }
+  .public-body :is(.home-hero p, .article-summary, .lead) { font-size: 1rem; }
+  .home-hero :is(p, .eyebrow) { margin-bottom: 10px; }
+  .site-hero .btn-row { margin-top: 12px; }
+  :is(.home-hero, .interior-hero) .btn { min-height: 44px; }
+  .home-hero-photo, .article-hero-photo {
+    height: var(--mobile-hero-photo);
+    aspect-ratio: auto;
+  }
+  .home-hero-photo { height: max(220px, var(--mobile-hero-photo)); object-fit: cover; object-position: center 55%; }
+  .home-hero-wave { height: 26px; }
+  .interior-hero-photo { position: relative; inset: auto; height: var(--hero-photo-height); }
+  .interior-hero-photo img, .article-hero-photo img { object-position: center 38%; }
+  /* Keep group portraits and the field officers' faces within the shallower crops. */
+  .interior-hero-photo img:is([src*="/g-project-crew.jpg"], [src*="/g-water-tank-team.jpg"]) { object-position: center 58%; }
+  .interior-hero-photo img[src*="/about-field-officers.jpg"] { object-position: center 26%; }
+  .interior-hero-photo::after { background: linear-gradient(to bottom, var(--pillar-hero-bg), transparent 22%); }
+  .article-hero-nav { padding-block: 6px 4px; }
+  .article-hero-inner { gap: 14px; padding-bottom: 16px; }
+  .article-hero-split { grid-template-columns: minmax(0, 1fr); }
+  .article-hero-inner:not(.article-hero-split) .article-hero-copy { margin-inline: 0; text-align: left; }
+  .article-hero-inner:not(.article-hero-split) :is(.field-update-byline, .field-update-metrics) { justify-content: start; }
+
+  .public-body #main :is(.site-section, .section, .page-section),
+  .pillar-page :is(.section, .pillar-nav),
+  .home-hero ~ .page-section:is(.home-pillars, .home-impact, .home-team) {
+    padding-block: var(--mobile-section);
+  }
+  .public-body #main .site-section-tight { padding-top: 0; }
+  .public-body #main .section-heading,
+  .home-hero ~ .home-pillars .section-heading { margin-bottom: 16px; }
+  .public-body #main h2 { font-size: clamp(1.35rem, 3.6vw, 1.8rem); }
+  .public-body #main h3 { font-size: clamp(1.1rem, 2.8vw, 1.25rem); }
+  .public-body #main { overflow-wrap: anywhere; }
+  .public-body .btn { max-width: 100%; text-align: center; text-wrap: balance; }
+  .public-body .btn-row { gap: 8px; align-items: stretch; }
+  .public-body :is(.card, .share-box, .follow-box, .campaign-card, .pillar-business-copy) { padding: 16px; }
+  .public-body .card.work-update { padding: 0; }
+  .home-hero ~ .home-pillars .home-pillar-body { padding: 16px; gap: 10px; }
+  .home-hero ~ .home-pillars .home-pillar-explore { padding-top: 10px; }
+  .public-body .amount-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); }
+  .public-body .amount-chip span { min-width: 0; padding: 10px; }
+
+  .home-involved { padding-block: 20px; }
+  .home-involved-icon { width: 36px; height: 36px; }
+  .site-footer .wrap { padding-block: 22px 24px; }
+  .footer-columns { gap: 16px; }
+  .footer-brand img { width: 56px; height: 56px; }
+  .footer-login { min-height: 44px; }
+}
+
+@media (max-width: 419.98px) {
+  /* Reserve room for both header actions on phones with narrow lockups. */
+  .site-header .lockup-name { display: none; }
+}
+
+@media (max-width: 599.98px) {
+  .site-header .menu-toggle .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-columns > :is(:first-child, :last-child) { grid-column: 1 / -1; }
+}
+=======
 /* Admin > Social media: account cards side by side, refresh with the time range. */
 .social-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .social-head-actions form { margin: 0; }
@@ -3262,3 +3356,4 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .site-text-hide { font-size: .85rem; color: var(--muted); margin-top: 4px; }
 .site-text-field:has(.site-text-hide input:checked) :is(input:not([type=checkbox]), textarea) { opacity: .5; }
 .version-diffs { margin: 6px 0 0; padding-left: 18px; font-size: .875rem; display: grid; gap: 4px; }
+>>>>>>> 932c02e3fe821d092162436fe5a4449a1d79fcf2
