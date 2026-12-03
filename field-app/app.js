@@ -38,6 +38,26 @@
     var found = list.find(function (x) { return x.id === id; });
     return found ? found.name : fallback || (data.project_id ? "Project #" : "Business #") + id;
   }
+  // Header brand: the SR&C logo and the app's name.
+  function brand() {
+    return h("span", { class: "brand" }, [h("img", { src: "/field/logo.png", alt: "", width: "36", height: "35" }), h("strong", { text: "SR&C Field" })]);
+  }
+  // Which pillar an entry belongs to, for its colored edge. SRCA businesses are Job Creation.
+  function pillarOf(data) {
+    if (data.business_id) return "jobs";
+    var c = state.catalog || { projects: [] };
+    var p = c.projects.find(function (x) { return x.id === data.project_id; });
+    var name = String(p && p.pillar || "").toLowerCase();
+    return name.indexOf("educ") >= 0 ? "edu" : name.indexOf("basic") >= 0 ? "needs" : name.indexOf("job") >= 0 ? "jobs" : "none";
+  }
+  // "2026-12-03" -> "Thu 3 Dec" (and the year when it isn't this year)
+  function niceDate(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
+    if (!m) return ymd || "";
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    var out = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return d.getFullYear() === new Date().getFullYear() ? out : out + " " + d.getFullYear();
+  }
   function when(iso) {
     if (!iso) return "";
     return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -77,7 +97,7 @@
   var onLeave = null; // cleanup for the screen being left (the form's GPS watch)
   function screen(name, nodes) {
     if (onLeave) { onLeave(); onLeave = null; }
-    current = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
+    current = name; app.dataset.screen = name; app.replaceChildren.apply(app, nodes); window.scrollTo(0, 0);
   }
 
   function showLogin(message) {
@@ -113,8 +133,12 @@
       h("button", { class: "btn", type: "submit", text: "Sign in" }),
     ]);
     screen("login", [
-      h("header", { class: "bar" }, [h("strong", { text: "SR&C Field" })]),
-      h("main", { class: "page" }, [h("h1", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
+      h("header", { class: "welcome" }, [
+        h("img", { class: "welcome-logo", src: "/field/logo.png", alt: "Solomon Rise & Care Association", width: "142", height: "137" }),
+        h("h1", { text: "SR&C Field" }),
+        h("p", { text: "Record visits, people served and photos, with or without a signal." }),
+      ]),
+      h("main", { class: "page" }, [h("h2", { text: "Field staff sign in" }), h("p", { class: "muted", text: "Use the field account an SRCA admin made for you." }), form]),
     ]);
   }
 
@@ -127,15 +151,17 @@
     var photoWaiting = photos.filter(function (p) { return !p.complete && !p.failed && !heldPhoto(p); }).length;
     var photoFailed = photos.filter(function (p) { return p.failed; }).length;
     var last = await FieldDB.get("kv", "last_sync");
-    var parts = [navigator.onLine ? "Online" : "Offline"];
-    if (state.syncing) parts.push("syncing…");
-    if (waiting) parts.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload");
-    if (photoWaiting) parts.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting");
-    if (photoFailed) parts.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload");
-    if (!waiting && !photoWaiting && !photoFailed) parts.push("everything uploaded");
-    parts.push("last synced " + ago(last));
-    statusEl.textContent = parts.join(" · ");
-    statusEl.className = "status " + (navigator.onLine ? "online" : "offline");
+    var details = [];
+    if (state.syncing) details.push("Syncing now.");
+    if (waiting) details.push(waiting + " entr" + (waiting === 1 ? "y" : "ies") + " waiting to upload.");
+    if (photoWaiting) details.push(photoWaiting + " photo" + (photoWaiting === 1 ? "" : "s") + " waiting to upload.");
+    if (photoFailed) details.push(photoFailed + " photo" + (photoFailed === 1 ? "" : "s") + " couldn't upload.");
+    if (!waiting && !photoWaiting && !photoFailed) details.push("Everything is uploaded.");
+    details.push("Last synced " + ago(last) + ".");
+    var head = !navigator.onLine ? "Offline" : state.syncing ? "Uploading" : photoFailed ? "A photo needs attention" : "Online";
+    statusEl.replaceChildren(h("strong", { text: head }), " ", h("span", { text: details.join(" ") }));
+    var band = statusEl.parentNode;
+    if (band) band.className = "status " + (!navigator.onLine ? "offline" : photoFailed ? "problem" : waiting || photoWaiting || state.syncing ? "waiting" : "online");
   }
 
   function failedPhoto(e, photos) {
@@ -194,20 +220,24 @@
     var entries = state.filter === "mine" ? everything.filter(isMine) : everything;
     var photos = await FieldDB.all("photos");
     var held = await heldWork();
-    statusEl = h("p", { class: "status", role: "status" });
+    statusEl = h("p", { class: "status-text", role: "status" });
     var OUTCOME = { applied: "Reviewer used your edit", dismissed: "Reviewer kept another version", superseded: "Replaced by your newer edit" };
     var list = h("ul", { class: "entries" }, entries.map(function (e) {
       var local = photos.filter(function (p) { return p.entry_uuid === e.client_uuid; }).length;
       var count = Math.max(local, e.server_photos || 0);
       var by = isMine(e) ? "You" : (e.recorded_by_name || (e.pending_by && !e.base_version ? e.pending_by_name : null) || "SRCA staff");
       var others = (e.pending_edits || 0) - (e.sync_state === "proposed" ? 1 : 0);
-      return h("li", {}, [h("button", { class: "entry", type: "button", onclick: function () {
+      return h("li", {}, [h("button", { class: "entry pillar-" + pillarOf(e.data), type: "button", onclick: function () {
         if (heldEntry(e)) return toast(e.pending_by_name + " has an unsent change to this entry. It will upload when " + firstName(e.pending_by_name) + " signs in on this phone.");
         showForm(e);
       } }, [
         h("span", { class: "entry-main" }, [
           h("strong", { text: nameFor(e.data, e.subject) }),
-          h("small", { text: TYPES[e.data.entry_type] + " · " + e.data.entry_date + " · by " + by + (count ? " · " + count + " photo" + (count === 1 ? "" : "s") : "") + (e.data.location_source && e.data.location_source !== "gps" ? " · no GPS" : "") }),
+          h("small", { text: TYPES[e.data.entry_type] + " on " + niceDate(e.data.entry_date) + ", by " + (by === "You" ? "you" : by) }),
+          count || (e.data.location_source && e.data.location_source !== "gps") ? h("small", { class: "entry-extra", text: [
+            count ? count + " photo" + (count === 1 ? "" : "s") : null,
+            e.data.location_source && e.data.location_source !== "gps" ? "no GPS" : null,
+          ].filter(Boolean).join(", ") }) : null,
           e.updated_by_name && e.updated_by_name !== e.recorded_by_name ? h("small", { class: "muted", text: "Last changed by " + e.updated_by_name }) : null,
           others > 0 ? h("small", { class: "warn-text", text: others + " proposed edit" + (others === 1 ? "" : "s") + " from the team waiting for review" }) : null,
           e.outcome && OUTCOME[e.outcome.status] ? h("small", { class: e.outcome.status === "applied" ? "ok-text" : "muted", text: OUTCOME[e.outcome.status] + (e.outcome.status === "applied" && e.outcome.fields ? " (some of it)" : "") }) : null,
@@ -224,17 +254,19 @@
     }
     screen("home", [
       h("header", { class: "bar" }, [
-        h("strong", { text: "SR&C Field" }),
+        brand(),
         h("button", { class: "link", type: "button", text: "Sign out", onclick: signOut }),
       ]),
       h("main", { class: "page" }, [
-        statusEl,
+        h("div", { class: "status", id: "status" }, [
+          statusEl,
+          h("button", { class: "status-sync", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
+        ]),
         held.length ? h("p", { class: "note", role: "note", text: held.map(function (x) {
           return x.name + " has " + x.count + " unsent item" + (x.count === 1 ? "" : "s") + " on this phone. " +
             "They'll upload when " + firstName(x.name) + " signs in here, so they're credited to " + firstName(x.name) + ".";
         }).join(" ") }) : null,
         h("button", { class: "btn big", type: "button", text: "+ New entry", onclick: function () { showForm(null); } }),
-        h("button", { class: "btn ghost", type: "button", text: "Sync now", onclick: function () { sync(true); } }),
         h("h2", { text: "Entries" }),
         h("div", { class: "tabs", role: "group", "aria-label": "Show entries" }, [tab("all", "Everyone", everything.length), tab("mine", "Mine", everything.filter(isMine).length)]),
         h("p", { class: "muted small", text: "Anyone on the team can open and edit any entry, even offline. Edits to an entry other people are working on go to a reviewer, who chooses what to keep." }),
@@ -337,8 +369,9 @@
       return "If it doesn't come through, saving will use " + item.name + "'s saved location (approximate).";
     }
     function showGps() {
+      gpsText.className = "gps " + (gotGps ? "ok" : "wait");
       if (gotGps) {
-        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (± " + Math.round(data.gps_accuracy_m) + " m)" : "");
+        gpsText.textContent = "Location saved: " + Number(data.latitude).toFixed(5) + ", " + Number(data.longitude).toFixed(5) + (data.gps_accuracy_m != null ? " (±\u00a0" + Math.round(data.gps_accuracy_m) + "\u00a0m)" : "");
       } else {
         gpsText.textContent = (gpsProblem || "Getting your location… (outdoors works best; with no signal this can take a minute)") + " " + fallbackText();
       }
