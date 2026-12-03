@@ -1671,12 +1671,12 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 
 .about-goals .section-heading { margin-bottom: 28px; }
 
-.site-section.about-story { padding-block: clamp(32px, 5vw, 56px); }
+.site-section.about-story { padding-block: clamp(24px, 3.5vw, 40px); }
 .about-story-layout {
   display: grid;
-  gap: clamp(22px, 4vw, 48px);
+  gap: clamp(18px, 3.5vw, 40px);
 }
-.about-story-copy { max-width: 52ch; }
+.about-story-copy { max-width: 60ch; }
 .about-story-copy h2::after {
   content: "";
   display: block;
@@ -1690,22 +1690,71 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 .about-story-founders figcaption p:last-child { margin-bottom: 0; }
 .about-story .about-story-founders {
   width: 100%;
-  max-width: none;
+  max-width: 440px;
   background: var(--sand);
   border: 0;
   border-radius: var(--radius);
 }
-.about-story-founders img {
-  aspect-ratio: 4 / 3;
-  max-height: 360px;
+.about-story-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 1.8vw, 20px);
+  background: #E0F1FC;
 }
-.about-story-founders .about-story-community { object-position: center 85%; }
+.about-story-photo::before,
+.about-story-photo::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: clamp(22px, 8%, 34px);
+  background: var(--navy);
+  opacity: .10;
+  /* Fit whole tiles to the panel height so the diamond tips meet at the seams. */
+  mask: var(--hero-diamonds) left top / 100% auto no-repeat round;
+  pointer-events: none;
+}
+.about-story-photo::before { left: 0; }
+.about-story-photo::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.about-story-frame {
+  position: relative;
+  z-index: 1;
+  width: min(70%, 224px);
+  overflow: hidden;
+  border: 2px solid white;
+  border-radius: var(--radius);
+}
+.about-story-community {
+  aspect-ratio: 4 / 3;
+}
+.about-story-founders .about-story-community img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  object-position: center 85%;
+}
 .about-story-founders .about-story-portrait {
-  object-fit: contain;
-  background: #1b2024;
+  width: min(70%, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.about-story-founders .about-story-portrait img {
+  /* Align the source's off-center circular portrait inside the white rim. */
+  position: absolute;
+  top: -3%;
+  left: -5.3%;
+  width: 122%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: auto;
+  transform-origin: 45.3% 49.2%;
 }
 .about-story-founders figcaption {
-  padding: clamp(16px, 3vw, 24px);
+  padding: clamp(14px, 2vw, 20px);
   color: var(--ink);
   font-size: 1rem;
   font-weight: 400;
@@ -1725,7 +1774,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   font-size: .875rem;
 }
 @media (min-width: 860px) {
-  .about-story-layout { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); }
+  .about-story-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 
 .about-values .section-heading { margin-bottom: 24px; text-align: center; }
@@ -1787,7 +1836,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   .about-team-row .gallery { grid-template-columns: minmax(0, 1fr); }
 }
 
-.about-business-section .section-heading .eyebrow { color: var(--lagoon); }
+.about-business-section .section-heading .eyebrow { color: var(--green); }
 .staff-founder-photo { max-width: 760px; margin: 0 auto 28px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
 .staff-founder-photo img { width: 100%; max-height: 460px; object-fit: cover; }
 .staff-founder-photo figcaption { padding: 10px 14px; color: var(--muted); font-size: .92rem; }
@@ -1800,11 +1849,30 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   background: var(--paper);
   box-shadow: var(--shadow);
 }
+.staff-person-photo-frame {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #E0F1FC;
+}
+.staff-person-photo-frame-green { background: #EAF3E2; }
+.staff-person-photo-crop {
+  position: relative;
+  width: min(100%, 174px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+/* Center the 720px crop over the original portraits at (399, 381). */
 .staff-person-photo {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 872 / 768;
-  object-fit: cover;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 121.12%;
+  max-width: none;
+  height: auto;
+  transform: translate(-45.76%, -49.61%);
 }
 .staff-profile-copy { align-self: center; padding: clamp(16px, 3vw, 26px); }
 .staff-profile-copy::before {
@@ -1832,31 +1900,63 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--green-tint);
   box-shadow: var(--shadow);
 }
 .about-business-copy {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 20px;
-  padding: clamp(24px, 4vw, 44px);
+  gap: 10px;
+  padding: clamp(20px, 2.5vw, 28px);
+  padding-bottom: clamp(32px, 3vw, 40px);
 }
+.about-business-copy::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 24px;
+  background: var(--green);
+  mask: url("/img/footer-diamonds.svg") center / 28px 24px repeat-x;
+  opacity: .16;
+  pointer-events: none;
+}
+.about-business-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--green);
+}
+.about-business-copy h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  line-height: 1.2;
+}
+.about-business-copy .btn {
+  margin-top: 4px;
+  background: var(--green);
+}
+.about-business-copy .btn:hover { background: var(--navy); }
 .about-business-copy p { max-width: 34rem; margin: 0; color: var(--muted); }
-.about-business-photo { position: relative; min-height: 220px; margin: 0; }
+.about-business-photo { position: relative; min-height: 200px; margin: 0; }
 .about-business-photo img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 40%;
 }
 @media (min-width: 700px) {
   .about-business-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .about-business-photo { min-height: 300px; }
+  .about-business-photo { min-height: 0; }
 }
 
 .about-goal {
