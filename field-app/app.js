@@ -152,7 +152,7 @@
         err.textContent = ex.message; err.hidden = false;
       } finally { btn.disabled = false; btn.textContent = "Sign in"; }
     } }, [
-      h("label", { for: "email", text: "Email" }), h("input", { id: "email", name: "email", type: "email", autocomplete: "username", required: true }),
+      h("label", { for: "email", text: "Username" }), h("input", { id: "email", name: "email", type: "text", autocapitalize: "none", autocorrect: "off", spellcheck: "false", autocomplete: "username", required: true }),
       h("label", { for: "password", text: "Password" }), h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true }),
       err,
       h("button", { class: "btn", type: "submit", text: "Sign in" }),

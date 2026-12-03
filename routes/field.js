@@ -54,7 +54,7 @@ api.post("/login", wrap(async (req, res) => {
 
   const { email = "", password = "", label = "Phone" } = req.body || {};
   const user = await verifyLogin(String(email).trim(), String(password));
-  if (!user) return res.status(401).json({ error: "That email and password don't match." });
+  if (!user) return res.status(401).json({ error: "That username and password don't match." });
   if (user.role !== "field") return res.status(403).json({ error: "This account isn't a field staff account. Ask an admin to create one for you." });
   const token = crypto.randomBytes(32).toString("base64url");
   await pool.query("insert into field_devices (user_id, token_hash, label) values ($1, $2, $3)",
