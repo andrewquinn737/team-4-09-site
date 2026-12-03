@@ -93,6 +93,14 @@
   var table = document.getElementById("results-table");
   var pageSize = Number(table.getAttribute("data-limit"));
   var limit = pageSize;
+  var selectedCategory = "all";
+  var filterButtons = Array.from(document.querySelectorAll("[data-filter-btn]"));
+
+  function saveResultsState() {
+    try {
+      history.replaceState({ ...history.state, impactResults: { category: selectedCategory, limit: limit } }, "");
+    } catch { /* The current filter still works if history state is unavailable. */ }
+  }
   var rows = Array.from(table.querySelectorAll(".r-row"));
   var matchingRows = rows;
   var empty = table.querySelector(".r-empty");
@@ -123,6 +131,7 @@
     var firstNew = matchingRows[limit];
     limit = firstNew ? limit + pageSize : pageSize;
     updateTable(true);
+    saveResultsState();
     if (firstNew) linkOf(firstNew).focus({ preventScroll: true });
   });
 
@@ -134,6 +143,7 @@
     if (!row || !row.hidden) return;
     limit = matchingRows.indexOf(row) + 1;
     updateTable(true);
+    saveResultsState();
   }
 
   // Each entry opens its own page (/impact/updates/:id). The project name is the real link
@@ -147,6 +157,7 @@
   });
 
   function applyFilter(cat) {
+    selectedCategory = cat;
     var shown = 0;
     Object.keys(markers).forEach(function (id) {
       var m = markers[id];
@@ -161,7 +172,7 @@
     });
     var lc = document.getElementById("map-list-count");
     if (lc) lc.textContent = listShown;
-    document.querySelectorAll("[data-filter-btn]").forEach(function (b) {
+    filterButtons.forEach(function (b) {
       var on = b.getAttribute("data-filter-btn") === cat;
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", String(on));
@@ -171,9 +182,19 @@
     matchingRows = rows.filter(function (row) { return cat === "all" || row.getAttribute("data-cat") === cat; });
     updateStats(cat);
     updateTable();
+    saveResultsState();
   }
 
+  var savedResults = history.state?.impactResults;
+  if (savedResults && filterButtons.some(function (button) {
+    return button.getAttribute("data-filter-btn") === savedResults.category;
+  })) {
+    if (savedResults.category !== "all") applyFilter(savedResults.category);
+    limit = savedResults.limit;
+    saveResultsState();
+  }
   updateTable();
+  window.addEventListener("pagehide", saveResultsState);
 
   // Clicking a popup jumps to that place's newest row in the table and highlights it.
   el.addEventListener("click", function (e) {
@@ -189,7 +210,7 @@
   });
 
   // The pillar bar above the numbers filters the numbers, the map and the results together.
-  document.querySelectorAll("[data-filter-btn]").forEach(function (b) {
+  filterButtons.forEach(function (b) {
     b.addEventListener("click", function () { applyFilter(b.getAttribute("data-filter-btn")); });
   });
 
