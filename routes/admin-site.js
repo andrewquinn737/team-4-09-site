@@ -123,7 +123,7 @@ const BLOCKS = {
 const THEMES = { blue: "Blue", green: "Green", sun: "Yellow", coral: "Coral", navy: "Navy", sand: "Sand" };
 const NAVS = { none: "No menu", header: "Header menu", footer: "Footer (Explore list)" };
 // Web addresses the site already uses, so a new page can't hide one.
-const RESERVED = new Set(["admin", "field", "give", "impact", "impact-map", "our-work", "about", "contact", "stories", "get-involved",
+const RESERVED = new Set(["admin", "field", "give", "impact", "impact-map", "our-work", "about", "staff", "contact", "stories", "get-involved",
   "our-businesses", "accountability", "unsubscribe", "img", "css", "js", "vendor", "fonts", "health", "healthz", "sitemap.xml",
   "robots.txt", "favicon.ico", "privacy", "login", "logout", "api", "static", "public", "uploads", "home", "index"]);
 const slugify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
