@@ -36,7 +36,7 @@ const ENTRY = `
 
 router.get("/", page(async (req, res) => {
   const asked = req.query.status === "conflicts" ? "edits" : req.query.status; // old links
-  const status = ["pending", "approved", "rejected", "edits", "all"].includes(asked) ? asked : "pending";
+  const status = ["pending", "approved", "rejected", "edits", "all"].includes(asked) ? asked : "all";
   const where = status === "all" ? "" : status === "edits"
     ? "where exists (select 1 from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending')"
     : "where e.review_status = $1";
@@ -128,7 +128,12 @@ router.get("/:id(\\d+)", page(async (req, res, next) => {
     const links = share.links(res.locals.siteUrl, e.id);
     draft = { links, captions: share.captions(pub, links), photos: pub.photos };
   }
+  const [projectList, businessList] = await Promise.all([
+    pool.query("select id, name, province, status from projects order by name"),
+    pool.query("select id, name, province from businesses order by name"),
+  ]);
   res.render("admin/field-entry", { title: "Field entry", e, photos: photos.rows, pending, rows, now, fmt, labels: FE.LABELS,
+    projectList: projectList.rows, businessList: businessList.rows, editOpen: req.query.from === "edit",
     history, draft, notice: req.query.notice || null });
 }));
 
@@ -229,30 +234,49 @@ router.post("/:id(\\d+)/posted", requireRole("editor"), csrf, page(async (req, r
 
 // Correct the numbers or note. This makes a new version, so a field worker's offline edit
 // made from the old version becomes a conflict instead of silently overwriting this.
+// Edit any part of an entry: what it's about, type, date, place, numbers and note. This makes
+// a new version (recorded in the edit history), so a field worker's offline edit made from
+// the old version arrives as a proposed edit instead of silently overwriting this.
 router.post("/:id(\\d+)/edit", requireRole("editor"), csrf, page(async (req, res) => {
-  const values = FIELDS.map((k) => {
-    const v = String(req.body[k] ?? "").trim();
-    if (k === "note") return v || null;
-    return v === "" ? null : Number(v);
-  });
-  if (values.slice(0, 4).some((v) => v !== null && !(Number.isFinite(v) && v >= 0))) {
-    return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Numbers must be zero or more.")}`);
-  }
+  const back = (msg) => res.redirect(`/admin/field/${req.params.id}?from=edit&notice=${encodeURIComponent(msg)}#edit`);
   const row = (await pool.query(`select e.version, ${FE.select("e")} from field_entries e where e.id = $1`, [req.params.id])).rows[0];
   if (!row) return res.redirect("/admin/field");
-  const before = Object.fromEntries(FIELDS.map((k) => [k, row[k]]));
+  if (req.body.version && Number(req.body.version) !== row.version) return back("Someone changed this entry while you were editing. Check it, then edit again.");
   const was = FE.pick(row);
-  const after = { ...was, ...Object.fromEntries(FIELDS.map((k, i) => [k, values[i]])) };
-  const changed = FE.diff(after, was);
-  if (!changed.length) return res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Nothing changed.")}`);
-  await pool.query(`update field_entries set ${FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
-      version = version + 1, updated_at = now(), updated_by = $${FIELDS.length + 2} where id = $1`,
-    [req.params.id, ...values, req.session.user.id]);
+  const b = req.body;
+  const what = String(b.what || "");
+  const input = {
+    ...was,
+    project_id: what.startsWith("p") ? what.slice(1) : null,
+    business_id: what.startsWith("b") ? what.slice(1) : null,
+    entry_type: b.entry_type, entry_date: b.entry_date,
+    people_served: b.people_served, employees: b.employees, hours_worked: b.hours_worked, monthly_revenue: b.monthly_revenue,
+    note: b.note,
+  };
+  if (b.location === "site") {
+    input.location_source = "site";
+  } else {
+    input.location_source = "gps";
+    input.latitude = b.latitude; input.longitude = b.longitude;
+    const moved = !FE.eq(FE.normalize({ latitude: b.latitude }).latitude, was.latitude) || !FE.eq(FE.normalize({ longitude: b.longitude }).longitude, was.longitude);
+    input.gps_accuracy_m = !moved && was.location_source === "gps" ? was.gps_accuracy_m : null;
+  }
+  const { data, error } = FE.clean(input);
+  if (error) return back(error);
+  const locError = await FE.fillSiteLocation(pool, data);
+  if (locError) return back(locError);
+  if (data.entry_type === "business_metrics" && data.business_id === null) return back("Business numbers can only be recorded for a business.");
+  if (data.entry_type === "people_served" && data.project_id === null) return back("People served is recorded for projects, not businesses.");
+  const changed = FE.diff(data, was);
+  if (!changed.length) return back("Nothing changed.");
+  await pool.query(`update field_entries set ${FE.FIELDS.map((k, i) => `${k} = $${i + 2}`).join(", ")},
+      version = version + 1, updated_at = now(), updated_by = $${FE.FIELDS.length + 2} where id = $1`,
+    [req.params.id, ...FE.FIELDS.map((k) => data[k]), req.session.user.id]);
   await pool.query(`insert into field_entry_revisions (entry_id, kind, base_version, base_data, data, changed, submitted_by, edited_at, status, decided_by, decided_at)
                     values ($1, 'admin_edit', $2, $3, $4, $5, $6, now(), 'applied', $6, now())`,
-    [req.params.id, row.version, JSON.stringify(was), JSON.stringify(FE.normalize(after)), changed, req.session.user.id]);
-  await audit(req, "update", "field_entries", req.params.id, { before, after: Object.fromEntries(FIELDS.map((k, i) => [k, values[i]])) });
-  res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Saved.")}`);
+    [req.params.id, row.version, JSON.stringify(was), JSON.stringify(data), changed, req.session.user.id]);
+  await audit(req, "update", "field_entries", req.params.id, { changed, before: Object.fromEntries(changed.map((k) => [k, was[k]])), after: Object.fromEntries(changed.map((k) => [k, data[k]])) });
+  res.redirect(`/admin/field/${req.params.id}?notice=${encodeURIComponent("Saved. " + changed.map((k) => FE.LABELS[k]).join(", ") + " changed.")}`);
 }));
 
 module.exports = router;

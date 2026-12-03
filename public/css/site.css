@@ -2947,3 +2947,35 @@ html:has(> body.auth-body) { background: #0C1F33; }
 .auth-foot a:hover { color: #fff; text-decoration: underline; }
 .reset-link-box code { display: block; padding: 10px 12px; background: #F5F7F9; border: 1px solid #D3DAE1; border-radius: 4px; word-break: break-all; font-size: .85rem; }
 .user-actions form { display: inline-block; margin: 0 6px 6px 0; }
+
+/* Admin > Field entry: the full edit form. */
+.form-pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.form-pair .field { margin: 0; }
+.entry-loc { border: 1px solid #D3DAE1; border-radius: 4px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 8px; }
+.entry-loc legend { font-weight: 700; padding: 0 4px; }
+.check-row { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 0; }
+.check-row input { width: auto; margin: 0; }
+
+/* Admin > Projects: the location picker map. */
+.pick-map { height: 320px; border: 1px solid #D3DAE1; border-radius: 4px; background: #DDE5EC; }
+.project-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.project-form .two-col { align-items: start; }
+
+/* Admin page headers: one pattern on every page. The title sits on the left; actions (Export
+   CSV, Field phones, Add..., time range) sit on the right, lined up with the title's line,
+   not with the bottom of the description under it. Same top spacing on every page. */
+.admin-body .wrap > :is(h1.admin-title, .db-head, .report-head):first-child,
+.admin-body .wrap > :is(h1.admin-title, .db-head, .report-head).mt8:first-child { margin-top: 0; }
+.admin-body .wrap > .back-link + :is(h1.admin-title, .db-head, .report-head) { margin-top: 10px; }
+.admin-body .admin-title { line-height: 34px; }
+.admin-body .wrap > :is(.db-head, .report-head) { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.admin-body .wrap > .report-head > div:first-child { flex: 1 1 380px; min-width: 0; }
+.admin-body .wrap > :is(.db-head, .report-head) > :not(:first-child) { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; margin: 0; }
+.admin-body .wrap > :is(.db-head, .report-head) > .btn,
+.admin-body .wrap > :is(.db-head, .report-head) > :not(:first-child) .btn { min-height: 34px; padding: 0 12px; font-size: .8125rem; }
+.admin-body .wrap > :is(.db-head, .report-head) .report-range label { font-size: .8125rem; color: var(--a-muted); }
+.admin-body .wrap > :is(.db-head, .report-head) .report-range select { min-height: 34px; border-radius: var(--a-r); border: 1px solid #C3CCD5; font-size: .8125rem; }
+.admin-body .wrap > :is(.db-head, .report-head) > .tag { min-height: 0; align-self: center; }
+.admin-body .wrap > :is(.db-head, .report-head) + p.muted { margin-top: 6px; }
+
+.admin-body .form.project-form { max-width: none; }

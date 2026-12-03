@@ -526,5 +526,7 @@ router.use("/field", require("./admin-field"));
 router.use("/social", require("./admin-social"));
 router.use("/email", require("./admin-email"));
 router.use("/donations", require("./admin-donations"));
+// Admin > Projects (projects and businesses, with a map picker): routes/admin-projects.js
+router.use("/projects", requireLogin, require("./admin-projects"));
 
 module.exports = router;
