@@ -50,10 +50,11 @@
   });
   var preview = document.querySelector("#pay[data-preview]");
   form.addEventListener("submit", function (e) {
+    if (demo) return; // Both demo actions use native submission to their own routes.
     if (preview) { e.preventDefault(); showClosed(); return; } // payments not switched on yet
     if (canPay) {
       submit.disabled = true;
-      if (!demo) submitText.textContent = "Opening secure payment…";
+      submitText.textContent = "Opening secure payment…";
     }
   });
 
