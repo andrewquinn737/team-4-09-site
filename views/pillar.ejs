@@ -236,6 +236,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 </section>
 
 <% if (isJobCreation) { %>
+<div class="pillar-discover">
 <section class="pillar-business-feature" aria-labelledby="pillar-business-heading">
   <div class="wrap">
     <div class="pillar-business-banner<%= businessPhoto ? " pillar-business-with-photo" : "" %>">
@@ -274,6 +275,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </ul>
   </div>
 </nav>
+<% } %>
+<% if (isJobCreation) { %>
+</div>
 <% } %>
 <% if (ctaText) { %>
 <%- include("partials/page-cta", {
