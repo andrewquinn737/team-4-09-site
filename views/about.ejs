@@ -147,7 +147,9 @@
       <% teamPhotos.forEach(function (ph) { %>
         <% var dimensions = imgSize("/img/photos/" + ph.file); %>
         <figure>
-          <img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>"<% if (dimensions) { %> width="<%= dimensions.width %>" height="<%= dimensions.height %>"<% } %> loading="lazy">
+          <div class="about-team-image">
+            <img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>"<% if (dimensions) { %> width="<%= dimensions.width %>" height="<%= dimensions.height %>"<% } %> loading="lazy">
+          </div>
           <figcaption><%= e("photos", ph, "caption") %></figcaption>
         </figure>
       <% }) %>
