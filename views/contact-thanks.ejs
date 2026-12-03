@@ -1,4 +1,4 @@
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true, extraHead: celebration ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroEyebrow: "Message sent",
@@ -6,7 +6,8 @@
   heroLead: "We've received your message. A member of our team will reply within 5 business days.",
   heroTheme: "navy",
   heroWave: false,
-  heroButtons: [{ href: "/impact", label: "See our impact", sun: true }, { href: "/", label: "Back to home" }]
+  heroBack: "/",
+  heroButtons: [{ href: "/impact", label: "See our impact", sun: true }]
 }) %>
 <% if (site && site.facebook_url) { %>
 <section class="site-section"><div class="wrap">
@@ -17,4 +18,5 @@
   </div>
 </div></section>
 <% } %>
+<%- include("partials/celebration") %>
 <%- include("partials/footer") %>
