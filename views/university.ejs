@@ -2,13 +2,13 @@
   var STATUS = { open: t("university.status-open", "Open for applications"), in_progress: t("university.status-in-progress", "A team is working on it") };
 %>
 <%- include("partials/head") %>
-<%- include("partials/header") %>
+<%- include("partials/header", { mainClass: "university-page" }) %>
 
 <%- include("partials/page-hero", {
   heroEyebrow: t("university.hero-eyebrow", "University Project Board"),
   heroTitle: t("university.hero-title", "Real problems for student teams."),
   heroLead: t("university.hero-lead", "Each problem below comes from SRCA's work with communities in the Solomon Islands. Pick one your team can help with and apply. We reply within 5 business days."),
-  heroPhoto: "about-field-officers.jpg",
+  heroPhoto: "g-water-install.jpg",
   heroTheme: "navy"
 }) %>
 
