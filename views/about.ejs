@@ -38,22 +38,40 @@
   </div>
 </section>
 
-<section class="site-section">
-  <div class="wrap two-col center-items">
-    <div>
+<section class="site-section about-story" aria-labelledby="about-story-heading">
+  <div class="wrap about-story-layout center-items">
+    <div class="about-story-copy">
       <span class="eyebrow"><%= t("about.our-story", "Our story") %></span>
-      <h2><%= t("about.how-it-started", "How it started.") %></h2>
-      <p><%= text.history %></p>
-      <% founders.forEach(function (f) { %>
-        <p><strong><%= f.name %>, <%= f.title %>.</strong> <%= f.bio %></p>
-      <% }) %>
+      <h2 id="about-story-heading"><%= t("about.how-it-started", "How it started.") %></h2>
+      <%# Refresh the original seed copy while keeping any history saved by staff. %>
+      <% if (text.history === "Corey and Janis Lindley founded Solomon Rise & Care Association with the support of local Solomon Islander citizens, to address the humanitarian needs they saw while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund its work today. Needs are identified locally, through Church leaders, Relief Society sisters and ministering assignments, and projects employ local people, so each one provides both a livelihood and service.") { %>
+        <p><%= t("about.story-origins", "During an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints, Corey and Janis Lindley saw humanitarian needs firsthand. They founded Solomon Rise & Care Association with local Solomon Islanders and still fund its work.") %></p>
+        <p><%= t("about.story-local-work", "Church leaders, Relief Society sisters and ministering assignments help identify needs locally. The association hires local people for each project, providing livelihoods as well as services.") %></p>
+      <% } else { %>
+        <% (text.history || "").trim().split(/\r?\n\s*\r?\n/).filter(Boolean).forEach(function (paragraph) { %>
+          <p><%= paragraph %></p>
+        <% }) %>
+      <% } %>
     </div>
-    <% if (founderPhoto) { %>
-      <figure class="gallery-one">
-        <img src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="700" height="875" loading="lazy">
-        <figcaption><%= founderPhoto.caption %></figcaption>
-      </figure>
-    <% } %>
+    <figure class="gallery-one about-story-founders">
+      <% if (founderPhoto) { %>
+        <img class="about-story-community" src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="700" height="875" loading="lazy">
+      <% } else { %>
+        <img class="about-story-portrait" src="/img/photos/corey-lindley.png?v=<%= v %>" alt="<%= t("about.story-portrait-alt", "Corey and Janis Lindley") %>" width="872" height="768" loading="lazy">
+      <% } %>
+      <figcaption>
+        <% founders.forEach(function (f) { %>
+          <div class="about-story-profile">
+            <h3><%= f.name %></h3>
+            <span class="about-story-role"><%= f.title %></span>
+            <p><%= f.bio %></p>
+          </div>
+        <% }) %>
+        <% if (founderPhoto && founderPhoto.caption) { %>
+          <p class="about-story-credit"><%= founderPhoto.caption %></p>
+        <% } %>
+      </figcaption>
+    </figure>
   </div>
 </section>
 
