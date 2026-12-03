@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 66" shape-rendering="crispEdges">
+  <!-- Paddle and hollowed wooden hull, with stepped, upturned ends. -->
+  <path fill="#462937" d="M20 49h3v3h3v3h3v3h3v3h-4v-3h-3v-3h-3v-3h-4v-3zM14 55h4v3h3v4h-3v3h-7v-3H8v-4h3v-3z"/>
+  <path fill="#ad663b" d="M12 57h5v3h2v2h-3v2h-4v-3h-2v-2h2z"/>
+  <path fill="#462937" d="M0 46h4v4h4v2h7v2h69v-2h8v-3h4v-4h4v-5h4v11h-3v5h-4v4h-6v3h-9v2H26v-2H16v-3H9v-3H5v-4H2v-3H0z"/>
+  <path fill="#74422f" d="M5 51h4v3h8v2h66v-2h10v-3h5v-4h3v4h-2v4h-4v4h-7v3h-9v1H28v-2H18v-2h-7v-3H7v-3H5z"/>
+  <!-- Seated paddler, with a simple green shirt and a bent leg. -->
+  <path fill="#102a43" d="M44 42h17v5h9v3h5v7H44z"/>
+  <path fill="#37617c" d="M48 47h13v2h8v3h4v3H59v-3H48z"/>
+  <path fill="#004b34" d="M43 28h11v2h5v3h3v11h-3v5H42v-3h-4V34h2v-4h3z"/>
+  <path fill="#007a3d" d="M43 30h10v2h6v10h-3v5H43v-4h-3v-8h3z"/>
+  <path fill="#48a467" d="M45 33h4v2h-4zM42 38h3v6h-3zM48 44h8v2h-8z"/>
+  <path fill="#6c382d" d="M45 25h10v6h-2v3h-6v-2h-2zM56 37h5v3h4v4h5v-1h4v2h2v4h-8v-2h-6v-3h-4z"/>
+  <path fill="#b9714b" d="M59 39h2v3h4v3h5v-1h4v3h-5v-1h-6v-3h-4z"/>
+  <!-- The arm pivots at the shoulder. -->
+  <g class="celebration__hand">
+    <path fill="#6c382d" d="M28 12h3v-2h2v3h2v-2h2v6h2v2h-2v6h2v5h4v6h-5v-2h-4v-4h-2v-7h-2v-3h-2z"/>
+    <path fill="#b9714b" d="M29 14h2v-2h1v4h2v-2h2v4h1v2h-2v6h2v5h3v3h-3v-2h-2v-4h-2v-7h-2v-2h-2z"/>
+    <path fill="#d49365" d="M30 15h2v4h-2zM33 20h2v4h-2z"/>
+  </g>
+  <!-- Face and short curls. -->
+  <path fill="#6c382d" d="M44 12h14v3h3v11h-2v3h-4v2h-8v-2h-4v-4h-3v-6h2v-5h2z"/>
+  <path fill="#b9714b" d="M45 15h12v2h3v8h-2v3h-4v2h-6v-2h-4v-5h-2v-3h3z"/>
+  <path fill="#d49365" d="M47 17h10v2h2v5h-4v4h-7v-2h-2v-7h1z"/>
+  <path fill="#32252e" d="M42 10h3V8h4V7h8v2h4v3h2v6h-4v-3h-3v1h-3v-2h-3v2h-4v5h-3v-3h-3v-5h2z"/>
+  <path fill="#553744" d="M45 10h4v2h-4zM51 9h5v2h-5zM57 11h3v2h-3zM42 14h2v3h-2z"/>
+  <path fill="#32252e" d="M48 20h2v2h-2zM56 20h2v2h-2zM49 24h8v2h-2v2h-4v-2h-2z"/>
+  <path fill="#fff5df" d="M50 24h6v1h-6z"/>
+  <!-- National flag at 2:1. Keep the five stars sharp at this small scale. -->
+  <path fill="#462937" d="M75 10h3v45h-3z"/>
+  <path fill="#e4af69" d="M75 11h1v42h-1z"/>
+  <g class="celebration__flag">
+    <path fill="#0051ba" d="M78 11h26v13H78z"/>
+    <path fill="#007a3d" d="M104 11v13H78z"/>
+    <path fill="#fcd116" d="M78 23.2 102.4 11h1.6v.8L79.6 24H78z"/>
+    <g fill="#fff" shape-rendering="geometricPrecision">
+      <defs><path id="celebration-star" d="M0-1.35.32-.44 1.29-.42.52.17.8 1.09 0 .55-.8 1.09-.52.17-1.29-.42-.32-.44z"/></defs>
+      <use href="#celebration-star" x="80.4" y="13.2"/>
+      <use href="#celebration-star" x="86" y="13.2"/>
+      <use href="#celebration-star" x="83.2" y="15.6"/>
+      <use href="#celebration-star" x="80.4" y="18"/>
+      <use href="#celebration-star" x="86" y="18"/>
+    </g>
+  </g>
+  <!-- Sunlit gunwale and the grain on the side of the hull. -->
+  <path fill="#d29254" d="M4 50h4v2h7v2h69v-2h8v-3h4v-4h4v-3h2v6h-4v4h-5v3h-8v2H16v-2H9v-2H4z"/>
+  <path fill="#f4ba71" d="M16 54h67v1H16zM86 52h6v1h-6z"/>
+  <path fill="#ab653e" d="M17 57h15v1H17zM35 58h30v1H35zM70 58h16v1H70zM29 61h22v1H29zM56 61h22v1H56z"/>
+  <path fill="#462937" d="M23 59h9v1h-9zM50 60h18v1H50zM80 59h6v1h-6z"/>
+</svg>

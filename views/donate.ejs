@@ -7,10 +7,10 @@
   var isOther = values.amount === "other" || (values.amount && presetAmounts.indexOf(values.amount) === -1);
   var toGoal = campaign && values.campaign === String(campaign.id);
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
-  heroBack: { href: "/give", label: "Give" },
+  heroBack: { href: "/get-involved#give", label: "Get Involved" },
   heroEyebrow: "Give online",
   heroTitle: toGoal ? "Help reach the goal: " + campaign.title : "Your gift, put to work by local hands.",
   heroLead: "Once or monthly, by card, Apple Pay or Google Pay. It takes about two minutes.",
@@ -20,9 +20,7 @@
 
 <section class="site-section"><div class="wrap donate-layout">
   <div class="card donate-card">
-    <% if (!online) { %>
-      <p class="alert" role="status"><strong>Online giving opens soon.</strong> Card payments are still being set up. Until then, <a href="/contact?type=donor">tell us your gift</a> and a named person on our team will reply with how to give.</p>
-    <% } else if (testMode) { %>
+    <% if (online && testMode) { %>
       <p class="donate-test" role="note"><strong>Test mode:</strong> no real money moves. Pay with card <code>4242 4242 4242 4242</code>, any future date and any 3-digit code.</p>
     <% } %>
     <% if (typeof canceled !== "undefined" && canceled) { %><p class="db-notice" role="status">No payment was taken. You can change your gift and try again whenever you're ready.</p><% } %>
@@ -70,8 +68,53 @@
       </div>
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? "checked" : "" %>> Send me occasional updates showing what gifts achieve <span class="optional">(optional)</span></label>
 
-      <button class="btn btn-sun donate-submit" type="submit" id="donate-submit" <%= online ? "" : "disabled" %>><%- icon("lock", 18) %><span id="submit-text"><%= online ? "Continue to secure payment" : "Online giving opens soon" %></span></button>
+      <% if (!online) { %>
+      <%# Payment details. Until online giving is switched on (Stripe keys in Beanstalk) this is
+          the finished design only: the card boxes have no name, so nothing typed in them is ever
+          sent, not even to our server, and the button below never submits. Once Stripe is on,
+          visitors pay on Stripe's own secure page instead (lib/payments.js). %>
+      <fieldset class="pay" id="pay" data-preview>
+        <legend>Payment</legend>
+        <div class="pay-methods" role="radiogroup" aria-label="Payment method">
+          <label class="pay-method"><input type="radio" name="pay_method_preview" value="card" checked form="pay-preview"><span><%- icon("lock", 18) %>Card</span></label>
+          <label class="pay-method"><input type="radio" name="pay_method_preview" value="apple" form="pay-preview"><span class="pay-apple-mark">Apple Pay</span></label>
+          <label class="pay-method"><input type="radio" name="pay_method_preview" value="google" form="pay-preview"><span class="pay-google-mark"><b>G</b>&nbsp;Pay</span></label>
+        </div>
+
+        <div class="pay-panel" data-pay="card">
+          <div class="field">
+            <label for="cc-number">Card number</label>
+            <div class="pay-input-icon">
+              <input id="cc-number" form="pay-preview" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23">
+              <span class="pay-brands" aria-hidden="true"><span class="pay-brand" data-brand="visa">VISA</span><span class="pay-brand" data-brand="mastercard">MC</span><span class="pay-brand" data-brand="amex">AMEX</span></span>
+            </div>
+          </div>
+          <div class="pay-row">
+            <div class="field"><label for="cc-exp">Expiry</label><input id="cc-exp" form="pay-preview" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"></div>
+            <div class="field"><label for="cc-cvc">Security code</label><input id="cc-cvc" form="pay-preview" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC" maxlength="4"></div>
+          </div>
+          <div class="pay-row">
+            <div class="field"><label for="cc-name">Name on card</label><input id="cc-name" form="pay-preview" autocomplete="cc-name"></div>
+            <div class="field"><label for="cc-zip">ZIP / postcode</label><input id="cc-zip" form="pay-preview" autocomplete="postal-code" maxlength="10"></div>
+          </div>
+        </div>
+        <div class="pay-panel" data-pay="apple" hidden>
+          <button type="button" class="pay-wallet pay-wallet-apple" data-pay-confirm>Pay with&nbsp;<strong>Apple Pay</strong></button>
+          <p class="muted pay-wallet-note">You'll confirm with Face ID, Touch ID or your passcode.</p>
+        </div>
+        <div class="pay-panel" data-pay="google" hidden>
+          <button type="button" class="pay-wallet pay-wallet-google" data-pay-confirm>Pay with&nbsp;<strong><span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span> Pay</strong></button>
+          <p class="muted pay-wallet-note">You'll confirm on your phone or in the Google Pay window.</p>
+        </div>
+      </fieldset>
+
+      <button class="btn btn-sun donate-submit" type="button" id="donate-submit" data-pay-confirm><%- icon("lock", 18) %><span id="submit-text">Give now</span></button>
+      <p class="pay-closed" id="pay-closed" role="alert" hidden><%- icon("info", 18) %><span><strong>Online payments aren't switched on yet.</strong> Nothing was charged and your card details weren't sent anywhere. Please check back soon, or <a href="/contact?type=donor">tell us about your gift</a>.</span></p>
+      <p class="muted donate-fine"><%- icon("lock", 14) %> Payments are processed securely by Stripe. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time.</p>
+      <% } else { %>
+      <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><%- icon("lock", 18) %><span id="submit-text">Continue to secure payment</span></button>
       <p class="muted donate-fine">You'll pay on Stripe's secure page. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time by replying to your receipt email.</p>
+      <% } %>
     </form>
   </div>
 

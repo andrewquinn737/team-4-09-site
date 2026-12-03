@@ -7,7 +7,7 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <p class="mb6"><a href="/admin/inquiries">← All inquiries</a></p>
+  <%- include("../partials/back-link", { fallback: "/admin/inquiries" }) %>
   <div class="report-head">
     <div>
       <h1 class="admin-title m0"><%= c.name %></h1>

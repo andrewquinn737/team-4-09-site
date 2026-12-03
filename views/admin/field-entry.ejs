@@ -8,7 +8,7 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/field" class="muted">← Field entries</a>
+  <%- include("../partials/back-link", { fallback: "/admin/field" }) %>
   <h1 class="admin-title mt8"><%= e.subject %></h1>
   <p class="muted"><%= e.subject_kind %> · <%= e.province %> · <%= TYPES[e.entry_type] %> · <%= e.entry_date %> · recorded by <%= e.recorded_by_name || "—" %> · version <%= e.version %></p>
   <p><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span>

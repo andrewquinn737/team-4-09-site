@@ -79,6 +79,7 @@ async function start() {
   app.use(loadUser);
   app.use((req, res, next) => {
     res.locals.path = req.path;
+    res.locals.backHistorySafe = () => req.method === "GET" && res.statusCode === 200;
     // The public address, for link previews (Open Graph) and links in emails.
     res.locals.siteUrl = (process.env.SITE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
     next();

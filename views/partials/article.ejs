@@ -14,35 +14,39 @@
 <%- include("head") %>
 <%- include("header") %>
 <article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
-  <header class="article-hero<%= articlePhoto ? " article-hero-split" : "" %>">
-    <div class="article-hero-copy">
-      <a class="article-back" href="<%= fieldUpdate ? "/impact" : "/our-work" %>"><%- icon("arrow", 16) %> <%= fieldUpdate ? "Back to Impact" : "Back to Our Work" %></a>
-      <span class="article-badge"><%= category %></span>
-      <% if (fieldUpdate) { %><span class="field-update-label">Field Update</span><% } %>
-      <h1 id="article-title"><%= fieldUpdate ? fieldUpdate.project : articleTitle %></h1>
-      <% if (fieldUpdate) { %>
-        <div class="field-update-byline">
-          <% if (published) { %>
-            <time datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
-          <% } %>
-          <% if (fieldUpdate.province) { %><span><%- icon("pin", 18) %> <%= fieldUpdate.province %></span><% } %>
-        </div>
-        <% if (metrics.length) { %>
-          <ul class="field-update-metrics">
-            <% for (const { value, label, unit } of metrics) { %>
-              <li><strong><% if (unit) { %><small><%= unit %></small> <% } %><%= Number(value).toLocaleString("en-US") %></strong><span><%= label %></span></li>
+  <header class="article-hero">
+    <div class="wrap article-hero-nav">
+      <%- include("back-link", { fallback: fieldUpdate ? "/impact" : "/our-work" }) %>
+    </div>
+    <div class="wrap article-hero-inner<%= articlePhoto ? " article-hero-split" : "" %>">
+      <div class="article-hero-copy">
+        <span class="article-badge"><%= category %></span>
+        <% if (fieldUpdate) { %><span class="field-update-label">Field Update</span><% } %>
+        <h1 id="article-title"><%= fieldUpdate ? fieldUpdate.project : articleTitle %></h1>
+        <% if (fieldUpdate) { %>
+          <div class="field-update-byline">
+            <% if (published) { %>
+              <time class="article-date" datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
             <% } %>
-          </ul>
+            <% if (fieldUpdate.province) { %><span><%- icon("pin", 18) %> <%= fieldUpdate.province %></span><% } %>
+          </div>
+          <% if (metrics.length) { %>
+            <ul class="field-update-metrics">
+              <% for (const { value, label, unit } of metrics) { %>
+                <li><strong><% if (unit) { %><small><%= unit %></small> <% } %><%= Number(value).toLocaleString("en-US") %></strong><span><%= label %></span></li>
+              <% } %>
+            </ul>
+          <% } %>
         <% } %>
-      <% } %>
-      <% if (articleSummary) { %><p class="article-summary"><%= articleSummary %></p><% } %>
-      <% if (!fieldUpdate && published) { %>
-        <time datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
+        <% if (articleSummary) { %><p class="article-summary"><%= articleSummary %></p><% } %>
+        <% if (!fieldUpdate && published) { %>
+          <time class="article-date" datetime="<%= published.toISOString().slice(0, 10) %>"><%- icon("calendar", 18) %> <%= dateLabel %></time>
+        <% } %>
+      </div>
+      <% if (articlePhoto) { %>
+        <div class="article-hero-photo"><img src="<%= articlePhoto %>" alt="<%= articlePhotoAlt %>" fetchpriority="high"></div>
       <% } %>
     </div>
-    <% if (articlePhoto) { %>
-      <div class="article-hero-photo"><img src="<%= articlePhoto %>" alt="<%= articlePhotoAlt %>" fetchpriority="high"></div>
-    <% } %>
   </header>
   <div class="article-pattern" aria-hidden="true"></div>
 
@@ -54,7 +58,7 @@
       <a class="article-feature" href="/our-work/<%= article.pillar_slug %>">
         <span class="article-feature-icon"><%- icon(article.pillar_icon, 26) %></span>
         <div>
-          <h2><%= fieldUpdate ? article.pillar : "Part of a bigger purpose." %></h2>
+          <h2>Part of a bigger purpose.</h2>
           <% if (article.pillar_summary) { %><p><%= article.pillar_summary %></p><% } %>
           <% if (!fieldUpdate) { %><span class="card-link">Explore <%= article.pillar %> <%- icon("arrow", 18) %></span><% } %>
         </div>
@@ -62,13 +66,13 @@
       </a>
     <% } %>
     <%- include("share-follow", {
-      shareUrl: articleUrl, shareText: articleTitle, shareHeading: fieldUpdate ? "Share This Story" : "Share this story.", articleShare: true, compactShare: Boolean(fieldUpdate)
+      shareUrl: articleUrl, shareText: articleTitle, shareHeading: "Share This Story", compactShare: Boolean(fieldUpdate)
     }) %>
   </div>
 </article>
 
 <% if (more.length) { %>
-  <section class="article-related<%= fieldUpdate ? " field-update-related" : "" %>" aria-labelledby="article-related-title">
+  <section class="article-related" aria-labelledby="article-related-title">
     <div class="wrap">
       <div class="section-heading article-related-heading">
         <div>

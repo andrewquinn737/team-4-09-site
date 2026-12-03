@@ -93,6 +93,14 @@
   var table = document.getElementById("results-table");
   var pageSize = Number(table.getAttribute("data-limit"));
   var limit = pageSize;
+  var selectedCategory = "all";
+  var filterButtons = Array.from(document.querySelectorAll("[data-filter-btn]"));
+
+  function saveResultsState() {
+    try {
+      history.replaceState({ ...history.state, impactResults: { category: selectedCategory, limit: limit } }, "");
+    } catch { /* The current filter still works if history state is unavailable. */ }
+  }
   var rows = Array.from(table.querySelectorAll(".r-row"));
   var matchingRows = rows;
   var empty = table.querySelector(".r-empty");
@@ -100,12 +108,8 @@
   var count = document.getElementById("results-count");
   var more = document.getElementById("results-more");
   var moreLabel = more.querySelector("span");
-  function detailOf(row) { return document.getElementById(row.querySelector(".r-toggle").getAttribute("aria-controls")); }
-  function setOpen(row, open) {
-    row.querySelector(".r-toggle").setAttribute("aria-expanded", String(open));
-    row.classList.toggle("is-open", open);
-    detailOf(row).hidden = !open || row.hidden;
-  }
+  var total = document.getElementById("results-total");
+  function linkOf(row) { return row.querySelector(".r-link"); }
   function updateTable(animate) {
     var shown = Math.min(limit, matchingRows.length);
     var visible = new Set(matchingRows.slice(0, shown));
@@ -113,9 +117,9 @@
       var show = visible.has(row);
       row.classList.toggle("r-reveal", Boolean(animate && show && row.hidden));
       row.hidden = !show;
-      detailOf(row).hidden = !show || row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true";
     });
     empty.hidden = shown > 0;
+    if (total) total.innerHTML = "<strong>" + fmt(matchingRows.length) + "</strong> " + (matchingRows.length === 1 ? "entry" : "entries");
     controls.hidden = matchingRows.length <= pageSize;
     count.textContent = controls.hidden ? "" : "Showing " + fmt(shown) + " of " + fmt(matchingRows.length) + " entries.";
     var complete = shown === matchingRows.length;
@@ -127,7 +131,8 @@
     var firstNew = matchingRows[limit];
     limit = firstNew ? limit + pageSize : pageSize;
     updateTable(true);
-    if (firstNew) firstNew.querySelector(".r-toggle").focus({ preventScroll: true });
+    saveResultsState();
+    if (firstNew) linkOf(firstNew).focus({ preventScroll: true });
   });
 
   function resultFor(key) {
@@ -138,16 +143,21 @@
     if (!row || !row.hidden) return;
     limit = matchingRows.indexOf(row) + 1;
     updateTable(true);
+    saveResultsState();
   }
 
-  // Select an entry (anywhere on its row) to show or hide its details right below it.
+  // Each entry opens its own page (/impact/updates/:id). The project name is the real link
+  // (keyboard, screen readers, open in new tab); a click anywhere else on the row follows it too.
   table.addEventListener("click", function (e) {
     var row = e.target.closest("tr.r-row");
-    if (!row) return;
-    setOpen(row, row.querySelector(".r-toggle").getAttribute("aria-expanded") !== "true");
+    if (!row || e.target.closest("a")) return;
+    var link = linkOf(row);
+    if (e.metaKey || e.ctrlKey) window.open(link.href, "_blank");
+    else window.location.href = link.href;
   });
 
   function applyFilter(cat) {
+    selectedCategory = cat;
     var shown = 0;
     Object.keys(markers).forEach(function (id) {
       var m = markers[id];
@@ -162,15 +172,29 @@
     });
     var lc = document.getElementById("map-list-count");
     if (lc) lc.textContent = listShown;
-    document.querySelectorAll("select[data-filter]").forEach(function (sel) { sel.value = cat; });
+    filterButtons.forEach(function (b) {
+      var on = b.getAttribute("data-filter-btn") === cat;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     if (note && map) note.textContent = "Showing " + shown + " locations" + noteSuffix;
     limit = pageSize;
     matchingRows = rows.filter(function (row) { return cat === "all" || row.getAttribute("data-cat") === cat; });
     updateStats(cat);
     updateTable();
+    saveResultsState();
   }
 
+  var savedResults = history.state?.impactResults;
+  if (savedResults && filterButtons.some(function (button) {
+    return button.getAttribute("data-filter-btn") === savedResults.category;
+  })) {
+    if (savedResults.category !== "all") applyFilter(savedResults.category);
+    limit = savedResults.limit;
+    saveResultsState();
+  }
   updateTable();
+  window.addEventListener("pagehide", saveResultsState);
 
   // Clicking a popup jumps to that place's newest row in the table and highlights it.
   el.addEventListener("click", function (e) {
@@ -180,16 +204,14 @@
     if (!row) return; // fall back to the plain #results jump
     e.preventDefault();
     revealResult(row);
-    setOpen(row, true);
     row.scrollIntoView({ behavior: "smooth", block: "center" });
     row.classList.remove("r-flash"); void row.offsetWidth; row.classList.add("r-flash");
-    row.querySelector(".r-toggle").focus({ preventScroll: true });
+    linkOf(row).focus({ preventScroll: true });
   });
 
-  // The pillar dropdowns (top of the page and top of the table) stay in sync.
-  document.querySelectorAll("select[data-filter]").forEach(function (sel) {
-    sel.value = "all";
-    sel.addEventListener("change", function () { applyFilter(sel.value); });
+  // The pillar bar above the numbers filters the numbers, the map and the results together.
+  filterButtons.forEach(function (b) {
+    b.addEventListener("click", function () { applyFilter(b.getAttribute("data-filter-btn")); });
   });
 
   // "Show on map" buttons in the list: zoom to that pin and open its popup.

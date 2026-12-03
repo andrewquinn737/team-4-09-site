@@ -9,7 +9,7 @@
   var ERR = { "totp-code": "That code didn't match. Make sure your phone's clock is set automatically and type the newest code." };
   var when = function (d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) : "never"; };
 %>
-<%- include("../partials/head") %>
+<%- include("../partials/head", { backHistoryUnsafe: true }) %>
 <%- include("../partials/admin-header") %>
 <div class="wrap narrow-wide">
   <h1 class="admin-title m0">Sign-in security</h1>

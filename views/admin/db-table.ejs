@@ -1,7 +1,7 @@
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <a href="/admin/db" class="muted">← All tables</a>
+  <%- include("../partials/back-link", { fallback: "/admin/db" }) %>
   <div class="db-head mt8">
     <h1 class="admin-title m0"><%= desc.table %></h1>
     <% if (canEdit) { %><a class="btn btn-small" href="/admin/db/t/<%= desc.table %>/new"><%- icon("edit", 16) %>Add row</a><% } %>

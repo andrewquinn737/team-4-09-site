@@ -14,7 +14,7 @@
   heroTitle: text.motto || "About Solomon Rise & Care",
   heroLead: "A non-profit association serving communities across the Solomon Islands through education, basic needs and local jobs.",
   heroPhoto: "about-office-team.jpg",
-  heroTheme: "coral"
+  heroTheme: "blue"
 }) %>
 
 <section class="site-section site-section-sand about-goals">
@@ -23,15 +23,17 @@
       <span class="eyebrow">Who we are</span>
       <h2>Our vision and mission.</h2>
     </div>
-  </div>
-  <div class="wrap two-col">
-    <div class="prow-goal theme-teal m0">
-      <strong>Our vision</strong>
-      <p><%= text.vision %></p>
-    </div>
-    <div class="prow-goal theme-coral m0">
-      <strong>Our mission</strong>
-      <p><%= text.mission %></p>
+    <div class="two-col">
+      <div class="about-goal about-vision">
+        <span class="about-goal-icon"><%- icon("eye", 26) %></span>
+        <h3>Our vision</h3>
+        <p><%= text.vision %></p>
+      </div>
+      <div class="about-goal about-mission">
+        <span class="about-goal-icon"><%- icon("target", 26) %></span>
+        <h3>Our mission</h3>
+        <p><%= text.mission %></p>
+      </div>
     </div>
   </div>
 </section>

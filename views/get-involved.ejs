@@ -1,17 +1,29 @@
+<%
+  // Get Involved: the one page for partners and donors. Ways to partner first, then proof
+  // that gifts work, then the current goal, and giving (paid on Stripe) at the bottom.
+  // /give redirects here (#give), so older links (Facebook posts, emails) still land right.
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  var bank = (text.give_bank_details || "").trim();
+  var ICON = { education: "book", "basic-needs": "home", "job-creation": "users" };
+  var pct = campaign ? Math.min(100, Math.round(100 * campaign.raised_amount / campaign.goal_amount)) : 0;
+%>
 <%- include("partials/head") %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroEyebrow: "Get involved",
   heroTitle: "Be part of something meaningful.",
-  heroLead: "Choose the path that fits you. Each one takes you to a short form, already set up for your kind of inquiry, and a named person will reply.",
-  heroPhoto: "g-water-tank-family.jpg",
-  heroTheme: "navy"
+  heroLead: "Partner with us on a project, or give to put local crews to work. Either way, you'll see exactly what it achieved.",
+  heroPhoto: "g-water-install.jpg",
+  heroTheme: "navy",
+  heroButtons: [{ href: "#give", label: "Give now", sun: true }, { href: "#partner", label: "Partner with us" }]
 }) %>
-<section class="site-section site-section-sand"><div class="wrap">
+
+<section class="site-section site-section-sand" id="partner"><div class="wrap">
   <div class="section-heading">
-    <span class="eyebrow">Ways to help</span>
+    <span class="eyebrow">Partner with us</span>
     <h2>Find your way to help.</h2>
-    <p class="muted">Together, we can build stronger, more self-sustaining communities.</p>
+    <p class="muted">Each path opens a short form set up for your kind of inquiry, and a named person on our team replies.</p>
   </div>
 </div><div class="wrap grid grid-3">
   <% paths.forEach(function (p) { %>
@@ -19,15 +31,78 @@
       <span class="card-icon"><%- icon(p.icon, 24) %></span>
       <h3><%= p.title %></h3>
       <p class="muted"><%= p.body %></p>
-      <a class="btn" href="<%= p.href || "/contact?type=" + p.type %>"><%= p.cta || "Get in touch" %> <%- icon("arrow", 18) %></a>
+      <a class="btn btn-ghost" href="<%= p.href || "/contact?type=" + p.type %>"><%= p.cta || "Get in touch" %> <%- icon("arrow", 18) %></a>
     </div>
   <% }) %>
 </div></section>
-<%- include("partials/page-cta", {
-  ctaEyebrow: "Questions?",
-  ctaTitle: "Not sure where to start?",
-  ctaText: "Send us a note and a real person on our team will help you find the right fit.",
-  ctaLabel: "Contact us",
-  ctaHref: "/contact"
-}) %>
+
+<section class="site-section"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Proof, not promises</span>
+    <h2>Gifts already at work.</h2>
+    <p class="muted">Every number comes from field entries our staff check before they are published.</p>
+  </div>
+  <div class="give-stats">
+    <div class="stat"><strong><%= n(stats.people_served) %></strong><span>people served</span></div>
+    <div class="stat"><strong><%= n(stats.projects) %></strong><span>projects with results</span></div>
+    <div class="stat"><strong><%= n(stats.jobs) %></strong><span>local jobs</span></div>
+  </div>
+  <% if (text.where_money_goes) { %>
+    <div class="card give-trust">
+      <h3 class="m0">Where the money goes</h3>
+      <p class="muted m0"><%= text.where_money_goes %></p>
+    </div>
+  <% } %>
+</div></section>
+
+<% if (campaign) { %>
+<section class="site-section site-section-sand"><div class="wrap">
+  <div class="campaign-card">
+    <div>
+      <span class="eyebrow">Current goal</span>
+      <h2 class="m0"><%= campaign.title %></h2>
+      <% if (campaign.summary) { %><p class="muted"><%= campaign.summary %></p><% } %>
+    </div>
+    <div class="campaign-progress">
+      <p class="campaign-numbers"><strong>$<%= n(campaign.raised_amount) %></strong> raised of $<%= n(campaign.goal_amount) %></p>
+      <progress class="progress" max="<%= campaign.goal_amount %>" value="<%= campaign.raised_amount %>" aria-label="<%= pct %>% of the goal raised"><%= pct %>%</progress>
+      <p class="muted m0"><%= pct %>% of the goal<%= campaign.donor_count ? " · " + n(campaign.donor_count) + " donor" + (campaign.donor_count === 1 ? "" : "s") : "" %><%= campaign.ends_on ? " · until " + day(campaign.ends_on) : "" %></p>
+      <a class="btn btn-sun mt12" href="/give/donate?campaign=<%= campaign.id %>">Give to this goal <%- icon("arrow", 18) %></a>
+    </div>
+  </div>
+</div></section>
+<% } %>
+
+<section class="site-section <%= campaign ? "" : "site-section-sand" %>" id="give"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow">Give</span>
+    <h2>Choose where your gift goes.</h2>
+    <p class="muted"><%= text.give_intro || "Every gift goes to work in Solomon Islands communities, led by local people." %> Pay securely by card, Apple Pay or Google Pay, once or monthly.</p>
+  </div>
+  <div class="give-levels">
+    <% levels.forEach(function (g) { %>
+      <div class="card give-level">
+        <span class="card-icon"><%- icon(ICON[g.pillar_slug] || "heart", 24) %></span>
+        <p class="give-amount">$<%= n(g.amount) %></p>
+        <h3><%= g.title %></h3>
+        <p class="muted"><%= g.description %></p>
+        <% if (g.pillar) { %><p><span class="pill theme-<%= g.pillar_theme || "green" %>"><%= g.pillar %></span></p><% } %>
+        <a class="btn" href="/give/donate?level=<%= g.id %>">Give $<%= n(g.amount) %> <%- icon("arrow", 18) %></a>
+      </div>
+    <% }) %>
+    <div class="card give-level give-level-any">
+      <span class="card-icon"><%- icon("heart", 24) %></span>
+      <p class="give-amount">Any amount</p>
+      <h3>Where it's needed most</h3>
+      <p class="muted">Lets our local team put your gift wherever families need it most right now.</p>
+      <a class="btn btn-sun" href="/give/donate?amount=other">Give any amount <%- icon("arrow", 18) %></a>
+    </div>
+  </div>
+  <p class="give-more muted">
+    <a href="/give/donate?frequency=monthly">Give monthly</a> so families can plan ahead (change or stop any time).
+    <% if (bank) { %><br><strong>Bank transfer:</strong> <span class="give-bank"><%= bank %></span><% } %>
+  </p>
+</div></section>
+
+
 <%- include("partials/footer", { greenWaves: true }) %>

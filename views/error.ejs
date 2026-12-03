@@ -2,13 +2,14 @@
   var expired = typeof formExpired !== "undefined" && formExpired;
   var staffArea = typeof path !== "undefined" && /^\/admin(?:\/|$)/i.test(path);
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true }) %>
 <% if (staffArea) { %>
 <%- include("partials/admin-header") %>
 <div class="wrap"><div class="card auth-card">
+  <% if (user) { %><%- include("partials/back-link", { fallback: "/admin" }) %><% } %>
   <h1 class="admin-title-sm"><%= title %></h1>
   <p class="muted"><%= message %></p>
-  <p><a class="btn" href="<%= user ? "/admin" : "/admin/login" %>"><%= user ? "Back to admin dashboard" : "Go to staff login" %></a></p>
+  <% if (!user) { %><p><a class="btn" href="/admin/login">Go to staff login</a></p><% } %>
 </div></div>
 <%- include("partials/admin-footer") %>
 <% } else { %>

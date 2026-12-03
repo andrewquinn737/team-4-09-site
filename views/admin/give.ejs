@@ -1,17 +1,17 @@
 <%
   var canEdit = user.role !== "viewer";
   var short = function (s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
-  var LABEL = { give_intro: "Intro under the title", give_bank_details: "Bank transfer details" };
+  var LABEL = { give_intro: "Intro above the gift options", give_bank_details: "Bank transfer details" };
   var label = function (k) { return LABEL[k] || k.replace(/^give_/, "").replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }); };
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
   <div class="db-head">
-    <h1 class="admin-title m0">Give page</h1>
-    <a class="btn btn-ghost btn-small" href="/give" target="_blank" rel="noopener">Open the Give page ↗</a>
+    <h1 class="admin-title m0">Giving</h1>
+    <a class="btn btn-ghost btn-small" href="/get-involved#give" target="_blank" rel="noopener">Open Get Involved ↗</a>
   </div>
-  <p class="muted mt8">What donors see on the public Give page. Each <strong>gift option</strong> is a card there and a one-tap amount on the <a href="/give/donate" target="_blank" rel="noopener">Give online</a> form. A <strong>goal</strong> shows a progress bar while it's switched on; online gifts made to it are added automatically. The gifts themselves are under <a href="/admin/donations">Donations</a><%= online ? "" : " (online giving isn't switched on yet)" %>.</p>
+  <p class="muted mt8">What donors see in the Give section at the bottom of the public Get Involved page. Each <strong>gift option</strong> is a card there and a one-tap amount on the <a href="/give/donate" target="_blank" rel="noopener">Give online</a> form. A <strong>goal</strong> shows a progress bar while it's switched on; online gifts made to it are added automatically. The gifts themselves are under <a href="/admin/donations">Donations</a><%= online ? "" : " (online giving isn't switched on yet)" %>.</p>
 
   <div class="db-head mt28">
     <h2 class="admin-subtitle m0">Gift options</h2>
@@ -57,11 +57,11 @@
   </table></div>
   <p class="muted mt8">Only one goal shows at a time: the most recently updated one that's switched on and hasn't ended.</p>
 
-  <h2 class="admin-subtitle mt28">Give page wording</h2>
+  <h2 class="admin-subtitle mt28">Give section wording</h2>
   <div class="table-wrap mt12"><table>
     <thead><tr><th>Section</th><th>Current text</th><% if (canEdit) { %><th></th><% } %></tr></thead>
     <tbody>
-      <% if (!text.length) { %><tr><td colspan="3" class="muted">No Give page text yet.</td></tr><% } %>
+      <% if (!text.length) { %><tr><td colspan="3" class="muted">No Give section text yet.</td></tr><% } %>
       <% text.forEach(function (t) { %>
         <tr>
           <td class="nowrap"><strong><%= label(t.key) %></strong></td>
