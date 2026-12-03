@@ -325,6 +325,7 @@ body { background: var(--paper); }
 .site-nav a[data-tab] { --nav-underline: var(--lagoon); color: var(--navy); }
 .site-nav a:is([data-tab="work"], [data-tab="involved"]) { --nav-underline: var(--green); }
 .site-nav a[data-tab="impact"] { --nav-underline: var(--sun); }
+.site-nav a[data-tab="about"] { --nav-underline: var(--coral); }
 .site-nav a[data-tab]:is(:hover, [aria-current="page"]) { border-bottom-color: var(--nav-underline); }
 
 /* ---------- Buttons ---------- */
