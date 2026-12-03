@@ -309,7 +309,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   ctaHref: design.ctaHref,
   ctaLabel: design.ctaLabel || t("pillar.cta-label-default", "Get involved")
 }) %>
-<%- include("partials/footer-waves", { greenWaves: true }) %>
+<%- include("partials/footer-waves") %>
 <% } %>
 </div>
 <%- include("partials/footer", { hideFooterWaves: Boolean(ctaText) }) %>
