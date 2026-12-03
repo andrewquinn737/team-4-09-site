@@ -69,10 +69,13 @@ Needs Node.js 22 and a PostgreSQL database:
 
 ```bash
 npm install
-DB_HOST=localhost DB_PORT=5432 DB_NAME=srca DB_USER=postgres DB_PASSWORD=... DB_SSL=disable npm start
+DB_HOST=localhost DB_PORT=5432 DB_NAME=srca DB_USER=postgres DB_PASSWORD=... DB_SSL=disable npm run dev
 ```
 
 Then open http://localhost:8080.
+
+`npm run dev` enables demo donations at `/give/donate`. Demo submissions skip
+payment processing and leave fundraising totals unchanged.
 
 ## Field app (`/field`)
 

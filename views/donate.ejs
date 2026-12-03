@@ -21,7 +21,7 @@
 <section class="site-section"><div class="wrap donate-layout">
   <div class="card donate-card">
     <% if (demoMode) { %>
-      <p class="donate-test" role="note"><%= t("donate.demo-mode-no-payment-will", "Demo mode — no payment will be collected.") %></p>
+      <p class="donate-test" role="note" id="donation-demo-note"><strong><%= t("donate.demo-mode", "Demo mode.") %></strong> <%= t("donate.choose-an-amount-and-use", "Choose an amount and use the simulation button to try a test donation. No payment will be collected.") %></p>
     <% } else if (online && testMode) { %>
       <p class="donate-test" role="note"><strong><%= t("donate.test-mode", "Test mode:") %></strong> <%= t("donate.no-real-money-moves-pay", "no real money moves. Pay with card") %> <code>4242 4242 4242 4242</code><%= t("donate.any-future-date-and-any", ", any future date and any 3-digit code.") %></p>
     <% } %>
@@ -71,9 +71,7 @@
       </div>
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? "checked" : "" %>> <%= t("donate.send-me-occasional-updates-showing", "Send me occasional updates showing what gifts achieve") %> <span class="optional"><%= t("donate.optional", "(optional)") %></span></label>
 
-      <% if (demoMode) { %>
-      <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><span id="submit-text"><%= t("donate.submit-test-donation", "Submit test donation") %></span></button>
-      <% } else if (!online) { %>
+      <% if (!demoMode && !online) { %>
       <%# Payment details. Until online giving is switched on (Stripe keys in Beanstalk) this is
           the finished design only: the card boxes have no name, so nothing typed in them is ever
           sent, not even to our server, and the button below never submits. Once Stripe is on,
@@ -118,7 +116,11 @@
       <p class="muted donate-fine"><%- icon("lock", 14) %> <%= t("donate.payments-are-processed-securely-by", "Payments are processed securely by Stripe. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time.") %></p>
       <% } else { %>
       <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><%- icon("lock", 18) %><span id="submit-text"><%= t("donate.continue-to-secure-payment", "Continue to secure payment") %></span></button>
+      <% if (demoMode) { %>
+      <button class="btn donate-simulate" type="submit" formaction="/give/donate/demo" aria-describedby="donation-demo-note"><%= t("donate.simulate-successful-donation", "Simulate successful donation") %></button>
+      <% } else { %>
       <p class="muted donate-fine"><%= t("donate.you-ll-pay-on-stripe", "You'll pay on Stripe's secure page. SRCA never sees or stores your card number. Monthly gifts can be changed or stopped any time by replying to your receipt email.") %></p>
+      <% } %>
       <% } %>
     </form>
   </div>
