@@ -1801,21 +1801,29 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
   box-shadow: var(--shadow);
 }
 .staff-person-photo-frame {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 872 / 768;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #E0F1FC;
 }
-/* Crop inside the circular borders baked into the original portraits. */
+.staff-person-photo-frame-green { background: #EAF3E2; }
+.staff-person-photo-crop {
+  position: relative;
+  width: min(100%, 174px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+/* Center the 720px crop over the original portraits at (399, 381). */
 .staff-person-photo {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 166%;
+  width: 121.12%;
   max-width: none;
-  height: 166%;
-  object-fit: cover;
-  object-position: 38% center;
-  transform: translate(-45.5%, -50%);
+  height: auto;
+  transform: translate(-45.76%, -49.61%);
 }
 .staff-profile-copy { align-self: center; padding: clamp(16px, 3vw, 26px); }
 .staff-profile-copy::before {
