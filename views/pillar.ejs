@@ -235,33 +235,6 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   </div>
 </section>
 
-<% if (typeof stories !== "undefined" && stories.length) { %>
-<section class="site-section site-section-sand pillar-stories" aria-labelledby="pillar-stories-heading">
-  <div class="wrap">
-    <div class="section-heading">
-      <span class="eyebrow"><%= t("pillar.stories-eyebrow", "STORIES") %></span>
-      <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work") %></h2>
-    </div>
-    <ul class="pillar-story-list" role="list">
-      <% stories.forEach((story, index) => { const tag = story.storyUrl ? "a" : "div"; %>
-        <li>
-          <<%= tag %> class="card pillar-story-card<%= story.photo ? " pillar-story-with-photo" : "" %><%= story.storyUrl ? " news-card" : "" %>"<% if (story.storyUrl) { %> href="<%= story.storyUrl %>" aria-labelledby="pillar-story-<%= index %>"<% } %>>
-            <% if (story.photo) { %>
-              <div class="work-update-photo"><img src="/img/photos/<%= story.photo %>?v=<%= v %>" alt="<%= story.photo_alt || '' %>" loading="lazy"></div>
-            <% } %>
-            <div class="work-update-copy">
-              <h3 id="pillar-story-<%= index %>"><%= e("updates", story, "title") %></h3>
-              <p class="muted"><%= e("updates", story, "summary") %></p>
-              <% if (story.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story") %> <%- icon("arrow", 18) %></span><% } %>
-            </div>
-          </<%= tag %>>
-        </li>
-      <% }) %>
-    </ul>
-  </div>
-</section>
-<% } %>
-
 <% if (isJobCreation) { %>
 <section class="pillar-business-feature" aria-labelledby="pillar-business-heading">
   <div class="wrap">
