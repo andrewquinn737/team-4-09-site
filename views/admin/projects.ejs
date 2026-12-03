@@ -1,0 +1,46 @@
+<% var canEdit = user.role === "admin" || user.role === "editor"; %>
+<%- include("../partials/head") %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <div class="db-head mt8">
+    <h1 class="admin-title m0">Projects</h1>
+    <% if (canEdit) { %><div class="btn-row"><a class="btn btn-small" href="/admin/projects/new"><%- icon("edit", 16) %>Add a project</a><a class="btn btn-ghost btn-small" href="/admin/projects/business/new">Add a business</a></div><% } %>
+  </div>
+  <p class="muted">Projects show on the public Impact map and pillar pages, and in the field app's list. Set each one's location on the map so it appears in the right place.</p>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+
+  <div class="table-wrap mt12"><table>
+    <thead><tr><th>Project</th><th>Pillar</th><th>Province</th><th>Status</th><th>Field entries</th><th>On the map</th></tr></thead>
+    <tbody>
+      <% projects.forEach(function (p) { %>
+        <tr>
+          <td><a href="/admin/projects/<%= p.id %>"><strong><%= p.name %></strong></a></td>
+          <td><span class="pill theme-<%= p.theme %>"><%= p.pillar %></span></td>
+          <td><%= p.province %></td>
+          <td><span class="tag tag-<%= p.status === "active" ? "approved" : p.status === "planned" ? "pending" : "completed" %>"><%= p.status %></span></td>
+          <td><%= p.entries %><%= p.entries ? " (" + p.approved + " approved)" : "" %></td>
+          <td><%= p.mapped ? "Yes" : "" %><% if (!p.mapped) { %><span class="tag tag-pending">Not set</span><% } %></td>
+        </tr>
+      <% }) %>
+      <% if (!projects.length) { %><tr><td colspan="6" class="muted">No projects yet.</td></tr><% } %>
+    </tbody>
+  </table></div>
+
+  <h2 class="admin-subtitle mt28">SRCA businesses</h2>
+  <div class="table-wrap mt12"><table>
+    <thead><tr><th>Business</th><th>Province</th><th>People employed</th><th>Field entries</th><th>On the map</th></tr></thead>
+    <tbody>
+      <% businesses.forEach(function (b) { %>
+        <tr>
+          <td><a href="/admin/projects/business/<%= b.id %>"><strong><%= b.name %></strong></a></td>
+          <td><%= b.province %></td>
+          <td><%= b.people_employed %></td>
+          <td><%= b.entries %></td>
+          <td><%= b.mapped ? "Yes" : "" %><% if (!b.mapped) { %><span class="tag tag-pending">Not set</span><% } %></td>
+        </tr>
+      <% }) %>
+      <% if (!businesses.length) { %><tr><td colspan="5" class="muted">No businesses yet.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include("../partials/admin-footer") %>

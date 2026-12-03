@@ -1,0 +1,101 @@
+<%
+  var canEdit = user.role === "admin" || user.role === "editor";
+  var isProject = kind === "project";
+  var base = isProject ? "/admin/projects" : "/admin/projects/business";
+  var action = item.id ? base + "/" + item.id : base + "/new";
+  var TYPES = { visit: "Visit", people_served: "People served", business_metrics: "Business metrics", story: "Story" };
+  function val(x) { return x === null || x === undefined ? "" : x; }
+  function err(k) { return errors[k] ? '<p class="field-error" role="alert">' + errors[k].replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }) + "</p>" : ""; }
+  var started = item.started || item.started_on || "";
+%>
+<%- include("../partials/head", { extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' }) %>
+<%- include("../partials/admin-header") %>
+<div class="wrap">
+  <%- include("../partials/back-link", { fallback: "/admin/projects" }) %>
+  <h1 class="admin-title mt8"><%= item.id ? item.name : (isProject ? "New project" : "New business") %></h1>
+  <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
+  <% if (Object.keys(errors).length) { %><p class="alert" role="alert">Please fix the highlighted fields.</p><% } %>
+
+  <form class="form project-form" method="post" action="<%= action %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <fieldset <%= canEdit ? "" : "disabled" %>>
+    <div class="two-col">
+      <section class="panel-card">
+        <h2>Details</h2>
+        <div class="field"><label for="name">Name</label><input id="name" name="name" required maxlength="120" value="<%= val(item.name) %>"><%- err("name") %></div>
+        <div class="field"><label for="slug">Short name for links <span class="muted">(letters, numbers and dashes; leave empty to make it from the name)</span></label>
+          <input id="slug" name="slug" maxlength="60" value="<%= val(item.slug) %>" placeholder="e.g. kirakira-water-system"><%- err("slug") %></div>
+        <% if (isProject) { %>
+          <div class="form-pair">
+            <div class="field"><label for="pillar_id">Pillar</label>
+              <select id="pillar_id" name="pillar_id" required><option value="">Choose…</option><% pillars.forEach(function (p) { %><option value="<%= p.id %>" <%= Number(item.pillar_id) === p.id ? "selected" : "" %>><%= p.name %></option><% }) %></select><%- err("pillar_id") %></div>
+            <div class="field"><label for="status">Status</label>
+              <select id="status" name="status"><% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= item.status === s ? "selected" : "" %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %></select></div>
+          </div>
+        <% } %>
+        <div class="form-pair">
+          <div class="field"><label for="province">Province</label><input id="province" name="province" required maxlength="80" value="<%= val(item.province) %>"><%- err("province") %></div>
+          <div class="field"><label for="started_on">Started</label><input id="started_on" name="started_on" type="date" value="<%= started %>"></div>
+        </div>
+        <% if (isProject) { %>
+          <div class="field"><label for="summary">Summary <span class="muted">(shown on the public site)</span></label><textarea id="summary" name="summary" rows="5" maxlength="2000" required><%= val(item.summary) %></textarea><%- err("summary") %></div>
+        <% } else { %>
+          <div class="field"><label for="what_it_does">What it does <span class="muted">(shown on the public site)</span></label><textarea id="what_it_does" name="what_it_does" rows="5" maxlength="2000" required><%= val(item.what_it_does) %></textarea><%- err("what_it_does") %></div>
+          <div class="form-pair">
+            <div class="field"><label for="people_employed">People employed</label><input id="people_employed" name="people_employed" type="number" min="0" value="<%= val(item.people_employed) %>"></div>
+            <div class="field"><label for="sustainability_pct">Self-sustaining (%)</label><input id="sustainability_pct" name="sustainability_pct" type="number" min="0" max="100" value="<%= val(item.sustainability_pct) %>"></div>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="panel-card">
+        <h2>Location</h2>
+        <p class="muted m0">Click the map (or drag the pin) to set where it is. The public map shows this point.</p>
+        <div class="pick-map mt12" id="pick-map" data-lat="<%= val(item.lat) %>" data-lng="<%= val(item.lng) %>" role="application" aria-label="Map: click to set the location"></div>
+        <div class="form-pair mt12">
+          <div class="field"><label for="latitude">Latitude</label><input id="latitude" name="latitude" inputmode="decimal" value="<%= val(item.lat) %>"></div>
+          <div class="field"><label for="longitude">Longitude</label><input id="longitude" name="longitude" inputmode="decimal" value="<%= val(item.lng) %>"></div>
+        </div>
+        <%- err("location") %>
+        <button class="btn btn-ghost btn-small" type="button" id="pick-clear">Clear location</button>
+      </section>
+    </div>
+    <% if (canEdit) { %>
+      <div class="btn-row mt16"><button class="btn" type="submit"><%= item.id ? "Save changes" : (isProject ? "Add project" : "Add business") %></button><a class="btn btn-ghost" href="/admin/projects">Cancel</a></div>
+    <% } %>
+    </fieldset>
+  </form>
+
+  <% if (item.id) { %>
+    <section class="mt28">
+      <div class="db-head"><h2 class="admin-subtitle m0">Field entries for <%= item.name %> (<%= entries.length %><%= entries.length === 50 ? "+" : "" %>)</h2></div>
+      <div class="table-wrap mt12"><table>
+        <thead><tr><th>Date</th><th>Type</th><th>Numbers</th><th>Recorded by</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% entries.forEach(function (e) { %>
+            <tr>
+              <td class="nowrap"><%= e.entry_date %></td>
+              <td><%= TYPES[e.entry_type] %></td>
+              <td class="muted"><%= [e.people_served != null ? e.people_served + " people" : null, e.employees != null ? e.employees + " employees" : null, e.monthly_revenue != null ? "SBD " + e.monthly_revenue.toLocaleString("en-US") + "/mo" : null].filter(Boolean).join(" · ") || "—" %></td>
+              <td><%= e.recorded_by || "—" %></td>
+              <td><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span></td>
+              <td><a class="btn btn-ghost btn-small" href="/admin/field/<%= e.id %>?from=edit#edit"><%= canEdit ? "Open / edit" : "Open" %></a></td>
+            </tr>
+          <% }) %>
+          <% if (!entries.length) { %><tr><td colspan="6" class="muted">No field entries yet.</td></tr><% } %>
+        </tbody>
+      </table></div>
+    </section>
+    <% if (user.role === "admin") { %>
+      <form method="post" action="<%= base %>/<%= item.id %>/delete" class="mt16" data-confirm="Delete <%= item.name %>? This can't be undone.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-outline btn-small" type="submit" <%= entries.length ? "disabled" : "" %>>Delete <%= isProject ? "project" : "business" %></button>
+        <% if (entries.length) { %><span class="muted"> It has field entries, so mark it completed instead.</span><% } %>
+      </form>
+    <% } %>
+  <% } %>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script src="/js/location-picker.js?v=<%= v %>" defer></script>
+<script src="/js/mfa.js?v=<%= v %>" defer></script>
+<%- include("../partials/admin-footer") %>

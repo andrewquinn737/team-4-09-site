@@ -108,15 +108,38 @@
           <% if (e.photos_uploading) { %><p class="muted m0"><%= e.photos_uploading %> photo(s) still uploading from the phone. Approve once they arrive.</p><% } %>
           <% if (pending.length) { %><p class="muted m0">Choose between the proposed edits above before approving.</p><% } %>
         </form>
-        <details class="mt12">
-          <summary><strong>Correct the numbers or note</strong></summary>
-          <form method="post" action="/admin/field/<%= e.id %>/edit" class="form mt12">
+        <details class="mt12" id="edit" <%= editOpen ? "open" : "" %>>
+          <summary><strong>Edit this entry</strong></summary>
+          <form method="post" action="/admin/field/<%= e.id %>/edit" class="form mt12 entry-edit">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <% ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) { %>
-              <div class="field"><label for="<%= k %>"><%= LABELS[k] %></label><input id="<%= k %>" name="<%= k %>" inputmode="decimal" value="<%= e[k] == null ? "" : e[k] %>"></div>
-            <% }) %>
-            <div class="field"><label for="note">Note</label><textarea id="note" name="note" rows="3"><%= e.note || "" %></textarea></div>
-            <button class="btn btn-small" type="submit">Save correction</button>
+            <input type="hidden" name="version" value="<%= e.version %>">
+            <div class="field"><label for="what">Project or business</label>
+              <select id="what" name="what" required>
+                <optgroup label="Projects"><% projectList.forEach(function (p) { %><option value="p<%= p.id %>" <%= now.project_id === p.id ? "selected" : "" %>><%= p.name %> (<%= p.province %><%= p.status === "completed" ? ", completed" : "" %>)</option><% }) %></optgroup>
+                <optgroup label="SRCA businesses"><% businessList.forEach(function (b) { %><option value="b<%= b.id %>" <%= now.business_id === b.id ? "selected" : "" %>><%= b.name %></option><% }) %></optgroup>
+              </select></div>
+            <div class="form-pair">
+              <div class="field"><label for="entry_type">Type</label>
+                <select id="entry_type" name="entry_type"><% Object.keys(TYPES).forEach(function (t) { %><option value="<%= t %>" <%= e.entry_type === t ? "selected" : "" %>><%= TYPES[t] %></option><% }) %></select></div>
+              <div class="field"><label for="entry_date">Date</label><input id="entry_date" name="entry_date" type="date" required value="<%= e.entry_date %>"></div>
+            </div>
+            <fieldset class="entry-loc">
+              <legend>Location</legend>
+              <label class="check-row"><input type="radio" name="location" value="gps" <%= e.location_source === "gps" ? "checked" : "" %>> These coordinates</label>
+              <div class="form-pair">
+                <div class="field"><label for="latitude">Latitude</label><input id="latitude" name="latitude" inputmode="decimal" value="<%= e.latitude %>"></div>
+                <div class="field"><label for="longitude">Longitude</label><input id="longitude" name="longitude" inputmode="decimal" value="<%= e.longitude %>"></div>
+              </div>
+              <label class="check-row"><input type="radio" name="location" value="site" <%= e.location_source !== "gps" ? "checked" : "" %>> The project's (or business's) saved location</label>
+            </fieldset>
+            <div class="form-pair">
+              <% ["people_served", "employees", "hours_worked", "monthly_revenue"].forEach(function (k) { %>
+                <div class="field"><label for="<%= k %>"><%= LABELS[k] %></label><input id="<%= k %>" name="<%= k %>" inputmode="decimal" value="<%= e[k] == null ? "" : e[k] %>"></div>
+              <% }) %>
+            </div>
+            <div class="field"><label for="note">Note</label><textarea id="note" name="note" rows="4"><%= e.note || "" %></textarea></div>
+            <button class="btn btn-small" type="submit">Save changes</button>
+            <p class="muted m0">Saved as a new version and listed in the edit history. The review status stays as it is.</p>
           </form>
         </details>
       <% } else { %>
