@@ -113,6 +113,7 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
 <div class="pillar-page pillar-<%= pillar.slug %>">
 <section class="interior-hero" aria-labelledby="pillar-hero-title">
   <div class="wrap">
+    <%- include("partials/back-link", { fallback: "/our-work" }) %>
     <div class="interior-hero-copy">
       <% if (design.headline) { %><p class="eyebrow"><%= pillar.name %></p><% } %>
       <h1 id="pillar-hero-title"><%= design.headline || pillar.name %></h1>
