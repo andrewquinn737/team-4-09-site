@@ -3,7 +3,7 @@
   var monthly = d && d.frequency === "monthly";
   var first = d ? d.donor_name.split(" ")[0] : "";
 %>
-<%- include("partials/head") %>
+<%- include("partials/head", { backHistoryUnsafe: true, extraHead: celebration ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header") %>
 <%- include("partials/page-hero", {
   heroEyebrow: "Give",
@@ -12,6 +12,7 @@
     ? "Your " + dollars(d.amount_cents) + (monthly ? " monthly gift" : " gift") + " was received. It pays for materials and local wages on projects led by Solomon Islanders."
     : d ? "We're confirming your payment with Stripe. This usually takes a few seconds." : "If you just gave, thank you. Your receipt is on its way by email.",
   heroTheme: "green",
+  heroBack: "/",
   heroWave: false
 }) %>
 
@@ -27,7 +28,6 @@
       </ul>
       <div class="btn-row mt16">
         <a class="btn" href="/impact">See the results <%- icon("arrow", 18) %></a>
-        <a class="btn btn-ghost" href="/">Back to the home page</a>
       </div>
     <% } else if (d) { %>
       <p class="muted">If you completed the payment, refresh this page in a moment. Nothing is charged twice.</p>
@@ -41,4 +41,5 @@
 <section class="site-section site-section-sand"><div class="wrap">
   <%- include("partials/share-follow", { shareUrl: siteUrl + "/give", shareText: "I just gave to Solomon Rise & Care: clean water, safe homes, schooling and local jobs in the Solomon Islands, led by local people.", shareHeading: "Invite a friend to give too" }) %>
 </div></section>
+<%- include("partials/celebration") %>
 <%- include("partials/footer", { extraScripts: '<script src="/js/share.js?v=' + v + '" defer></script>' }) %>
