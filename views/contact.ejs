@@ -9,7 +9,7 @@
   var showFor = function (types) { return types.join(" "); };
 %>
 <%- include("partials/head", { backHistoryUnsafe: true }) %>
-<%- include("partials/header") %>
+<%- include("partials/header", { mainClass: "contact-page" }) %>
 
 <%- include("partials/page-hero", {
   heroEyebrow: t("contact.hero-eyebrow", "Contact"),
