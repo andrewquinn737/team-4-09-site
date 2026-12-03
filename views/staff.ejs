@@ -1,0 +1,64 @@
+<%- include("partials/head") %>
+<%- include("partials/header") %>
+
+<%- include("partials/page-hero", {
+  heroEyebrow: "Our people",
+  heroTitle: "Meet the People",
+  heroLead: "The people behind Solomon Rise & Care Association and the local team carrying the work forward.",
+  heroPhoto: founderPhoto ? founderPhoto.file : null,
+  heroTheme: "coral",
+  heroWave: Boolean(founderPhoto)
+}) %>
+
+<section class="site-section site-section-sand staff-founders">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Founders</span>
+      <h2>Leadership rooted in service.</h2>
+      <p>SRCA was founded with local Solomon Islanders after the Lindleys served an 18-month mission in the Solomon Islands.</p>
+    </div>
+    <% if (founderPhoto) { %>
+      <figure class="staff-founder-photo">
+        <img src="/img/photos/<%= founderPhoto.file %>?v=<%= v %>" alt="<%= founderPhoto.alt_text %>" width="1200" height="800" loading="lazy">
+        <figcaption><%= founderPhoto.caption %></figcaption>
+      </figure>
+    <% } %>
+    <div class="grid grid-2 staff-profile-grid">
+      <article class="staff-profile pcard theme-teal">
+        <div>
+          <p class="eyebrow">Co-founder</p>
+          <h3>Corey Lindley</h3>
+          <p>Corey and Janis Lindley founded SRCA alongside local Solomon Islanders after serving an 18-month mission in the country. The Lindleys continue to fund the association’s work.</p>
+          <a href="https://www.linkedin.com/in/corey-b-lindley-50b3625/" target="_blank" rel="noopener noreferrer">View Corey’s LinkedIn profile</a>
+        </div>
+      </article>
+      <article class="staff-profile pcard theme-coral">
+        <div>
+          <p class="eyebrow">Founder’s family</p>
+          <h3>Devin Lindley</h3>
+          <p>Devin is Corey Lindley’s son. More biographical details and a verified portrait can be added when available.</p>
+          <a href="https://www.linkedin.com/in/devin-lindley-767074b1/" target="_blank" rel="noopener noreferrer">View Devin’s LinkedIn profile</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="site-section staff-local-team">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow">Across the Solomon Islands</span>
+      <h2>Local Team</h2>
+      <p>Local staff work with communities and Church leaders to carry out each project.</p>
+    </div>
+    <div class="grid grid-3 staff-role-grid">
+      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("heart", 24) %></span><h3>Field Worker</h3><p>Works alongside communities and supports projects in the field.</p></article>
+      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("doc", 24) %></span><h3>Secretary</h3><p>Helps coordinate communication, records, and day-to-day office work.</p></article>
+      <article class="staff-role card"><span class="staff-role-icon" aria-hidden="true"><%- icon("users", 24) %></span><h3>Manager</h3><p>Coordinates local operations and supports the team’s work.</p></article>
+    </div>
+    <p class="staff-note muted">Local team members are shown by role until names and approved portraits are provided.</p>
+  </div>
+</section>
+
+<%- include("partials/page-cta") %>
+<%- include("partials/footer", { greenWaves: true }) %>
