@@ -1657,6 +1657,7 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 .about-team-row .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .about-team-copy { margin: 0; }
+.about-team-copy .btn { margin-top: 14px; }
 #main .about-team-row .gallery img { transition: none; }
 @media (hover: hover) {
   #main .about-team-row .gallery figure:hover img { transform: none; }
@@ -1669,6 +1670,18 @@ main:has(> .home-involved:last-child) + .footer-waves-green,
 }
 
 .about-business-section .section-heading .eyebrow { color: var(--lagoon); }
+.staff-founder-photo { max-width: 760px; margin: 0 auto 28px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); }
+.staff-founder-photo img { width: 100%; max-height: 460px; object-fit: cover; }
+.staff-founder-photo figcaption { padding: 10px 14px; color: var(--muted); font-size: .92rem; }
+.staff-profile { padding: clamp(20px, 3vw, 32px); }
+.staff-profile .eyebrow { margin: 0 0 8px; color: var(--lagoon); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.staff-profile h3 { margin: 0 0 10px; font-size: 1.4rem; }
+.staff-profile p:not(.eyebrow) { margin: 0 0 14px; }
+.staff-role { padding: 24px; }
+.staff-role-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 50%; background: var(--teal-tint); color: var(--lagoon); }
+.staff-role h3 { margin: 0 0 8px; }
+.staff-role p { margin: 0; color: var(--muted); }
+.staff-note { margin: 18px 0 0; text-align: center; font-size: .9rem; }
 .about-business-feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
