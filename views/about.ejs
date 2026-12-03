@@ -81,12 +81,14 @@
     <div class="section-heading">
       <span class="eyebrow"><%= t("about.our-team", "Our team") %></span>
       <h2><%= t("about.local-people-local-leadership", "Local people, local leadership.") %></h2>
-      <p class="muted"><%= t("about.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
     </div>
-    <div class="gallery">
-      <% teamPhotos.forEach(function (ph) { %>
-        <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
-      <% }) %>
+    <div class="about-team-row">
+      <div class="gallery">
+        <% teamPhotos.forEach(function (ph) { %>
+          <figure><img src="/img/photos/<%= ph.file %>?v=<%= v %>" alt="<%= ph.alt_text %>" width="700" height="525" loading="lazy"><figcaption><%= ph.caption %></figcaption></figure>
+        <% }) %>
+      </div>
+      <p class="about-team-copy muted"><%= t("about.local-staff-and-field-officers", "Local staff and field officers in Honiara and the provinces identify needs with community and Church leaders and carry out every project.") %></p>
     </div>
   </div>
 </section>
@@ -104,7 +106,7 @@
         <a class="btn" href="/our-businesses"><%= t("about.our-businesses", "Our Businesses") %> <span class="motion-arrow" aria-hidden="true">→</span></a>
       </div>
       <figure class="about-business-photo">
-        <img src="/img/photos/banner-job-creation.jpg?v=<%= v %>" alt="SRCA staff and community members supporting local businesses" width="1600" height="600" loading="lazy">
+        <img src="/img/photos/about-businesses-community.png?v=<%= v %>" alt="Community members working together on a local construction project" width="768" height="1024" loading="lazy">
       </figure>
     </div>
   </div>
