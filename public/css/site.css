@@ -3742,6 +3742,8 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .version-diffs { margin: 6px 0 0; padding-left: 18px; font-size: .875rem; display: grid; gap: 4px; }
 
 /* ---- University Project Board ---- */
+.university-page .interior-hero-photo img { object-position: 65% 46%; }
+
 .uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px; }
 .uni-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
 .uni-card h3 { margin: 0; }
