@@ -1161,15 +1161,6 @@ main:has(> .home-involved:last-child) + .footer-waves,
   object-position: 45% 35%;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .interior-hero:has(+ .staff-founders) .back-link svg {
-    transition: translate .18s ease-out;
-  }
-  .interior-hero:has(+ .staff-founders) .back-link:hover svg {
-    translate: -3px 0;
-  }
-}
-
 /* Shared pillar sections. Keep the hero and CTA on their existing color tokens. */
 .pillar-page {
   --pillar-approach-bg: #EAF3E2;
@@ -3284,6 +3275,10 @@ html { scroll-behavior: smooth; }
 .article-hero-nav .back-link { margin-bottom: 0; }
 .interior-hero { --back-color: #fff; }
 .interior-hero:is(.site-hero-sand, .site-hero-sun) { --back-color: var(--navy); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .interior-hero .back-link svg { transition: translate .18s ease-out; }
+  .interior-hero .back-link:hover svg { translate: -3px 0; }
+}
 :is(.university-page, .contact-page) .interior-hero .wrap:has(> .back-link) {
   position: relative;
   padding-block: 48px calc(2 * var(--hero-padding) + var(--hero-wave-clearance) - 48px);
