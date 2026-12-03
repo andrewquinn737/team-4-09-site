@@ -12,7 +12,7 @@
     return path.startsWith(item.href);
   }
 %>
-<body>
+<body class="public-body">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap">
@@ -22,8 +22,8 @@
       <% var cut = orgName.indexOf(" Care "); %>
       <span class="lockup-name"><% if (cut > 0) { %><span><%= orgName.slice(0, cut) %></span><span><%= orgName.slice(cut + 1) %></span><% } else { %><%= orgName %><% } %></span>
     </a>
-    <a class="btn btn-sun btn-small header-give" href="/get-involved"><%- icon("heart", 16) %>Get Involved</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %>Menu</button>
+    <a class="btn btn-sun btn-small header-give" href="/get-involved#give"><%- icon("heart", 16) %>Give</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><%- icon("menu", 20) %><span class="menu-label">Menu</span></button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <ul>
         <% menu.forEach(function (m) { %>
