@@ -2312,6 +2312,8 @@ html { background: linear-gradient(to bottom, #fff 0 50%, var(--navy) 50% 100%);
 .donate-cover { background: var(--sand); border-radius: 10px; padding: 10px 12px; }
 .donate-submit { width: 100%; min-height: 56px; font-size: 1.1rem; }
 .donate-submit[disabled] { opacity: .55; cursor: not-allowed; }
+.donate-simulate { width: 100%; min-height: 48px; background: transparent; color: var(--lagoon); border: 2px solid var(--lagoon); }
+.donate-simulate:hover { background: var(--lagoon); color: #fff; }
 .donate-fine { font-size: .9rem; margin: 0; }
 .donate-test { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--teal-tint); color: var(--navy); }
 .donate-side { display: grid; gap: 16px; }
