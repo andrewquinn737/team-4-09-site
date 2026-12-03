@@ -15,9 +15,11 @@
 <%- include("header") %>
 <article class="article-page<%= fieldUpdate ? " field-update" : "" %> pillar-<%= article.pillar_slug || "general" %>" aria-labelledby="article-title">
   <header class="article-hero">
+    <div class="wrap article-hero-nav">
+      <a class="article-back" href="<%= fieldUpdate ? "/impact" : "/our-work" %>"><%- icon("arrow", 16) %> <%= fieldUpdate ? "Back to Impact" : "Back to Our Work" %></a>
+    </div>
     <div class="wrap article-hero-inner<%= articlePhoto ? " article-hero-split" : "" %>">
       <div class="article-hero-copy">
-        <a class="article-back" href="<%= fieldUpdate ? "/impact" : "/our-work" %>"><%- icon("arrow", 16) %> <%= fieldUpdate ? "Back to Impact" : "Back to Our Work" %></a>
         <span class="article-badge"><%= category %></span>
         <% if (fieldUpdate) { %><span class="field-update-label">Field Update</span><% } %>
         <h1 id="article-title"><%= fieldUpdate ? fieldUpdate.project : articleTitle %></h1>
