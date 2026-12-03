@@ -89,6 +89,9 @@ async function start() {
   });
   // Count visits that arrive from Facebook/Instagram and credit later inquiries to them.
   app.use(require("./lib/social").trackReferral);
+  // Stripe keys saved in Admin > Donations (re-read at most once a minute).
+  const payments = require("./lib/payments");
+  app.use((req, res, next) => { payments.refresh().then(() => next(), () => next()); });
   // Database check: proves the app can reach PostgreSQL through the private subnets.
   app.get("/api/db-check", async (req, res) => {
     if (!configured) return res.status(503).json({ ok: false, error: "Database settings are not configured yet." });

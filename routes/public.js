@@ -488,10 +488,10 @@ router.get("/give/thanks", page(async (req, res) => {
   });
 }));
 
-// Stripe's report of each payment. Signed with STRIPE_WEBHOOK_SECRET; needs the raw body.
+// Stripe's report of each payment. Signed with the webhook secret (Admin > Donations); needs the raw body.
 router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), async (req, res) => {
   const raw = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
-  if (!payments.verifySignature(raw, req.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET)) {
+  if (!payments.verifySignature(raw, req.get("stripe-signature"), payments.webhookSecret())) {
     return res.status(400).send("Bad signature");
   }
   try {
