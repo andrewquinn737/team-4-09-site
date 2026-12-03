@@ -3710,3 +3710,26 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .visual-chat-bar input { flex: 1; min-width: 0; }
 .site-list > summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 700px) { .visual-frame-box iframe { height: 70vh; min-height: 420px; } }
+/* ---------- AI suggestions on an inquiry (accept / change, logged for accuracy) ---------- */
+.ai-suggest { margin-top: 10px; padding: 12px; border: 1px solid #d8e3f0; border-radius: 10px; background: #fff; display: grid; gap: 8px; font-size: .925rem; }
+.ai-suggest > p svg { vertical-align: -2px; }
+.ai-suggest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ai-suggest-row { display: grid; gap: 6px 14px; padding: 10px 0; border-top: 1px solid #eef2f6; align-items: center; }
+.ai-suggest-row:first-child { border-top: 0; }
+@media (min-width: 760px) { .ai-suggest-row { grid-template-columns: minmax(180px, 1fr) auto; } .ai-suggest-done { grid-column: 1; } .ai-suggest-actions { grid-column: 2; grid-row: 1 / span 2; } }
+.ai-suggest-what { display: grid; gap: 1px; }
+.ai-suggest-label { font-size: .78rem; font-weight: 700; color: #56616e; }
+.ai-suggest-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-suggest-actions form { margin: 0; }
+.ai-suggest-change { display: flex; gap: 6px; align-items: center; }
+.ai-suggest-change select { min-height: 38px; padding: 4px 8px; font-size: .9rem; max-width: 220px; }
+.ai-suggest-actions .btn svg { vertical-align: -2px; }
+.ai-suggest-done { display: flex; gap: 6px; align-items: center; font-size: .86rem; font-weight: 600; }
+.ai-suggest-done.is-accepted { color: #1f6b3a; }
+.ai-suggest-done.is-changed { color: #8a5300; }
+/* Accuracy panel on Admin > AI assistant */
+.ai-accuracy { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 12px 0; }
+.ai-accuracy .ai-stat { padding: 12px; border: 1px solid #e3e7ea; border-radius: 10px; background: #fff; }
+.ai-accuracy .ai-stat strong { display: block; font-size: 1.5rem; color: #102a43; }
+.ai-test-table td.ok { color: #1f6b3a; font-weight: 700; }
+.ai-test-table td.miss { color: #a3361f; font-weight: 700; }

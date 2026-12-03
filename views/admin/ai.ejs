@@ -20,11 +20,84 @@
   <section class="panel-card mt16">
     <h2 class="admin-subtitle m0">What it does</h2>
     <ul class="mt8">
-      <li><strong>Inquiries:</strong> each new contact-form message gets a one-line summary, a category and a suggested next step. If it's clearly a sales pitch or scam, it goes to <a href="/admin/inquiries?spam=1">Possible spam</a> (press "Not spam" to undo).</li>
+      <li><strong>Inquiries:</strong> each new contact-form message gets a one-line summary, a category and a suggested next step, plus suggestions for its <strong>type, pillar, likely value and owner</strong>. Staff press <strong>Accept</strong> or <strong>Change</strong> on each one; every choice is logged so you can see below how often the AI is right. If a message is clearly a sales pitch or scam, it goes to <a href="/admin/inquiries?spam=1">Possible spam</a>; press "Not spam" to undo, and the confirmation and staff emails it held back are sent.</li>
       <li><strong>Replies:</strong> "Draft a reply with AI" on an inquiry writes a reply from what they asked and your notes. Parts it can't know are left in [square brackets] for you.</li>
       <li><strong>Update emails:</strong> under <a href="/admin/email">Email</a>, it drafts the donor update from approved field results and published stories. It only uses numbers that are in the approved entries.</li>
     </ul>
     <p class="muted m0">Messages from the public are sent to Anthropic to do this. Anthropic doesn't use API data to train its models. Costs are per use, usually well under 5 cents for a draft.</p>
+    <p class="muted m0 mt8"><strong>If the AI is down or switched off:</strong> nothing breaks. Messages are still saved, auto-replies and staff emails still go out, and staff file and answer inquiries by hand. The summaries, suggestions and draft buttons are simply missing until it's back.</p>
+  </section>
+
+  <%
+    var FIELD_NAMES = { type: "Type", pillar: "Pillar", value: "Likely value", owner: "Owner", spam: "Spam or not" };
+    var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "—"; };
+    var runResults = run && run.status === "done" ? (run.results || []) : [];
+    var scored = runResults.filter(function (r) { return !r.error; });
+    var testFields = ["type", "pillar", "value", "spam"];
+    var right = function (r, f) { return String(r.got[f]) === String(r.expected[f]); };
+    var sampleById = {}; samples.forEach(function (x) { sampleById[x.id] = x; });
+    var show = function (f, v) { if (f === "spam") return v === true || v === "true" ? "Spam" : "Not spam"; if (f === "type") return typeLabel(v); return String(v).replace(/-/g, " "); };
+    var misses = scored.filter(function (r) { return testFields.some(function (f) { return !right(r, f); }); });
+  %>
+  <section class="panel-card mt16" id="accuracy">
+    <h2 class="admin-subtitle m0">How accurate is it?</h2>
+
+    <h3 class="mt12 m0">From staff decisions</h3>
+    <% if (stats.byField.length) { %>
+      <p class="muted mt8 m0">How often staff kept the AI's suggestion when they accepted or changed it on an inquiry (and when they set an owner or pressed "Not spam" themselves).</p>
+      <div class="ai-accuracy">
+        <% ["type", "pillar", "value", "owner", "spam"].forEach(function (f) { var row = stats.byField.find(function (x) { return x.field === f; }); if (!row) return; %>
+          <div class="ai-stat"><strong><%= pct(row.accepted, row.total) %></strong><%= FIELD_NAMES[f] %><br><small class="muted"><%= row.accepted %> of <%= row.total %> kept</small></div>
+        <% }) %>
+      </div>
+      <% if (stats.overrides.length) { %>
+        <p class="m0"><strong>Latest overrides</strong></p>
+        <ul class="mt8">
+          <% stats.overrides.forEach(function (o) { %>
+            <li><a href="/admin/inquiries/<%= o.contact_id %>"><%= o.contact %></a>: <%= FIELD_NAMES[o.field] %>. The AI said <em><%= o.ai_value %></em>, <%= o.reviewer || "staff" %> chose <em><%= o.staff_value %></em>.</li>
+          <% }) %>
+        </ul>
+      <% } %>
+    <% } else { %>
+      <p class="muted mt8">No decisions yet. They appear here once staff accept or change AI suggestions on inquiries.</p>
+    <% } %>
+
+    <h3 class="mt16 m0">Accuracy test</h3>
+    <p class="muted mt8 m0">The AI sorts <%= samples.length %> realistic sample inquiries with known answers: donors, funders, universities, businesses, volunteers, questions, and spam (including one that tries to give the AI instructions). It's scored on type, pillar, likely value and spam. Owner isn't scored, because a sample has no right owner.</p>
+    <% if (run && run.status === "running") { %>
+      <p class="mt8"><span class="tag tag-pending">Running</span> Started <%= new Date(run.run_at).toLocaleString("en-US") %>. Refresh in a minute.</p>
+    <% } else if (run && run.status === "failed") { %>
+      <p class="mt8"><span class="tag tag-rejected">Failed</span> The last test couldn't finish. Check the AI key above and run it again.</p>
+    <% } else if (run) { %>
+      <p class="mt8 m0">Last run <%= new Date(run.run_at).toLocaleString("en-US") %><%= run.run_by_name ? " by " + run.run_by_name : "" %>, using <%= run.model %>: <%= scored.length %> of <%= runResults.length %> samples answered.</p>
+      <div class="ai-accuracy">
+        <% testFields.forEach(function (f) { var n = scored.filter(function (r) { return right(r, f); }).length; %>
+          <div class="ai-stat"><strong><%= pct(n, scored.length) %></strong><%= FIELD_NAMES[f] %><br><small class="muted"><%= n %> of <%= scored.length %> right</small></div>
+        <% }) %>
+      </div>
+      <% if (misses.length) { %>
+        <details><summary><%= misses.length %> sample<%= misses.length === 1 ? "" : "s" %> with at least one miss</summary>
+          <div class="table-wrap mt8"><table class="ai-test-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Message</th><% testFields.forEach(function (f) { %><th scope="col"><%= FIELD_NAMES[f] %></th><% }) %></tr></thead>
+            <tbody>
+              <% misses.forEach(function (r) { var x = sampleById[r.id] || {}; %>
+                <tr><td><%= r.id %></td><td><%= String(x.message || "").slice(0, 120) %><%= String(x.message || "").length > 120 ? "…" : "" %></td>
+                  <% testFields.forEach(function (f) { var ok = right(r, f); %>
+                    <td class="<%= ok ? "ok" : "miss" %>"><%= show(f, r.got[f]) %><% if (!ok) { %><br><small class="muted">expected <%= show(f, r.expected[f]) %></small><% } %></td>
+                  <% }) %></tr>
+              <% }) %>
+            </tbody>
+          </table></div>
+        </details>
+      <% } %>
+    <% } else { %>
+      <p class="muted mt8">Not run yet.</p>
+    <% } %>
+    <% if (isAdmin && status.on && !(run && run.status === "running")) { %>
+      <form method="post" action="/admin/ai/accuracy-test" class="mt12"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-small" type="submit"><%- icon("sparkle", 14) %> <%= run ? "Run the accuracy test again" : "Run the accuracy test" %></button>
+        <small class="muted">About a minute, and a few cents of AI use.</small></form>
+    <% } %>
   </section>
 
   <% if (isAdmin) { %>

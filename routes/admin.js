@@ -41,7 +41,8 @@ router.use(async (req, res, next) => {
            and i.first_response_at is null and business_days_between(i.submitted_at::date, current_date) >= 5)::int as overdue,
         (select count(*) from field_entries where review_status = 'pending')::int as pending,
         (select count(*) from uni_applications a join contacts c on c.id = a.contact_id where a.status = 'new' and not c.is_spam)::int as "uniNew",
-        (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed"`);
+        (select count(*) from email_outbox where status = 'failed')::int as "emailsFailed",
+        (select count(*) from contacts where is_spam and status <> 'closed')::int as spam`);
     res.locals.navCounts = rows[0];
   } catch (err) {
     res.locals.navCounts = {};
@@ -400,7 +401,12 @@ router.get("/inquiries/:id", requireRole("viewer"), page(async (req, res, next) 
   const data = id && await inq.getContact(id);
   if (!data) return next();
   const ai = require("../lib/ai");
-  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(data.contact.owner_id), inq, saved: req.query.saved || "", why: String(req.query.why || "").slice(0, 300),
+  const latest = data.inquiries[0];
+  const [aiReviews, pillarList] = await Promise.all([
+    latest ? inq.reviewsFor(latest.id) : [],
+    pool.query("select slug, name from pillars order by sort_order").then((r) => r.rows),
+  ]);
+  res.render("admin/inquiry", { title: data.contact.name, ...data, staff: await staffList(data.contact.owner_id), inq, aiReviews, pillarList, saved: req.query.saved || "", why: String(req.query.why || "").slice(0, 300),
     mailOn: mailer.configured(), aiOn: (await ai.status()).on, replyDraft: (req.session.replyDrafts || {})[data.contact.id] || null });
 }));
 
@@ -466,6 +472,33 @@ router.post("/inquiries/:id/ai-triage", requireRole("editor"), csrf, page(async 
   res.redirect(303, `/admin/inquiries/${id}?saved=ai-triaged`);
 }));
 
+// Accept or change one AI suggestion on the contact's newest message (type, pillar, value, owner).
+// Accept applies the AI's value; Change applies the one staff picked. Both are logged (025).
+router.post("/inquiries/:id/ai-review", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const id = contactId(req);
+  const field = ["type", "pillar", "value", "owner"].includes(req.body.field) ? req.body.field : null;
+  const i = id && field && (await pool.query("select id, ai_triage from inquiries where contact_id = $1 order by submitted_at desc limit 1", [id])).rows[0];
+  if (!i) return next();
+  const ai = inq.aiValue(i.ai_triage, field);
+  const value = req.body.decision === "accept" ? ai : String(req.body.value || "");
+  const back = (q) => res.redirect(303, `/admin/inquiries/${id}?${q}#ai-suggestions`);
+  if (field === "owner") {
+    const ownerId = /^\d+$/.test(value || "") ? Number(value) : null;
+    const before = (await pool.query("select owner_id from contacts where id = $1", [id])).rows[0];
+    if (!ownerId || !(await staffList(before.owner_id)).some((u) => u.id === ownerId)) return back(`saved=ai-error&why=${encodeURIComponent("Only editors and admins can own contacts.")}`);
+    if (ownerId !== before.owner_id) {
+      await pool.query("update contacts set owner_id = $2, updated_at = now() where id = $1", [id, ownerId]);
+      await audit(req, "update", "contacts", id, { from: { owner_id: before.owner_id }, to: { owner_id: ownerId }, via: "ai suggestion" });
+      await notifyOwner(req, res, id, ownerId);
+    }
+  }
+  const r = await inq.reviewSuggestion({ inquiryId: i.id, field, staffValue: value, userId: req.session.user.id });
+  if (r.error) return back(`saved=ai-error&why=${encodeURIComponent(r.error)}`);
+  await inq.markResponded(id);
+  await audit(req, "update", "ai_triage_reviews", i.id, { field, ai_value: ai, staff_value: value, accepted: r.accepted });
+  back(`saved=${r.accepted ? "ai-accepted" : "ai-changed"}`);
+}));
+
 // Spam or not: moves the contact out of (or into) the inbox.
 router.post("/inquiries/:id/spam", requireRole("editor"), csrf, page(async (req, res, next) => {
   const id = contactId(req);
@@ -474,8 +507,34 @@ router.post("/inquiries/:id/spam", requireRole("editor"), csrf, page(async (req,
   const { rowCount } = await pool.query("update contacts set is_spam = $2, updated_at = now() where id = $1", [id, isSpam]);
   if (!rowCount) return next();
   await audit(req, "update", "contacts", id, { is_spam: isSpam });
-  res.redirect(303, isSpam ? `/admin/inquiries?notice=${encodeURIComponent("Moved to Possible spam.")}` : `/admin/inquiries/${id}?saved=not-spam`);
+  await inq.logManual(id, "spam", isSpam ? "spam" : "not_spam", req.session.user.id);
+  // A real message wrongly flagged never got its auto-reply, and staff were never told.
+  // Send those now (skipped if someone has already replied to them).
+  let restored = [];
+  if (!isSpam) {
+    const orgEmail = ((await pool.query("select value from site_text where key = 'contact_email'")).rows[0] || {}).value || null;
+    restored = await inq.restoreEmails(id, { orgEmail, siteUrl: res.locals.siteUrl });
+  }
+  res.redirect(303, isSpam ? `/admin/inquiries?notice=${encodeURIComponent("Moved to Possible spam.")}` : `/admin/inquiries/${id}?saved=${restored.length ? "not-spam-sent" : "not-spam"}`);
 }));
+
+// Tell a contact's new owner by email (sent by the email queue; a no-op until email is set up).
+async function notifyOwner(req, res, id, ownerId) {
+  const { rows } = await pool.query(`select u.email, u.name as owner, c.name, c.organization, c.email as contact_email,
+      (select i.inquiry_type from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as type,
+      (select i.message from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as message
+    from users u, contacts c where u.id = $1 and c.id = $2`, [ownerId, id]);
+  const r = rows[0];
+  if (r && r.email) {
+    const link = `${res.locals.siteUrl}/admin/inquiries/${id}`;
+    const who = r.name + (r.organization ? ` (${r.organization})` : "");
+    const body = `Hi ${String(r.owner || "").split(" ")[0]},\n\n${req.session.user.name || "A teammate"} assigned you an inquiry from ${who}${r.type ? `, a ${r.type} inquiry` : ""}.\n\n`
+      + (r.message ? `Their message:\n${String(r.message).slice(0, 1500)}\n\n` : "")
+      + `Open it to reply: ${link}\n\nPlease reply within 5 business days.`;
+    await pool.query(`insert into email_outbox (kind, to_email, subject, body) values ('staff_notice', $1, $2, $3)`,
+      [r.email, `Assigned to you: inquiry from ${who}`.slice(0, 200), body]);
+  }
+}
 
 router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (req, res, next) => {
   const id = contactId(req);
@@ -488,22 +547,9 @@ router.post("/inquiries/:id/update", requireRole("editor"), csrf, page(async (re
   await pool.query("update contacts set status = $2, owner_id = $3, updated_at = now() where id = $1", [id, status, ownerId]);
   if (status !== "new") await inq.markResponded(id);   // moving it along counts as responding
   await audit(req, "update", "contacts", id, { from: before, to: { status, owner_id: ownerId } });
-  // Tell the new owner by email (sent by the email queue; a no-op until email is set up).
   if (ownerId && ownerId !== before.owner_id) {
-    const { rows } = await pool.query(`select u.email, u.name as owner, c.name, c.organization, c.email as contact_email,
-        (select i.inquiry_type from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as type,
-        (select i.message from inquiries i where i.contact_id = c.id order by i.submitted_at desc limit 1) as message
-      from users u, contacts c where u.id = $1 and c.id = $2`, [ownerId, id]);
-    const r = rows[0];
-    if (r && r.email) {
-      const link = `${res.locals.siteUrl}/admin/inquiries/${id}`;
-      const who = r.name + (r.organization ? ` (${r.organization})` : "");
-      const body = `Hi ${String(r.owner || "").split(" ")[0]},\n\n${req.session.user.name || "A teammate"} assigned you an inquiry from ${who}${r.type ? `, a ${r.type} inquiry` : ""}.\n\n`
-        + (r.message ? `Their message:\n${String(r.message).slice(0, 1500)}\n\n` : "")
-        + `Open it to reply: ${link}\n\nPlease reply within 5 business days.`;
-      await pool.query(`insert into email_outbox (kind, to_email, subject, body) values ('staff_notice', $1, $2, $3)`,
-        [r.email, `Assigned to you: inquiry from ${who}`.slice(0, 200), body]);
-    }
+    await notifyOwner(req, res, id, ownerId);
+    await inq.logManual(id, "owner", String(ownerId), req.session.user.id);   // counts toward AI accuracy if the AI suggested an owner
   }
   res.redirect(303, `/admin/inquiries/${id}?saved=status`);
 }));
