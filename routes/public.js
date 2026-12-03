@@ -502,9 +502,10 @@ function donationValues(b) {
 
 function donationDollars(values) {
   if (values.amount !== "other" && !presets.includes(values.amount)) return null;
-  const raw = values.amount === "other" ? values.custom.replace(/[$,\s]/g, "") : values.amount;
-  const dollars = Number(raw);
-  if (!/^\d+(\.\d{1,2})?$/.test(raw) || dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
+  const raw = values.amount === "other" ? values.custom : values.amount;
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw)) return null;
+  const dollars = Number(raw.replace(/[$,]/g, ""));
+  if (dollars < payments.MIN_DOLLARS || dollars > payments.MAX_DOLLARS) {
     return null;
   }
   return dollars;
