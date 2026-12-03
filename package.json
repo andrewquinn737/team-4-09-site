@@ -5,6 +5,7 @@
   "description": "Team 4-09 web app on AWS Elastic Beanstalk with PostgreSQL (RDS).",
   "main": "app.js",
   "scripts": {
+    "dev": "DONATION_DEMO_MODE=true node app.js",
     "start": "node app.js"
   },
   "engines": {
