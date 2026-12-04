@@ -66,7 +66,8 @@
   </div>
 </section>
 
-<!-- Impact statistics from approved field reports -->
+<%# Headline numbers: SR&C program data (site_text program_stats, editable in Admin > Site content).
+    Home shows the first three, one per pillar; Impact shows them all. %>
 <section class="page-section home-impact">
   <div class="wrap">
     <div class="section-heading">
@@ -77,30 +78,19 @@
       </p>
     </div>
 
+    <% var homeStats = statList(site.program_stats).slice(0, 3), homeIcons = ["cap", "drop", "users"]; %>
     <div class="istats">
+      <% homeStats.forEach(function (st, i) { %>
       <div class="istat">
-        <%- icon("gear", 36) %>
-        <strong class="stat-number" data-final="<%= n(stats.projects) %>"><span data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong>
-        <span><%= t("home.projects", "Projects") %></span>
+        <%- icon(homeIcons[i] || "heart", 36) %>
+        <strong class="stat-number" data-final="<%= st.value %>"><span<% if (st.count) { %> data-count="<%= st.count %>"<% } %>><%= st.value %></span></strong>
+        <span><%= st.label %></span>
       </div>
-
-      <div class="istat">
-        <%- icon("people", 36) %>
-        <strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong>
-        <span><%= t("home.people-served", "People reached across visits") %></span>
-      </div>
-
-      <div class="istat">
-        <%- icon("bag", 36) %>
-        <strong class="stat-number" data-final="<%= n(stats.jobs) %>"><span data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong>
-        <span><%= t("home.local-jobs", "Local jobs") %></span>
-      </div>
+      <% }) %>
     </div>
 
-    <% if (stats.as_of) { %>
-      <p class="as-of">
-        <%= t("home.from-approved-field-reports-as", "From approved field reports, as of") %> <%= day(stats.as_of) %>.
-      </p>
+    <% if (site.program_stats_source) { %>
+      <p class="as-of"><%= ts("program_stats_source") %></p>
     <% } %>
 
     <a class="btn" href="/impact">

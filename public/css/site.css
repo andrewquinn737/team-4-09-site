@@ -3944,3 +3944,15 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .uni-achieved li { padding: 16px; border: 1px solid #DDE2E7; border-radius: 12px; background: #fff; }
 .uni-achieved h3 { font-size: 1rem; margin: 0 0 4px; }
 .uni-achieved p { margin: 0; line-height: 1.5; }
+
+/* ---------- SR&C program data (029) ---------- */
+/* Five headline numbers on Impact; About's country facts use the same cards. */
+.impact-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.impact-stat:nth-child(5) .icon, .impact-stat:nth-child(5) strong { color: var(--navy); }
+.impact-stats-source { margin: -8px 0 18px; font-size: .8rem; text-align: center; }
+.about-country { border-block-start: 1px solid var(--line); }
+.about-country-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-country-facts .impact-stat strong { color: var(--navy); font-size: 1.6rem; }
+.about-country-history { max-width: 760px; margin: 8px auto 0; text-align: center; }
+.about-country-sources { max-width: 760px; margin: 8px auto 0; text-align: center; }
+@media (max-width: 760px) { .impact-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -14,11 +14,11 @@ const slugify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/
 
 router.get("/", page(async (req, res) => {
   const [projects, businesses] = await Promise.all([
-    pool.query(`select pr.id, pr.name, pr.province, pr.status, pr.latitude is not null as mapped, p.name as pillar, p.theme,
+    pool.query(`select pr.id, pr.name, pr.province, pr.status, pr.is_sample, pr.latitude is not null as mapped, p.name as pillar, p.theme,
                   (select count(*) from field_entries e where e.project_id = pr.id)::int as entries,
                   (select count(*) from field_entries e where e.project_id = pr.id and e.review_status = 'approved')::int as approved
                 from projects pr join pillars p on p.id = pr.pillar_id order by p.sort_order, pr.status = 'completed', pr.name`),
-    pool.query(`select b.id, b.name, b.province, b.people_employed, b.latitude is not null as mapped,
+    pool.query(`select b.id, b.name, b.province, b.people_employed, b.is_sample, b.latitude is not null as mapped,
                   (select count(*) from field_entries e where e.business_id = b.id)::int as entries
                 from businesses b order by b.name`),
   ]);

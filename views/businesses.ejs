@@ -8,7 +8,32 @@
   heroTheme: "coral",
   heroBack: "/our-work/job-creation"
 }) %>
-<section class="site-section site-section-sand business-profiles"><div class="wrap">
+<%# SR&C-owned business pilots (site_text business_pilots: Name|Stage|Description). After 600+
+    microloans showed that most borrowers had never held a job, SR&C is starting its own
+    businesses so people gain work experience first. %>
+<% var pilots = statList(site.business_pilots); %>
+<% if (pilots.length) { %>
+<section class="site-section site-section-sand business-profiles business-pilots" aria-labelledby="business-pilots-heading"><div class="wrap">
+  <div class="section-heading">
+    <span class="eyebrow"><%= t("businesses.pilots-eyebrow", "WHAT'S NEXT") %></span>
+    <h2 id="business-pilots-heading"><%= t("businesses.pilots-heading", "Businesses SR&C will own and run.") %></h2>
+    <p class="muted"><%= t("businesses.pilots-lead", "The first two pilots run for six months each. They give people a job first, then the experience to run a business.") %></p>
+  </div>
+</div><div class="wrap grid grid-3 business-grid">
+  <% pilots.forEach(function (b) { %>
+    <article class="card business-card">
+      <span class="card-icon"><%- icon(/farm|garden/i.test(b.value) ? "leaf" : /café|cafe|shop/i.test(b.value) ? "storefront" : "heart", 24) %></span>
+      <h3><%= b.value %></h3>
+      <p class="muted"><%= b.extra %></p>
+      <div class="business-card-details">
+        <div class="meta"><span class="tag <%= /discussion|possible/i.test(b.label) ? "tag-pending" : "tag-approved" %>"><%= b.label %></span></div>
+      </div>
+    </article>
+  <% }) %>
+</div></section>
+<% } %>
+<% if (businesses.length) { %>
+<section class="site-section business-profiles"><div class="wrap">
   <div class="section-heading">
     <span class="eyebrow"><%= t("businesses.business-profiles", "BUSINESS PROFILES") %></span>
     <h2><%= t("businesses.local-jobs-close-to-home", "Local jobs, close to home.") %></h2>
@@ -32,6 +57,7 @@
     </article>
   <% }) %>
 </div></section>
+<% } %>
 <%- include("partials/page-cta", {
   ctaEyebrow: t("businesses.cta-eyebrow", "PARTNER WITH US"),
   ctaTitle: t("businesses.cta-title", "Help a business grow."),

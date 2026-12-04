@@ -88,6 +88,28 @@
   </div>
 </section>
 
+<%# Why the Solomon Islands: country context (site_text country_facts, country_summary,
+    country_history and country_sources, editable in Admin > Site content). %>
+<% var countryFacts = statList(site.country_facts); %>
+<% if (countryFacts.length) { %>
+<section class="site-section about-country" aria-labelledby="about-country-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow"><%= t("about.country-eyebrow", "WHY THE SOLOMON ISLANDS") %></span>
+      <h2 id="about-country-heading"><%= t("about.country-heading", "Where the need is greatest.") %></h2>
+      <% if (site.country_summary) { %><p class="muted"><%= ts("country_summary") %></p><% } %>
+    </div>
+    <div class="impact-stats about-country-facts" role="group" aria-label="The Solomon Islands in numbers">
+      <% countryFacts.forEach(function (f) { %>
+        <div class="impact-stat"><strong class="stat-number" data-final="<%= f.value %>"><span><%= f.value %></span></strong><span><%= f.label %></span></div>
+      <% }) %>
+    </div>
+    <% if (site.country_history) { %><p class="about-country-history"><%= ts("country_history") %></p><% } %>
+    <% if (site.country_sources) { %><p class="muted about-country-sources"><small><%= ts("country_sources") %></small></p><% } %>
+  </div>
+</section>
+<% } %>
+
 <% if (values.length) { %>
 <%
   var valueIcons = new Map([

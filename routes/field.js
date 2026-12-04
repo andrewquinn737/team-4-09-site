@@ -102,11 +102,12 @@ api.post("/logout", wrap(async (req, res) => {
 // Projects and businesses to choose from; the phone keeps a copy for offline use.
 api.get("/catalog", wrap(async (req, res) => {
   const [projects, businesses] = await Promise.all([
-    pool.query(`select pr.id, pr.name, pr.province, p.name as pillar,
+    // Sample projects and businesses (029) stay pickable for demos, labeled so no one mistakes them.
+    pool.query(`select pr.id, pr.name || case when pr.is_sample then ' (sample)' else '' end as name, pr.province, p.name as pillar,
                        pr.latitude::float8 as latitude, pr.longitude::float8 as longitude
                 from projects pr join pillars p on p.id = pr.pillar_id
                 where pr.status <> 'completed' order by p.sort_order, pr.name`),
-    pool.query("select id, name, province, latitude::float8 as latitude, longitude::float8 as longitude from businesses order by name"),
+    pool.query("select id, name || case when is_sample then ' (sample)' else '' end as name, province, latitude::float8 as latitude, longitude::float8 as longitude from businesses order by is_sample, name"),
   ]);
   res.json({ projects: projects.rows, businesses: businesses.rows, at: new Date().toISOString() });
 }));
