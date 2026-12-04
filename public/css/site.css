@@ -3736,14 +3736,17 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 /* ---- University Project Board ---- */
 .university-page .interior-hero-photo img { object-position: 65% 46%; }
 
-.uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px; }
-.uni-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
-.uni-card h3 { margin: 0; }
+.uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: clamp(20px, 2.5vw, 28px); }
+.uni-grid .uni-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; padding: clamp(22px, 2.4vw, 30px); }
 .uni-card p { margin: 0; }
 .uni-card:hover h3 { text-decoration: underline; }
-.uni-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .875rem; }
-.uni-facts { display: grid; gap: 2px; font-size: .9rem; }
-.uni-more { margin-top: auto; padding-top: 6px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; color: var(--blue, #1f4e8c); }
+.uni-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .875rem; }
+.uni-meta .tag { text-transform: none; }
+.uni-card h3 { margin: 16px 0 10px; font-size: clamp(1.15rem, 1.6vw, 1.3rem); line-height: 1.3; }
+.uni-card > .muted { line-height: 1.6; }
+.uni-facts { display: grid; gap: 12px; margin-top: 18px !important; padding-top: 16px; border-top: 1px solid #E4E8EC; font-size: .9rem; line-height: 1.45; }
+.uni-facts strong { display: block; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.uni-more { margin-top: auto; padding-top: 22px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; color: var(--blue, #1f4e8c); }
 .uni-empty {
   max-width: 36rem;
   margin: 0 auto;
@@ -3756,7 +3759,7 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .uni-empty + .uni-grid { margin-top: 20px; }
 .uni-steps {
   display: grid;
-  gap: 18px clamp(18px, 3vw, 32px);
+  gap: 28px clamp(24px, 4vw, 48px);
   max-width: 60rem;
   margin: 0 auto;
   padding: 0;
@@ -3767,7 +3770,6 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .uni-steps h3 { margin-bottom: 4px; }
 .uni-steps p { margin: 0; line-height: 1.5; }
 @media (min-width: 640px) { .uni-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1000px) { .uni-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .uni-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .uni-brief .cp-text { margin: 0 0 24px; }
 .uni-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
