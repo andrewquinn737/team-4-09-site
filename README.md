@@ -91,6 +91,12 @@ how each threat is handled and what SR&C should do to keep it safe.
 `docs/build-vs-buy.md` compares building, configuring and buying for the CRM, site management
 and email, and explains why SR&C should keep the system built on AWS.
 
+### Running costs
+
+`docs/running-costs.md` lists every paid service and its monthly cost (about $75–$130 a month
+in AWS's Sydney region), the assumptions behind it, how to keep costs down, and the accounts
+SR&C must own.
+
 ### Environment settings (Beanstalk → Configuration → Environment properties)
 
 | Setting | Purpose |
