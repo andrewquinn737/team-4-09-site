@@ -11,6 +11,13 @@ const page = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const json = express.json({ limit: "64kb" });
 const origin = (req) => `${req.protocol}://${req.get("host")}`;
 router.use(requireLogin);
+// The shared judges' demo account can't add or remove sign-in methods (it would lock the others out).
+router.use((req, res, next) => {
+  if (req.method === "POST" && req.session.user?.mfa_exempt) {
+    return res.status(403).render("error", { title: "Not available", message: "The demo account can't change sign-in security." });
+  }
+  next();
+});
 
 // After a method is added: the setup requirement is met, and recovery codes are made the
 // first time (shown once on the next page load).

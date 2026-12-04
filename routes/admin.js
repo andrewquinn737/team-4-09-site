@@ -104,7 +104,8 @@ router.post("/login", loginLimit, page(async (req, res) => {
   }
   // Second step. Someone with a passkey or authenticator app confirms it on the next page;
   // someone with neither is signed in but can only use Sign-in security until they add one.
-  const methods = await mfa.summary(user.id);
+  // The shared judges' demo account (read-only) skips the second step.
+  const methods = user.mfa_exempt ? { any: false } : await mfa.summary(user.id);
   const nextUrl = safeNext(req.body.next);
   // New session id on login, so an old (possibly stolen) id can't be reused.
   req.session.regenerate((err) => {
@@ -114,7 +115,7 @@ router.post("/login", loginLimit, page(async (req, res) => {
       return res.redirect("/admin/login/verify");
     }
     req.session.user = user;
-    if (mfa.required()) {
+    if (mfa.required() && !user.mfa_exempt) {
       req.session.mfaSetup = true;
       return res.redirect("/admin/security?setup=1");
     }
@@ -274,7 +275,7 @@ router.use((req, res, next) => {
     if (req.path === "/security" || req.path.startsWith("/security/")) return next();
     return res.redirect("/admin/security?setup=1");
   }
-  if (!s.mfaChecked && mfa.required()) {
+  if (!s.mfaChecked && mfa.required() && !s.user.mfa_exempt) {
     return s.regenerate(() => res.redirect(`/admin/login?next=${encodeURIComponent(req.originalUrl)}`));
   }
   next();
