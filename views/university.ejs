@@ -34,7 +34,7 @@
             <span class="uni-meta"><span class="tag <%= p.status === "open" ? "tag-approved" : "" %>"><%= STATUS[p.status] %></span><% if (p.pillar_name) { %> <span class="muted"><%= p.pillar_name %></span><% } %></span>
             <h3><%= e("uni_problems", p, "title") %></h3>
             <p class="muted"><%= e("uni_problems", p, "summary") %></p>
-            <% if (p.skills || p.timeframe) { %><p class="uni-facts"><% if (p.skills) { %><span><strong><%= t("university.skills", "Skills:") %></strong> <%= p.skills %></span><% } %><% if (p.timeframe) { %><span><strong><%= t("university.time", "Time:") %></strong> <%= p.timeframe %></span><% } %></p><% } %>
+            <% if (p.skills || p.timeframe) { %><p class="uni-facts"><% if (p.skills) { %><span><strong><%= t("university.skills", "Skills that help") %></strong> <%= p.skills %></span><% } %><% if (p.timeframe) { %><span><strong><%= t("university.time", "Time needed") %></strong> <%= p.timeframe %></span><% } %></p><% } %>
             <span class="uni-more"><%= p.status === "open" ? t("university.read-and-apply", "Read the problem and apply") : t("university.read-more", "Read more") %> <%- icon("arrow", 16) %></span>
           </a>
         <% }) %>
@@ -70,8 +70,34 @@
           <p class="muted"><%= t("university.step-impact-text", "Work with local staff from campus and build a solution the community can run after your project ends.") %></p>
         </div>
       </li>
+      <li>
+        <span class="about-value-icon about-value-icon-blue"><%- icon("target") %></span>
+        <div>
+          <h3><%= t("university.step-progress", "Share what you achieve") %></h3>
+          <p class="muted"><%= t("university.step-progress-text", "Accepted teams agree milestones with SRCA and send a short report at each one. What you achieve is shown on the project’s page.") %></p>
+        </div>
+      </li>
     </ol>
   </div>
 </section>
+<% if (typeof achieved !== "undefined" && achieved.length) { %>
+<section class="site-section site-section-sand" aria-labelledby="uni-achieved-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <h2 id="uni-achieved-heading"><%= t("university.achieved-heading", "What student teams have achieved") %></h2>
+      <p class="muted"><%= t("university.achieved-intro", "Recent milestones finished by university teams, checked by SR&C staff.") %></p>
+    </div>
+    <ul class="uni-achieved" role="list">
+      <% achieved.forEach(function (m) { %>
+        <li>
+          <h3><a href="/university-projects/<%= m.slug %>"><%= m.problem_title %></a></h3>
+          <p><strong><%= m.title %>.</strong> <%= m.achieved %></p>
+          <% if (m.done_on) { %><p class="muted uni-ms-when"><%= m.done_on %></p><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
 <%- include("partials/page-cta") %>
 <%- include("partials/footer") %>

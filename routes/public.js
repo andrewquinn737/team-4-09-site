@@ -3,6 +3,9 @@
 const express = require("express");
 const { randomUUID } = require("node:crypto");
 const { pool } = require("../db");
+const photoGate = require("../lib/photoGate");
+const path = require("path");
+const fs = require("fs");
 const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
@@ -145,19 +148,32 @@ const OG_SOURCE = {
   "/img/og/home-repair.jpg": "g-home-construction.jpg",
 };
 // Admin > Site calls this after a save so the change shows at once instead of within a minute.
-router.refresh = () => { chrome.at = 0; };
+router.refresh = () => { chrome.at = 0; photoGate.bust(); };
+photoGate.setOgSources(OG_SOURCE);
 
 // Photos and PDFs uploaded in the admin (lib/files.js). Built-in files in public/ are served
 // first by express.static; these routes only run when no such file exists. A withdrawn
 // uploaded photo, or one showing children without consent, is only shown to signed-in staff.
 router.get("/img/photos/:name([a-z0-9][a-z0-9._-]+)", page(async (req, res, next) => {
   const f = await require("../lib/files").get(req.params.name);
-  if (!f || f.kind !== "photo") return next();
   const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (!f || f.kind !== "photo") {
+    // A built-in photo the gate held back (withdrawn, or children without consent): staff only.
+    const disk = path.join(__dirname, "..", "public", "img", "photos", req.params.name);
+    if (staff && fs.existsSync(disk)) { res.set("Cache-Control", "private, no-store"); return res.sendFile(disk); }
+    return next();
+  }
   if (!staff && res.locals.photo(f.name, null) === null) return next();
   res.set({ "Content-Type": f.mime, "Cache-Control": staff ? "private, no-store" : "public, max-age=604800" });
   res.end(f.bytes);
 }));
+router.get("/img/og/:name([a-z0-9][a-z0-9._-]+)", (req, res, next) => {
+  // A link-preview copy of a held-back photo: staff only (the gate skipped the static file).
+  const disk = path.join(__dirname, "..", "public", "img", "og", req.params.name);
+  const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (staff && fs.existsSync(disk)) { res.set("Cache-Control", "private, no-store"); return res.sendFile(disk); }
+  next();
+});
 router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, next) => {
   const f = await require("../lib/files").get(req.params.name);
   if (!f || f.kind !== "document") return next();
@@ -172,16 +188,11 @@ const INQUIRY_PATHS = [
   { type: "funder", title: "Sponsor a project", cta: "Talk about a project", icon: "heart", body: "Foundations, families, and congregations can fund a whole water system, home repair, or school term, and get reports from that exact project." },
 ];
 
-// Headline numbers for Home, from approved field entries (projects with results,
-// people served) and SRCA businesses (local jobs), with the date of the newest entry.
-async function headline() {
-  const { rows } = await pool.query(`select
-      (select count(distinct fe.project_id) from field_entries fe where fe.review_status = 'approved')::int as projects,
-      (select coalesce(sum(fe.people_served), 0) from field_entries fe where fe.review_status = 'approved')::int as people_served,
-      (select coalesce(sum(people_employed), 0) from businesses)::int as jobs,
-      (select max(entry_date) from field_entries where review_status = 'approved') as as_of`);
-  return rows[0];
-}
+// Sample rows (projects and businesses seeded in 002, flagged is_sample in 029) stay in the
+// database for the field app and admin demos but never reach the public site, and neither
+// do field entries filed against them. `fe` is the field_entries alias.
+const PUBLIC_ENTRY = `not exists (select 1 from projects sp where sp.id = fe.project_id and sp.is_sample)
+  and not exists (select 1 from businesses sb where sb.id = fe.business_id and sb.is_sample)`;
 
 // Photos for Home's "Success stories" collage and "Our team" section. Only photos whose
 // consent is recorded and still published are used, so a withdrawn photo disappears from
@@ -210,15 +221,14 @@ async function newsUpdates(limit, pillarId = null) {
 }
 
 router.get("/", page(async (req, res) => {
-  const [text, pillars, stats, storyPhotos, teamPhotos] = await Promise.all([
+  const [text, pillars, storyPhotos, teamPhotos] = await Promise.all([
     siteText(),
     pool.query("select id, slug, name, subtitle, summary, goal_statement, icon, theme from pillars order by sort_order"),
-    headline(),
     publishedPhotos(STORY_PHOTOS, "gallery", 3),
     publishedPhotos(TEAM_PHOTOS, "about", 2),
   ]);
   const latestStory = (await newsUpdates(1))[0] || null;
-  res.render("home", { title: null, text, pillars: pillars.rows, stats, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestStory });
+  res.render("home", { title: null, text, pillars: pillars.rows, storyPhotos: storyPhotos.rows, teamPhotos: teamPhotos.rows, latestStory });
 }));
 
 router.get("/about", page(async (req, res) => {
@@ -245,10 +255,10 @@ router.get("/staff", page(async (req, res) => {
 router.get("/our-work", page(async (req, res) => {
   const [pillars, projects, updates] = await Promise.all([
     pool.query(`select p.id, p.slug, p.name, p.subtitle, p.summary, p.goal_statement, p.icon, p.theme, count(pr.id)::int as project_count
-                from pillars p left join projects pr on pr.pillar_id = p.id
+                from pillars p left join projects pr on pr.pillar_id = p.id and not pr.is_sample
                 group by p.id order by p.sort_order`),
     pool.query(`select pr.id, pr.name, pr.province, p.slug as pillar_slug from projects pr join pillars p on p.id = pr.pillar_id
-                where pr.status <> 'planned' order by pr.started_on desc nulls last limit 5`),
+                where pr.status <> 'planned' and not pr.is_sample order by pr.started_on desc nulls last limit 5`),
     newsUpdates(3),
   ]);
   res.render("work", { title: "Our work", ogImage: "/img/og/where-we-work.jpg", pillars: pillars.rows, projects: projects.rows, updates });
@@ -258,7 +268,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, photos] = await Promise.all([
+  const [projects, results, photos, stories] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -269,12 +279,13 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
                   order by fe.entry_date desc, fe.id desc, ph.id
                   limit 1
                 ) photo on true
-                where pr.pillar_id = $1 order by pr.status, pr.name`, [pillar.id]),
+                where pr.pillar_id = $1 and not pr.is_sample order by pr.status, pr.name`, [pillar.id]),
     recentResults(5, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
+    newsUpdates(6, pillar.id), // published stories for this pillar (the story editor says they show here)
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows, stories });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -358,7 +369,7 @@ async function mapData() {
                   where fe.project_id = pr.id and fe.review_status = 'approved' and fe.note is not null
                   order by fe.entry_date desc, fe.id desc limit 1
                 ) latest on true
-                where pr.latitude is not null and pr.longitude is not null
+                where pr.latitude is not null and pr.longitude is not null and not pr.is_sample
                 order by p.sort_order, pr.name`),
     pool.query(`select b.id, b.name, b.province, b.what_it_does, b.people_employed, b.sustainability_pct,
                        b.started_on, b.latitude, b.longitude,
@@ -374,7 +385,7 @@ async function mapData() {
                   where fe.business_id = b.id and fe.review_status = 'approved' and fe.note is not null
                   order by fe.entry_date desc, fe.id desc limit 1
                 ) latest on true
-                where b.latitude is not null and b.longitude is not null
+                where b.latitude is not null and b.longitude is not null and not b.is_sample
                 order by b.name`),
   ]);
   // "As of" = the newest approved entry shown, not today's date.
@@ -395,7 +406,7 @@ async function recentResults(limit = 6, pillarId = null) {
       ) as result_rank
       from field_entries fe
       left join projects pr on pr.id = fe.project_id
-      where fe.review_status = 'approved' and ($2::int is null or pr.pillar_id = $2)
+      where fe.review_status = 'approved' and ($2::int is null or pr.pillar_id = $2) and ${PUBLIC_ENTRY}
     )
     select fe.id, fe.project_id, fe.business_id,
            coalesce(pr.name, b.name) as project, coalesce(pr.province, b.province) as province,
@@ -422,7 +433,8 @@ router.get("/impact/photo/:uuid", page(async (req, res, next) => {
   if (!/^[0-9a-f-]{36}$/i.test(req.params.uuid)) return next();
   const { rows } = await pool.query(`
     select p.storage_key, p.mime from field_photos p join field_entries e on e.client_uuid = p.entry_uuid
-    where p.client_uuid = $1::uuid and p.complete and e.review_status = 'approved'`, [req.params.uuid]);
+    where p.client_uuid = $1::uuid and p.complete and e.review_status = 'approved'
+      and ${PUBLIC_ENTRY.replace(/fe\./g, "e.")}`, [req.params.uuid]);
   if (!rows[0]) return next();
   const data = await require("../lib/photoStore").get(rows[0].storage_key);
   if (!data) return next();
@@ -434,14 +446,14 @@ router.get("/impact", page(async (req, res) => {
     mapData(),
     recentResults(null), // The Impact page filters and reveals all approved results client-side.
   ]);
-  res.render("impact", { title: "Our impact", ...map, results, stats: await headline() });
+  res.render("impact", { title: "Our impact", ...map, results });
 }));
 
 // The map now lives on the Impact page.
 router.get("/impact-map", (req, res) => res.redirect(301, "/impact#projects-map"));
 
 router.get("/our-businesses", page(async (req, res) => {
-  const { rows } = await pool.query("select * from businesses order by started_on");
+  const { rows } = await pool.query("select * from businesses where not is_sample order by started_on");
   res.render("businesses", { title: "Our businesses", ogImage: "/img/og/business-class.jpg", businesses: rows });
 }));
 
@@ -491,7 +503,8 @@ const donationDemoMode = process.env.DONATION_DEMO_MODE === "true";
 
 function renderDonate(res, opts, values, errors, status = 200) {
   res.status(status).render("donate", {
-    title: "Give online", ...opts, values, errors, presets, designations,
+    title: "Give online", goalLink: false, ...opts, values, errors, presets, designations,
+    goalSteps: require("../lib/goalSteps").forCampaign(opts.campaign),
     online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay, or Google Pay.",
@@ -517,8 +530,10 @@ router.get("/give/donate", page(async (req, res) => {
   const { errors } = validateSelection(values);
   if (values.amount === "other" && !values.custom && req.query.custom === undefined) delete errors.amount;
   res.set("Cache-Control", "no-store");
-  renderDonate(res, { campaign, canceled: req.query.canceled === "1" }, {
-    ...values, campaign: toGoal ? String(campaign.id) : "", cover: "yes",
+  // The current goal is shown with its progress, and a gift counts toward it unless the donor
+  // unticks that (or the link says campaign=none).
+  renderDonate(res, { campaign, goalLink: toGoal, canceled: req.query.canceled === "1" }, {
+    ...values, campaign: campaign && req.query.campaign !== "none" ? String(campaign.id) : "", cover: "yes",
   }, errors, Object.keys(errors).length ? 400 : 200);
 }));
 
@@ -567,6 +582,9 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   if (!donationDemoMode) return next();
   const values = donationValues(req.body);
   const { errors, amountCents } = validateSelection(values);
+  // Same checks as a real gift, so a stray or empty submit doesn't record a demo gift.
+  if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) errors.email = "Enter a valid email so we can send your receipt.";
   const campaign = await activeCampaign();
   if (Object.keys(errors).length) return renderDonate(res, { campaign }, values, errors, 400);
 
@@ -577,11 +595,10 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   // contact and sends no email.
   if (checkoutLimit(req)) {
     const campaignId = campaign && values.campaign === String(campaign.id) ? campaign.id : null;
-    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 200 ? values.email : "demo@example.invalid";
     await pool.query(`insert into donations (amount_cents, fee_cover_cents, frequency, status, donor_name, donor_email, newsletter,
         designation, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
       values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
-      [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
+      [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, values.name.slice(0, 120), values.email,
        values.designation, campaignId, `demo_${id}`,
        social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null]);
   }
@@ -669,7 +686,7 @@ router.post("/give/stripe-webhook", express.raw({ type: "*/*", limit: "1mb" }), 
 
 // ---- Shareable result pages: one per approved field entry --------------------------------
 router.get("/impact/updates/:id", page(async (req, res, next) => {
-  const fieldUpdate = await share.approvedEntry(req.params.id);
+  const fieldUpdate = await share.approvedEntry(req.params.id, { publicOnly: true });
   if (!fieldUpdate) return next();
   const stories = await publishedStories();
   const location = [fieldUpdate.project, fieldUpdate.province].filter(Boolean).join(", ");

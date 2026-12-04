@@ -11,10 +11,14 @@
 </div>
 
 <div class="visual mt12" id="visual" data-csrf="<%= csrf %>" data-can-edit="<%= canEdit ? "1" : "" %>">
-  <div class="visual-controls">
+  <div class="visual-frame-box">
+    <iframe id="visual-frame" title="The public website, in edit mode" src="<%= vStart + (vStart.includes("?") ? "&" : "?") %>edit=1"></iframe>
+  </div>
+
+  <div class="visual-controls mt12">
     <section class="visual-panel" id="visual-panel" aria-live="polite">
       <div id="vp-empty">
-        <strong>Click anything on the page below</strong>
+        <strong>Click anything on the page above</strong>
         <p class="muted m0">Text, photos, banners and buttons can all be selected; the selected one gets a dotted outline<%= canEdit ? "" : " (your role can look but not save)" %>. Prefer a list? <a href="#site-list">Edit as a list</a>.</p>
       </div>
       <div class="visual-pick-grid" id="vp-body" hidden>
@@ -48,6 +52,23 @@
           <p class="muted m0 visual-help" id="vcol-note"></p>
           <div class="vcol-row"><span class="vcol-name">Background</span><div class="vcol-swatches" id="vcol-bg"></div></div>
           <div class="vcol-row"><span class="vcol-name">Text</span><div class="vcol-swatches" id="vcol-fg"></div></div>
+          <div class="vcol-wheel">
+            <div class="vcol-wheel-head">
+              <span class="vcol-name">Color wheel</span>
+              <div class="vcol-target" role="group" aria-label="What the color wheel changes">
+                <button type="button" class="vcol-tab" id="vw-bg" aria-pressed="true">Background</button>
+                <button type="button" class="vcol-tab" id="vw-fg" aria-pressed="false">Text</button>
+              </div>
+            </div>
+            <div class="vcol-wheel-row">
+              <div class="vcol-wheel-box"><canvas id="vw-canvas" width="300" height="300" aria-label="Color wheel: click or drag to pick a color"></canvas><span class="vcol-dot" id="vw-dot" hidden></span></div>
+              <div class="vcol-wheel-side">
+                <label class="vcol-name" for="vw-light">Brightness</label>
+                <input type="range" id="vw-light" min="0" max="100" value="100">
+                <span class="vcol-hex" id="vw-hex">Pick a color</span>
+              </div>
+            </div>
+          </div>
           <div class="visual-actions">
             <button type="button" class="btn btn-small" id="vcol-save">Save colors</button>
             <button type="button" class="btn btn-ghost btn-small" id="vcol-reset">Original colors</button>
@@ -66,7 +87,7 @@
         <p class="muted m0">Your role can look but not change the site.</p>
       <% } else { %>
         <div class="visual-log" id="vc-log" aria-live="polite">
-          <p class="muted m0">For example: “Make the top banner shorter and friendlier” or “Fix any typos on this page”. You'll see each change before it's saved.</p>
+          <p class="muted m0">For example: “Fix any typos on this page”, “Make the top banner navy”, “Add a section about volunteering” (on pages you've added) or “Make a new page about our water projects”. You'll see each change before it's saved.</p>
         </div>
         <form class="visual-chat-bar" id="vc-form">
           <label class="sr-only" for="vc-input">What should change on this page?</label>
@@ -77,7 +98,4 @@
     </section>
   </div>
 
-  <div class="visual-frame-box mt12">
-    <iframe id="visual-frame" title="The public website, in edit mode" src="<%= vStart + (vStart.includes("?") ? "&" : "?") %>edit=1"></iframe>
-  </div>
 </div>

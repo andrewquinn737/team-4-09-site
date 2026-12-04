@@ -10,7 +10,7 @@
 
   <form class="activity-filter" method="get" action="/admin/activity">
     <label>Who <select name="who"><option value="">Everyone</option><% people.forEach(function (p) { %><option value="<%= p.id %>" <%= userId === p.id ? "selected" : "" %>><%= p.name %></option><% }) %></select></label>
-    <label>What <select name="area"><option value="">Everything</option><% tables.forEach(function (t) { %><option value="<%= t.value %>" <%= table === t.value ? "selected" : "" %>><%= t.label.charAt(0).toUpperCase() + t.label.slice(1) %>s</option><% }) %></select></label>
+    <label>What <select name="area"><option value="">Everything</option><% tables.forEach(function (t) { %><option value="<%= t.value %>" <%= table === t.value ? "selected" : "" %>><%= t.label.charAt(0).toUpperCase() + t.label.slice(1) %></option><% }) %></select></label>
     <button class="btn btn-small" type="submit">Show</button>
     <% if (userId || table) { %><a class="btn btn-ghost btn-small" href="/admin/activity">Clear</a><% } %>
   </form>

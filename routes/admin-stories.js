@@ -129,6 +129,8 @@ router.post("/new", requireRole("editor"), csrf, page((req, res) => saveStory(re
 router.post("/:id(\\d+)", requireRole("editor"), csrf, page((req, res) => saveStory(req, res, Number(req.params.id))));
 
 // Put back an earlier version (the current one is kept in the history first).
+router.get("/", (req, res) => res.redirect("/admin/content#stories"));
+
 router.post("/:id(\\d+)/restore/:vid(\\d+)", requireRole("editor"), csrf, page(async (req, res, next) => {
   const id = Number(req.params.id);
   const [story, v] = await Promise.all([load(id), versions.get("story", id, req.params.vid)]);
@@ -137,10 +139,11 @@ router.post("/:id(\\d+)/restore/:vid(\\d+)", requireRole("editor"), csrf, page(a
   await versions.save("story", id, old, req.session.user.id, `Before restoring the version from ${new Date(v.saved_at).toISOString().slice(0, 16).replace("T", " ")}`);
   await pool.query(`update updates set title = $2, summary = $3, body = $4, pillar_id = $5, art = $6, published_on = $7,
       photo = $8, photo_alt = $9, status = $10, updated_by = $11, updated_at = now() where id = $1`,
-    [id, d.title, d.summary, d.body || "", d.pillar_id, d.art || "islands", d.published_on, d.photo, d.photo_alt, d.status || "published", req.session.user.id]);
+    // Restoring brings back the wording and photo, not the publish setting: a live story stays live.
+    [id, d.title, d.summary, d.body || "", d.pillar_id, d.art || "islands", d.published_on, d.photo, d.photo_alt, story.status, req.session.user.id]);
   await audit(req, "restore", "updates", id, { title: d.title, version: v.id });
   require("./public").refresh();
-  res.redirect(`/admin/stories/${id}?notice=${encodeURIComponent("Restored that version. The version before it is in the history if you need it back.")}`);
+  res.redirect(`/admin/stories/${id}?notice=${encodeURIComponent(`Restored that version. It's still ${story.status === "published" ? "published" : "a draft"}. The version before it is in the history if you need it back.`)}`);
 }));
 
 router.post("/:id(\\d+)/delete", requireRole("admin"), csrf, page(async (req, res, next) => {

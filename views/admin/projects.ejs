@@ -14,7 +14,7 @@
     <tbody>
       <% projects.forEach(function (p) { %>
         <tr>
-          <td><a href="/admin/projects/<%= p.id %>"><strong><%= p.name %></strong></a></td>
+          <td><a href="/admin/projects/<%= p.id %>"><strong><%= p.name %></strong></a><% if (p.is_sample) { %> <span class="tag tag-pending" title="Made-up example for demos. Never shown on the public site.">Sample</span><% } %></td>
           <td><span class="pill theme-<%= p.theme %>"><%= p.pillar %></span></td>
           <td><%= p.province %></td>
           <td><span class="tag tag-<%= p.status === "active" ? "approved" : p.status === "planned" ? "pending" : "completed" %>"><%= p.status %></span></td>
@@ -32,7 +32,7 @@
     <tbody>
       <% businesses.forEach(function (b) { %>
         <tr>
-          <td><a href="/admin/projects/business/<%= b.id %>"><strong><%= b.name %></strong></a></td>
+          <td><a href="/admin/projects/business/<%= b.id %>"><strong><%= b.name %></strong></a><% if (b.is_sample) { %> <span class="tag tag-pending" title="Made-up example for demos. Never shown on the public site.">Sample</span><% } %></td>
           <td><%= b.province %></td>
           <td><%= b.people_employed %></td>
           <td><%= b.entries %></td>

@@ -68,6 +68,9 @@ const TABLES = {
       { key: "goal_amount", label: "Target (US dollars)", type: "number", required: true, min: 1, max: 100000000 },
       { key: "project_id", label: "Project it pays for", type: "select", options: projectOptions, empty: "None" },
       { key: "ends_on", label: "Ends on", type: "date", hint: "Optional. The goal stops showing after this day." },
+      { key: "milestones", label: "Steps along the way", type: "textarea", max: 2000,
+        hint: "Optional. One per line: an amount, a bar, then what it pays for, e.g. \"1500 | First 3 water tanks\". The Give page shows them on the progress bar and tells donors which step their gift helps reach.",
+        check: (v, body) => require("../lib/goalSteps").check(v, Number(body.goal_amount) || 0) },
       { key: "active", label: "Show this goal on the website", type: "boolean", default: false },
     ],
   },
@@ -141,6 +144,8 @@ function read(fields, body) {
     } else {
       v = raw.replace(/\r\n?/g, "\n").slice(0, f.max || 500) || null;
     }
+    // A field's own check, given the whole form (e.g. goal steps must be within the target).
+    if (f.check && v != null) { const msg = f.check(v, body); if (msg) { errors[f.key] = msg; continue; } }
     if (f.required && (v === null || v === "")) { errors[f.key] = `${f.label} is needed.`; continue; }
     values[f.key] = v;
   }
@@ -154,13 +159,13 @@ router.get("/:table", load, page(async (req, res) => {
   const fields = await withOptions(t);
   const { rows } = await pool.query(`select * from ${t.name} order by ${t.order}`); // table/order come from TABLES, never the request
   const cols = t.list.map((k) => fields.find((f) => f.key === k) || (t.readOnly || []).find((f) => f.key === k) || { key: k, label: k });
-  res.render("admin/records", { title: t.title, t, rows, cols, display, notice: req.query.notice || null });
+  res.render("admin/records", { title: t.title, tbl: t, rows, cols, display, notice: req.query.notice || null });
 }));
 
 async function renderForm(res, t, row, { errors = {}, status = 200, notice = null } = {}) {
   const fields = await withOptions(t);
   const history = row.id ? await versions.list(`record:${t.name}`, row.id, 10) : [];
-  res.status(status).render("admin/record-form", { title: (row.id ? "Edit " : "Add ") + t.one, t, row, fields, errors, history, display, notice });
+  res.status(status).render("admin/record-form", { title: (row.id ? "Edit " : "Add ") + t.one, tbl: t, row, fields, errors, history, display, notice });
 }
 
 router.get("/:table/new", load, requireRole("editor"), page(async (req, res) => {

@@ -152,7 +152,7 @@
         err.textContent = ex.message; err.hidden = false;
       } finally { btn.disabled = false; btn.textContent = "Sign in"; }
     } }, [
-      h("label", { for: "email", text: "Email" }), h("input", { id: "email", name: "email", type: "email", autocomplete: "username", required: true }),
+      h("label", { for: "email", text: "Email" }), h("input", { id: "email", name: "email", type: "email", inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", autocomplete: "username", required: true }),
       h("label", { for: "password", text: "Password" }), h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true }),
       err,
       h("button", { class: "btn", type: "submit", text: "Sign in" }),
@@ -494,15 +494,30 @@
         ]),
       ]);
     }
-    // Photos are shrunk on the phone (max 1600 px, ~200 KB) before saving. Redrawing on a
-    // canvas also strips the camera's hidden data, including the GPS location in the file.
+    // Photos are shrunk on the phone (max 1280 px, at most ~250 KB) before saving, so they
+    // upload quickly on slow 3G and keep public pages light. Busy scenes come out bigger, so
+    // the quality steps down until the photo fits. Redrawing on a canvas also strips the
+    // camera's hidden data, including the GPS location in the file.
+    var PHOTO_MAX_BYTES = 250 * 1024;
     async function compress(file) {
       var bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-      var scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      var scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
       var canvas = document.createElement("canvas");
       canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
       canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-      return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.72); });
+      var toJpeg = function (q) { return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", q); }); };
+      var qualities = [0.72, 0.62, 0.52, 0.42], blob;
+      for (var i = 0; i < qualities.length; i++) {
+        blob = await toJpeg(qualities[i]);
+        if (blob && blob.size <= PHOTO_MAX_BYTES) break;
+      }
+      if (blob && blob.size > PHOTO_MAX_BYTES) { // still too big (very busy scene): go smaller
+        var small = document.createElement("canvas");
+        small.width = Math.round(canvas.width * 0.75); small.height = Math.round(canvas.height * 0.75);
+        small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+        blob = await new Promise(function (res) { small.toBlob(res, "image/jpeg", 0.5); });
+      }
+      return blob;
     }
     var fileInput = h("input", { type: "file", accept: "image/*", capture: "environment", class: "sr-only", id: "photo-input", onchange: async function (e) {
       var files = Array.from(e.target.files || []);

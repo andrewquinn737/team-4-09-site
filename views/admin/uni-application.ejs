@@ -2,6 +2,12 @@
   var canEdit = user.role === "admin" || user.role === "editor";
   var when = function (x) { return new Date(x).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); };
   var sc = a.scores || {};
+  var isAdmin = user.role === "admin";
+  var usd = function (n) { return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
+  var day = function (d) { return d ? "due " + new Date(d + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "medium" }) : "no due date"; };
+  var MTAG = { planned: "tag-planned", report_in: "", released: "tag-completed" };
+  var planned = milestones.reduce(function (s, m) { return s + Number(m.amount); }, 0);
+  var released = milestones.filter(function (m) { return m.status === "released"; }).reduce(function (s, m) { return s + Number(m.amount); }, 0);
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
@@ -48,5 +54,94 @@
       </fieldset>
     </form>
   </div>
+
+  <section class="panel-card mt16 milestones" id="milestones" aria-labelledby="milestones-heading">
+    <div class="db-head">
+      <h2 id="milestones-heading" class="m0">Milestones and funding</h2>
+      <% if (milestones.length) { %><p class="m0 milestone-totals"><strong><%= usd(released) %></strong> released of <strong><%= usd(planned) %></strong> planned</p><% } %>
+    </div>
+    <p class="muted">Funding is released one milestone at a time. At each milestone the team sends a progress report; paste it in here, then an admin releases that milestone's funding.</p>
+
+    <% if (!milestones.length) { %>
+      <p class="muted"><%= a.status === "accepted" ? "No milestones yet. Add the first one below." : "Milestones are planned once the team is accepted (set Decision to Accepted)." %></p>
+    <% } %>
+
+    <ol class="milestone-list" role="list">
+      <% milestones.forEach(function (m, i) { %>
+        <li class="milestone">
+          <div class="milestone-head">
+            <h3 class="m0"><%= i + 1 %>. <%= m.title %></h3>
+            <span class="tag <%= MTAG[m.status] %>"><%= board.labelOf(board.MILESTONE_STATUSES, m.status) %></span>
+          </div>
+          <p class="muted m0"><%= usd(m.amount) %> · <%= day(m.due) %><% if (m.status === "released") { %> · released by <%= m.released_by_name || "a former user" %>, <%= when(m.released_at) %><% } %></p>
+
+          <% if (m.report) { %>
+            <details class="mt8" <%= m.status === "report_in" ? "open" : "" %>>
+              <summary>Progress report<% if (m.report_received_at) { %>, received <%= when(m.report_received_at) %><%= m.logged_by_name ? " (logged by " + m.logged_by_name + ")" : "" %><% } %></summary>
+              <p class="crm-message-body"><%= m.report %></p>
+            </details>
+          <% } %>
+          <% if (m.public_summary) { %>
+            <p class="m0 mt8 milestone-public"><strong>On the public page<%= m.status === "released" ? "" : " once released" %>:</strong> <%= m.public_summary %></p>
+          <% } %>
+          <% if (canEdit && m.status === "released") { %>
+            <details class="mt8"><summary><%= m.public_summary ? "Edit what the team achieved" : "Add what the team achieved (public)" %></summary>
+              <form class="form mt8" method="post" action="/admin/university/milestones/<%= m.id %>/summary">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <div class="field"><label for="summary-<%= m.id %>">What the team achieved</label>
+                  <textarea id="summary-<%= m.id %>" name="public_summary" rows="2" maxlength="600" placeholder="Tested the water kit with 12 families in Auki; 11 of 12 results matched the lab."><%= m.public_summary || "" %></textarea>
+                  <p class="muted site-text-hint">One or two sentences for the public project page. No names of the people served. Leave empty to show only the milestone's name.</p></div>
+                <div class="btn-row"><button class="btn btn-small" type="submit">Save</button></div>
+              </form>
+            </details>
+          <% } %>
+
+          <% if (canEdit && m.status !== "released") { %>
+            <% var reportForm = function () { %>
+              <form class="form mt8" method="post" action="/admin/university/milestones/<%= m.id %>/report">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <div class="field"><label for="report-<%= m.id %>"><%= m.report ? "Progress report" : "Progress report from the team" %></label>
+                  <textarea id="report-<%= m.id %>" name="report" rows="3" maxlength="10000" required placeholder="Paste what the team sent: what they finished, what's next, any problems."><%= m.report || "" %></textarea></div>
+                <div class="field"><label for="summary-<%= m.id %>">What the team achieved (public, optional)</label>
+                  <textarea id="summary-<%= m.id %>" name="public_summary" rows="2" maxlength="600" placeholder="Tested the water kit with 12 families in Auki; 11 of 12 results matched the lab."><%= m.public_summary || "" %></textarea>
+                  <p class="muted site-text-hint">Shown on the public project page once an admin releases this milestone. The report above stays private.</p></div>
+                <div class="btn-row"><button class="btn btn-small" type="submit"><%= m.report ? "Save report" : "Log report" %></button></div>
+              </form>
+            <% } %>
+            <% if (m.report) { %>
+              <details class="mt8"><summary>Edit the report</summary><% reportForm() %></details>
+            <% } else { reportForm(); } %>
+            <div class="btn-row mt8">
+              <% if (m.status === "report_in" && isAdmin) { %>
+                <form method="post" action="/admin/university/milestones/<%= m.id %>/release" data-confirm="Release <%= usd(m.amount) %> for &quot;<%= m.title %>&quot;? This is recorded in the activity log.">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-small" type="submit">Release <%= usd(m.amount) %></button>
+                </form>
+              <% } else if (m.status === "report_in") { %>
+                <p class="muted m0">Ready for an admin to release the funding.</p>
+              <% } %>
+              <form method="post" action="/admin/university/milestones/<%= m.id %>/delete" data-confirm="Remove the milestone &quot;<%= m.title %>&quot;?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-ghost btn-small" type="submit">Remove</button>
+              </form>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ol>
+
+    <% if (canEdit && a.status === "accepted") { %>
+      <form class="form milestone-add mt16" method="post" action="/admin/university/applications/<%= a.id %>/milestones">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h3 class="m0">Add a milestone</h3>
+        <div class="field"><label for="ms-title">What the team delivers</label><input id="ms-title" name="title" maxlength="140" required placeholder="Prototype tested with families in Auki"></div>
+        <div class="form-row">
+          <div class="field"><label for="ms-due">Due date</label><input id="ms-due" name="due_on" type="date"></div>
+          <div class="field"><label for="ms-amount">Funding released (US$)</label><input id="ms-amount" name="amount" inputmode="decimal" placeholder="1500"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-small" type="submit">Add milestone</button></div>
+      </form>
+    <% } %>
+  </section>
 </div>
 <%- include("../partials/admin-footer") %>

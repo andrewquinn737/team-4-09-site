@@ -17,6 +17,7 @@ const designs = {
       file: "g-education-class.jpg",
       heading: t("pillar.edu-classroom-support", "Classroom support"),
       description: t("pillar.edu-srca-helps-families-cover-tuition", "SR&C helps families cover tuition from nursery through Form 7 and supplies uniforms, books, and other school essentials to students who need them. This support helps children stay in school, while mentoring helps them work toward further education or vocational training."),
+      takeaway: ["cap", t("pillar.edu-takeaway", "977 children and youth in school this year")],
     }],
     goal: t("pillar.edu-every-child-deserves-a-chance", "Every child deserves a chance to learn."),
     ctaTitle: t("pillar.cta-title", "Help build a brighter future."),
@@ -64,6 +65,7 @@ const designs = {
       file: "g-business-class.jpg",
       heading: t("pillar.jobs-small-business-classes", "Small business classes"),
       description: t("pillar.jobs-community-members-learn-practical-skills", "Community members learn practical skills for starting and running a business. The training is part of SR&C’s effort to help people earn a living in their own communities and give families more ways to support themselves over the long term."),
+      takeaway: ["briefcase", t("pillar.jobs-takeaway", "600+ microloans provided")],
     }],
     goal: t("pillar.jobs-a-lasting-livelihood-close-to", "A lasting livelihood close to home."),
     ctaTitle: t("pillar.cta-title-3", "Help create lasting opportunities."),
@@ -235,7 +237,35 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
   </div>
 </section>
 
+<% if (typeof stories !== "undefined" && stories.length) { %>
+<section class="site-section work-activity pillar-stories" id="stories" aria-labelledby="pillar-stories-heading">
+  <div class="wrap">
+    <div class="section-heading">
+      <span class="eyebrow"><%= t("pillar.stories-eyebrow", "STORIES") %></span>
+      <h2 id="pillar-stories-heading"><%= t("pillar.stories-heading", "Stories from this work.") %></h2>
+    </div>
+    <ul class="work-updates" aria-label="Stories">
+      <% stories.forEach(function (u, index) { var tag = u.storyUrl ? "a" : "div"; %>
+        <li>
+          <<%= tag %> class="card work-update pillar-<%= pillar.slug %><%= u.storyUrl ? " news-card" : "" %>"<% if (u.storyUrl) { %> href="<%= u.storyUrl %>" aria-labelledby="pillar-story-<%= index %>"<% } %>>
+            <div class="work-update-photo">
+              <img src="<%= u.photo ? "/img/photos/" + u.photo : "/img/art-" + u.art + ".svg" %>?v=<%= v %>" alt="" loading="lazy">
+            </div>
+            <div class="work-update-copy">
+              <h3 id="pillar-story-<%= index %>"><%= e("updates", u, "title") %></h3>
+              <p class="muted"><%= e("updates", u, "summary") %></p>
+              <% if (u.storyUrl) { %><span class="news-card-label"><%= t("work.read-story", "Read story") %> <%- icon("arrow", 18) %></span><% } %>
+            </div>
+          </<%= tag %>>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
+
 <% if (isJobCreation) { %>
+<div class="pillar-discover">
 <section class="pillar-business-feature" aria-labelledby="pillar-business-heading">
   <div class="wrap">
     <div class="pillar-business-banner<%= businessPhoto ? " pillar-business-with-photo" : "" %>">
@@ -274,6 +304,9 @@ function day(d) { return d ? new Date(d).toLocaleDateString("en-US", { day: "num
     </ul>
   </div>
 </nav>
+<% } %>
+<% if (isJobCreation) { %>
+</div>
 <% } %>
 <% if (ctaText) { %>
 <%- include("partials/page-cta", {

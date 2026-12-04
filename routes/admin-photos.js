@@ -14,7 +14,7 @@ const files = require("../lib/files");
 const router = express.Router();
 const page = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const EDITABLE = ["alt_text", "caption", "pillar_id", "placement", "sort_order", "shows_children", "guardian_consent",
-  "consent_given_by", "consent_recorded_on", "consent_note", "status"];
+  "consent_given_by", "consent_recorded_on", "consent_note", "status", "shows_people"];
 
 // Where a photo appears: stories, built pages (banner or blocks), built-in page placements.
 async function usage(file) {
@@ -82,6 +82,7 @@ router.post("/:id(\\d+)", requireRole("editor"), csrf, page(async (req, res, nex
     placement: photos.PLACEMENTS[b.placement] ? b.placement : before.placement,
     sort_order: Number.isInteger(Number(b.sort_order)) ? Math.max(-999, Math.min(999, Number(b.sort_order))) : 0,
     shows_children: b.shows_children === "yes", guardian_consent: b.shows_children === "yes" && b.guardian_consent === "on",
+    shows_people: b.shows_children !== "none",
     consent_given_by: s("consent_given_by", 200) || null,
     consent_recorded_on: /^\d{4}-\d{2}-\d{2}$/.test(b.consent_recorded_on || "") ? b.consent_recorded_on : null,
     consent_note: s("consent_note", 500) || null,
@@ -90,6 +91,9 @@ router.post("/:id(\\d+)", requireRole("editor"), csrf, page(async (req, res, nex
   const errors = {};
   if (!v.alt_text) errors.alt_text = "Describe the photo in a few words.";
   if (v.guardian_consent && !v.consent_given_by) errors.consent_given_by = "Write who gave the guardian consent (name and relationship).";
+  // Every published photo of people who can be recognized needs a consent name, adults too.
+  else if (v.status === "published" && v.shows_people && !v.shows_children && !v.consent_given_by) errors.consent_given_by = "Write who agreed to the photo being published (the people in it, or who asked them).";
+  if (v.consent_given_by && !v.consent_recorded_on) v.consent_recorded_on = new Date().toISOString().slice(0, 10);
   if (v.guardian_consent && !v.consent_recorded_on) v.consent_recorded_on = new Date().toISOString().slice(0, 10);
   if (Object.keys(errors).length) {
     const [pillars, used] = await Promise.all([pool.query("select id, name from pillars order by sort_order"), usage(before.file)]);
@@ -99,9 +103,9 @@ router.post("/:id(\\d+)", requireRole("editor"), csrf, page(async (req, res, nex
   const old = {}; EDITABLE.forEach((k) => { old[k] = before[k]; });
   await versions.save("record:photos", before.id, old, req.session.user.id);
   await pool.query(`update photos set alt_text = $2, caption = $3, pillar_id = $4, placement = $5, sort_order = $6, shows_children = $7,
-      guardian_consent = $8, consent_given_by = $9, consent_recorded_on = $10, consent_note = $11, status = $12 where id = $1`,
+      guardian_consent = $8, consent_given_by = $9, consent_recorded_on = $10, consent_note = $11, status = $12, shows_people = $13 where id = $1`,
     [before.id, v.alt_text, v.caption, v.pillar_id, v.placement, v.sort_order, v.shows_children, v.guardian_consent,
-     v.consent_given_by, v.consent_recorded_on, v.consent_note, v.status]);
+     v.consent_given_by, v.consent_recorded_on, v.consent_note, v.status, v.shows_people]);
   const changes = {};
   EDITABLE.forEach((k) => { const a = before[k] instanceof Date ? before[k].toISOString().slice(0, 10) : before[k]; if (String(a ?? "") !== String(v[k] ?? "")) changes[k] = { from: a, to: v[k] }; });
   await audit(req, "update", "photos", before.id, { name: before.file, changes });

@@ -16,12 +16,23 @@
       <a class="chip-link <%= status === t[0] ? "is-active" : "" %>" href="/admin/field?status=<%= t[0] %>" <%- status === t[0] ? 'aria-current="page"' : "" %>><%= t[1] %> <span><%= counts[t[0]] %></span></a>
     <% }) %>
   </nav>
+  <% var bulk = (user.role === "admin" || user.role === "editor") && entries.some(function (e) { return e.review_status === "pending" && !e.open_edits; }); %>
+  <form method="post" action="/admin/field/approve-selected" id="bulk-approve">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (bulk) { %>
+    <div class="bulk-bar mt12">
+      <label class="check"><input type="checkbox" id="bulk-all"> Select all waiting entries</label>
+      <button class="btn btn-small" type="submit" data-confirm="Approve the ticked entries? They appear on the public site straight away.">Approve selected</button>
+      <span class="muted">Entries with proposed edits need a choice on their own page first.</span>
+    </div>
+  <% } %>
   <div class="table-wrap mt12">
     <table>
-      <thead><tr><th>Date</th><th>Project / business</th><th>Type</th><th>Numbers</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
+      <thead><tr><% if (bulk) { %><th><span class="sr-only">Select</span></th><% } %><th>Date</th><th>Project / business</th><th>Type</th><th>Numbers</th><th>Recorded by</th><th>Photos</th><th>Status</th></tr></thead>
       <tbody>
         <% entries.forEach(function (e) { %>
           <tr>
+            <% if (bulk) { %><td><% if (e.review_status === "pending" && !e.open_edits) { %><input type="checkbox" name="ids" value="<%= e.id %>" class="bulk-pick" aria-label="Select the entry from <%= e.entry_date %>, <%= e.subject %>"><% } %></td><% } %>
             <td><a href="/admin/field/<%= e.id %>"><strong><%= e.entry_date %></strong></a></td>
             <td><a href="/admin/field/<%= e.id %>"><%= e.subject %></a><br><span class="muted"><%= e.province %></span></td>
             <td><%= TYPES[e.entry_type] %></td>
@@ -31,9 +42,11 @@
             <td><span class="tag tag-<%= e.review_status %>"><%= e.review_status %></span><% if (e.open_edits) { %> <span class="tag tag-planned"><%= e.open_edits %> proposed edit<%= e.open_edits === 1 ? "" : "s" %></span><% } %></td>
           </tr>
         <% }) %>
-        <% if (!entries.length) { %><tr><td colspan="7" class="muted">Nothing here.</td></tr><% } %>
+        <% if (!entries.length) { %><tr><td colspan="<%= bulk ? 8 : 7 %>" class="muted">Nothing here.</td></tr><% } %>
       </tbody>
     </table>
   </div>
+  </form>
 </div>
+<% if (bulk) { %><script src="/js/bulk-select.js?v=<%= v %>" defer></script><% } %>
 <%- include("../partials/admin-footer") %>

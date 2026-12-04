@@ -26,7 +26,7 @@
 <%- include("partials/page-hero", {
   heroEyebrow: t("impact.hero-eyebrow", "OUR IMPACT"),
   heroTitle: t("impact.hero-title", "Making a difference, together."),
-  heroLead: t("impact.hero-lead", "See the progress our community teams are making. Every figure comes from field reports our staff reviewed and approved."),
+  heroLead: t("impact.hero-lead", "See the progress our community teams are making. The map and results below come from field reports our staff reviewed and approved."),
   heroPhoto: "g-water-tank-team.jpg",
   heroTheme: "sun"
 }) %>
@@ -47,19 +47,22 @@
     <div class="section-heading">
       <span class="eyebrow"><%= t("impact.where-we-work", "WHERE WE WORK") %></span>
       <h2><%= t("impact.projects-across-the-solomon-islands", "Projects across the Solomon Islands") %></h2>
-      <p class="muted"><%= t("impact.choose-a-pillar-to-filter", "Choose a pillar to filter the numbers, the map, and the results together. Tap a marker to jump to its latest result.") %></p>
+      <p class="muted"><%= t("impact.choose-a-pillar-to-filter", "Choose a pillar to filter the map and the results together. Tap a marker to jump to its latest result.") %></p>
     </div>
 
-    <div class="pillar-tabs" role="group" aria-label="Filter the numbers, map, and results by pillar">
+    <%# Headline numbers: SR&C program data (site_text program_stats). The map and the results
+        below come from approved field reports and follow the pillar filter. %>
+    <% var programIcons = ["cap", "drop", "users", "heart", "briefcase"]; %>
+    <div class="impact-stats" role="group" aria-label="Headline results">
+      <% statList(site.program_stats).forEach(function (st, i) { %>
+      <div class="impact-stat"><%- icon(programIcons[i] || "heart", 26) %><strong class="stat-number" data-final="<%= st.value %>"><span<% if (st.count) { %> data-count="<%= st.count %>"<% } %>><%= st.value %></span></strong><span><%= st.label %></span></div>
+      <% }) %>
+    </div>
+    <% if (site.program_stats_source) { %><p class="muted impact-stats-source"><%= ts("program_stats_source") %></p><% } %>
+
+    <div class="pillar-tabs" role="group" aria-label="Filter the map and results by pillar">
       <button type="button" class="pillar-tab is-active" data-filter-btn="all" aria-pressed="true"><span class="pillar-tab-name"><%= t("impact.all-pillars", "All pillars") %></span><span class="pillar-tab-n"><%= points.length %></span></button>
       <% filters.forEach(function (f) { %><button type="button" class="pillar-tab" data-filter-btn="<%= f.cat %>" aria-pressed="false"><span class="map-dot" data-cat="<%= f.cat %>" aria-hidden="true"></span><span class="pillar-tab-name"><%= f.name %></span><span class="pillar-tab-n"><%= catCount(f.cat) %></span></button><% }) %>
-    </div>
-
-    <div class="impact-stats" role="group" aria-label="Headline results" aria-live="polite">
-      <div class="impact-stat"><%- icon("gear", 26) %><strong class="stat-number" data-final="<%= n(stats.projects) %>"><span data-stat="projects" data-count="<%= Number(stats.projects || 0) %>"><%= n(stats.projects) %></span></strong><span><%= t("impact.projects-with-results", "Projects with results") %></span></div>
-      <div class="impact-stat"><%- icon("people", 26) %><strong class="stat-number" data-final="<%= n(stats.people_served) %>"><span data-stat="people" data-count="<%= Number(stats.people_served || 0) %>"><%= n(stats.people_served) %></span></strong><span><%= t("impact.people-served", "People reached across visits") %></span></div>
-      <div class="impact-stat"><%- icon("bag", 26) %><strong class="stat-number" data-final="<%= n(stats.jobs) %>"><span data-stat="jobs" data-count="<%= Number(stats.jobs || 0) %>"><%= n(stats.jobs) %></span></strong><span><%= t("impact.local-jobs", "Local jobs") %></span></div>
-      <div class="impact-stat"><%- icon("pin", 26) %><strong class="stat-number" data-final="<%= n(points.length) %>"><span data-stat="places" data-count="<%= Number(points.length || 0) %>"><%= n(points.length) %></span></strong><span><%= t("impact.places-on-the-map", "Places on the map") %></span></div>
     </div>
 
     <div class="impact-card">

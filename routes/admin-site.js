@@ -313,24 +313,156 @@ router.post("/visual/style/save", requireRole("editor"), jsonBody, csrf, page(as
   res.json({ ok: true, bg, fg });
 }));
 
-// Ask the AI for changes to the wording on the page in the frame. It only proposes them.
+// Facts the AI may use, all from SRCA's own records (it must not invent figures or dates).
+async function aiFacts() {
+  const [text, pillars, projects, biz, levels] = await Promise.all([
+    pool.query("select key, value from site_text where key = any($1)", [["org_name", "motto", "tagline", "mission", "vision", "history", "core_values",
+      "legal_status", "where_money_goes", "contact_address", "contact_email", "contact_phones", "contact_postal"]]),
+    pool.query("select name, summary, goal_statement from pillars order by sort_order, id"),
+    pool.query("select p.name, p.province, p.summary, p.status, pl.name as pillar from projects p left join pillars pl on pl.id = p.pillar_id order by p.name limit 40"),
+    pool.query("select name, province, what_it_does, people_employed from businesses order by name limit 30"),
+    pool.query("select amount, title, description from giving_levels where active order by sort_order, amount"),
+  ]);
+  const one = (s, n = 400) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const lines = text.rows.filter((r) => r.value).map((r) => `${r.key}: ${one(r.value, 900)}`);
+  lines.push("", "Program areas (pillars):", ...pillars.rows.map((r) => `- ${r.name}: ${one(r.summary)}${r.goal_statement ? " Goal: " + one(r.goal_statement, 200) : ""}`));
+  if (projects.rows.length) lines.push("", "Projects:", ...projects.rows.map((r) => `- ${r.name} (${r.province}${r.pillar ? ", " + r.pillar : ""}, ${r.status}): ${one(r.summary, 250)}`));
+  if (biz.rows.length) lines.push("", "Businesses:", ...biz.rows.map((r) => `- ${r.name} (${r.province}), ${r.people_employed} employed: ${one(r.what_it_does, 200)}`));
+  if (levels.rows.length) lines.push("", "Giving levels (US$):", ...levels.rows.map((r) => `- $${r.amount} ${r.title}: ${one(r.description, 200)}`));
+  lines.push("", "Impact figures are shown only from approved field reports; don't state any impact numbers that aren't listed here.");
+  return lines.join("\n");
+}
+
+// A built page's content in the shape the AI and readPage use.
+const PAGE_KEYS = ["title", "eyebrow", "lead", "description", "hero_photo", "theme"];
+const asCustom = (pg) => ({ ...Object.fromEntries(PAGE_KEYS.map((k) => [k, pg[k] || ""])),
+  blocks: (pg.blocks || []).map((b) => ({ ...b })) });
+// AI/visual-editor page content -> the form fields readPage expects, keeping the given settings.
+function pageBody(content, keep) {
+  const body = { ...keep };
+  PAGE_KEYS.forEach((k) => { body[k] = content[k] ?? ""; });
+  (Array.isArray(content.blocks) ? content.blocks : []).slice(0, 40).forEach((b, i) => {
+    if (!b || !BLOCKS[b.type]) return;
+    body[`b${i}_type`] = b.type; body[`b${i}_bg`] = b.bg;
+    BLOCKS[b.type].fields.forEach((f) => { body[`b${i}_${f}`] = b[f] ?? ""; });
+  });
+  return body;
+}
+
+// Ask the AI for changes to the page in the frame: wording, colors, a built page's sections,
+// or a new draft page. It only proposes them; staff apply what they want.
 router.post("/visual/ai", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
   const instruction = String(req.body.instruction || "").trim();
   if (!instruction) return res.status(400).json({ error: "Write what you'd like changed." });
   const fields = await describe(Array.isArray(req.body.keys) ? req.body.keys.map(String) : []);
-  if (!fields.length) return res.status(400).json({ error: "There's no editable wording on this page." });
   const history = (Array.isArray(req.body.history) ? req.body.history : []).filter((h) => h && typeof h.text === "string");
+  const path = publicSite.pagePath(safePath(req.body.path).split(/[?#]/)[0]);
+  // Areas the frame says can be colored, with what's saved for each now.
+  const raw = (Array.isArray(req.body.areas) ? req.body.areas : []).slice(0, 40)
+    .filter((x) => x && typeof x.selector === "string" && publicSite.SAFE_SELECTOR.test(x.selector.slice(0, 300)));
+  const saved = raw.length ? (await pool.query("select scope, selector, bg, fg from site_styles where scope = any($1)", [["*", path]])).rows : [];
+  const areas = raw.map((x, i) => {
+    const scope = x.everyPage ? "*" : path;
+    const s = saved.find((r) => r.scope === scope && r.selector === x.selector);
+    const hex = (v) => (HEX.test(v || "") ? v.toUpperCase() : null);
+    return { id: "a" + (i + 1), selector: x.selector.slice(0, 300), scope, everyPage: Boolean(x.everyPage), label: String(x.label || "Section").slice(0, 80),
+             bg: hex(x.bg), fg: hex(x.fg), savedBg: s ? s.bg : null, savedFg: s ? s.fg : null };
+  });
+  const slug = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+  const custom = slug ? (await pool.query("select * from pages where slug = $1", [slug[1]])).rows[0] || null : null;
+  const [photos, facts] = await Promise.all([usablePhotos(), aiFacts()]);
   try {
-    const out = await ai.editPage({ instruction, fields, page: String(req.body.title || "").slice(0, 200), history });
+    const out = await ai.editPage({ instruction, fields, page: String(req.body.title || "").slice(0, 200), history, areas,
+      custom: custom ? asCustom(custom) : null, photos: photos.rows, facts });
     const now = new Map(fields.map((f) => [f.key, f]));
     const changes = out.changes
       .filter((c) => { const f = now.get(c.key); return c.hide ? !f.hidden : (f.hidden || squash(c.value) !== squash(f.value)); })
       .map((c) => ({ ...c, kind: now.get(c.key).kind, was: now.get(c.key).hidden ? "(hidden)" : now.get(c.key).value }));
-    res.json({ reply: out.reply || (changes.length ? "Here's what I'd change." : "I didn't find anything to change."), changes });
+    // Check proposed pages the same way the page builder does, so applying can't fail later.
+    const files = new Set(photos.rows.map((x) => x.file));
+    const tidy = (content, keep) => { const pg = readPage(pageBody(content, keep), files); return { pg, errors: check(pg) }; };
+    let pageUpdate = null, newPage = null;
+    if (out.pageUpdate && custom) {
+      const { pg } = tidy(out.pageUpdate, { slug: custom.slug });
+      pageUpdate = { id: custom.id, slug: custom.slug, ...asCustom(pg), was: (custom.blocks || []).length };
+    }
+    if (out.newPage) {
+      const { pg } = tidy(out.newPage, {});
+      if (pg.title) newPage = { ...asCustom(pg), slug: await freeSlug(pg.slug || slugify(pg.title)) };
+    }
+    const any = changes.length + out.styles.length + (pageUpdate ? 1 : 0) + (newPage ? 1 : 0);
+    res.json({ reply: out.reply || (any ? "Here's what I'd change." : "I didn't find anything to change."), changes, styles: out.styles, pageUpdate, newPage });
   } catch (err) {
     if (err instanceof ai.AiError) return res.status(400).json({ error: err.message });
     throw err;
   }
+}));
+
+// An address no page or built-in route uses: "volunteer", then "volunteer-2"...
+async function freeSlug(base) {
+  base = slugify(base) || "new-page";
+  const { rows } = await pool.query("select slug from pages where slug = $1 or slug like $2", [base, base + "-%"]);
+  const used = new Set(rows.map((r) => r.slug));
+  for (let i = 1; i < 200; i++) {
+    const s = i === 1 ? base : `${base}-${i}`;
+    if (!used.has(s) && !RESERVED.has(s)) return s;
+  }
+  return `${base}-${Date.now()}`;
+}
+
+// Apply what the AI proposed (and staff ticked) beyond wording:
+//   { styles: [{ selector, scope, label, bg, fg }], pageUpdate: { id, ...content }, newPage: { ...content } }
+router.post("/visual/apply", requireRole("editor"), jsonBody, csrf, page(async (req, res) => {
+  const done = [];
+  const styles = (Array.isArray(req.body.styles) ? req.body.styles : []).slice(0, 30);
+  for (const x of styles) {
+    const selector = String(x && x.selector || "").slice(0, 300);
+    if (!publicSite.SAFE_SELECTOR.test(selector)) continue;
+    const scope = x.scope === "*" ? "*" : publicSite.pagePath(x.scope);
+    const bg = HEX.test(x.bg || "") ? x.bg : null;
+    const fg = HEX.test(x.fg || "") ? x.fg : null;
+    const old = (await pool.query("select bg, fg from site_styles where scope = $1 and selector = $2", [scope, selector])).rows[0] || null;
+    if (!bg && !fg) await pool.query("delete from site_styles where scope = $1 and selector = $2", [scope, selector]);
+    else await pool.query(`insert into site_styles (scope, selector, label, bg, fg, updated_by) values ($1, $2, $3, $4, $5, $6)
+      on conflict (scope, selector) do update set label = excluded.label, bg = excluded.bg, fg = excluded.fg, updated_by = excluded.updated_by, updated_at = now()`,
+      [scope, selector, String(x.label || "").slice(0, 120) || null, bg, fg, req.session.user.id]);
+    await audit(req, "update", "site_styles", `${scope} ${selector}`.slice(0, 200), { bg, fg, was: old, via: "AI assistant" });
+    done.push("colors");
+  }
+  const files = new Set((await usablePhotos()).rows.map((x) => x.file));
+  const cols = ["slug", "title", "description", "eyebrow", "lead", "hero_photo", "theme", "status", "nav", "nav_label", "sort_order", "show_cta"];
+  let pageId = null, slug = null;
+  const u = req.body.pageUpdate;
+  if (u && Number.isInteger(Number(u.id))) {
+    const before = (await pool.query("select * from pages where id = $1", [Number(u.id)])).rows[0];
+    if (!before) return res.status(404).json({ error: "That page no longer exists." });
+    const keep = { slug: before.slug, status: before.status, nav: before.nav, nav_label: before.nav_label || "", sort_order: before.sort_order, show_cta: before.show_cta ? "on" : "" };
+    const pg = readPage(pageBody(u, keep), files);
+    const errors = check(pg);
+    if (Object.keys(errors).length) return res.status(400).json({ error: Object.values(errors)[0] });
+    const old = {}; cols.forEach((c) => { old[c] = before[c]; }); old.blocks = before.blocks;
+    await versions.save("page", before.id, old, req.session.user.id, "Before a change by the AI assistant");
+    await pool.query(`update pages set ${cols.map((c, i) => `${c} = $${i + 2}`).join(", ")}, blocks = $${cols.length + 2}::jsonb,
+                      updated_by = $${cols.length + 3}, updated_at = now() where id = $1`,
+      [before.id, ...cols.map((c) => pg[c]), JSON.stringify(pg.blocks), req.session.user.id]);
+    await audit(req, "update", "pages", before.id, { slug: pg.slug, via: "AI assistant" });
+    pageId = before.id; slug = pg.slug; done.push("page");
+  }
+  const n = req.body.newPage;
+  if (n && typeof n === "object") {
+    const pg = readPage(pageBody(n, { status: "draft", nav: "none", show_cta: "on" }), files);
+    pg.slug = await freeSlug(n.slug || pg.slug || pg.title);
+    const errors = check(pg);
+    if (Object.keys(errors).length) return res.status(400).json({ error: Object.values(errors)[0] });
+    pageId = (await pool.query(`insert into pages (${cols.join(", ")}, blocks, created_by, updated_by)
+        values (${cols.map((_, i) => `$${i + 1}`).join(", ")}, $${cols.length + 1}::jsonb, $${cols.length + 2}, $${cols.length + 2}) returning id`,
+      [...cols.map((c) => pg[c]), JSON.stringify(pg.blocks), req.session.user.id])).rows[0].id;
+    await audit(req, "create", "pages", pageId, { slug: pg.slug, status: "draft", via: "AI assistant" });
+    slug = pg.slug; done.push("new page");
+  }
+  if (!done.length) return res.status(400).json({ error: "Nothing to apply." });
+  publicSite.refresh();
+  res.json({ ok: true, done, pageId, slug });
 }));
 
 // ---- New pages built from blocks ---------------------------------------------------------------
