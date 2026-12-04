@@ -103,6 +103,11 @@ SR&C must own.
 exporting inquiries, approving field entries, publishing updates, university projects, email,
 donations, the AI assistant and managing staff accounts.
 
+### Runbook
+
+`docs/runbook.md` covers keeping the system running: the quick health check, deploying and
+rolling back, fixing common problems, backups and restores, security tasks and routine checks.
+
 ### Environment settings (Beanstalk → Configuration → Environment properties)
 
 | Setting | Purpose |
