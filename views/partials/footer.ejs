@@ -64,8 +64,10 @@
     <div class="footer-bottom">
       <p>© <%= new Date().getFullYear() %> <%= ts("org_name", s.org_name || "Solomon Rise & Care Association") %>.</p>
       <a class="footer-privacy" href="/privacy"><%= t("footer.privacy", "Privacy Policy") %></a>
-      <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.admin-login", "Admin Login") %></a>
-      <a class="footer-login" href="/field/">Field App</a>
+      <div class="footer-access-links">
+        <a class="footer-login" href="/admin"><%- icon("lock", 14) %> <%= t("footer.admin-login", "Admin Login") %></a>
+        <a class="footer-login" href="/field/">Field App</a>
+      </div>
     </div>
   </div>
 </footer>
