@@ -1,3 +1,6 @@
+// Show accessible completion feedback after a form submission or donation. The
+// browser-side history/storage guard prevents the same success screen replaying on
+// refresh, while a manual mode lets the donation preview replay on demand.
 (() => {
   const message = document.currentScript.dataset.message;
   const template = document.querySelector("[data-celebration]");

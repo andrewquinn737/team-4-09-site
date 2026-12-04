@@ -238,7 +238,8 @@ a.card:where(:not(.news-card)):hover { border-color: var(--wave); transform: tra
   border-top: 1px solid rgba(255, 255, 255, .15);
   font-size: .85rem;
 }
-.footer-login { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.footer-access-links { display: flex; align-items: center; gap: 16px; }
+.footer-login { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---------- Admin ---------- */
 .admin-body { background: #F2F4F6; }

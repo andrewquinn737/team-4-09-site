@@ -1,3 +1,6 @@
+// Enable a Back link only when the previous page is a verified same-site page from
+// this tab. This avoids sending a visitor to an unrelated site or leaving a deep link
+// with no useful history; the normal link destination remains the fallback.
 (function () {
   var safe = document.currentScript.dataset.backSafe === "true";
   var navigation = window.navigation;
