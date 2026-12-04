@@ -174,6 +174,9 @@ router.post("/applications/:id(\\d+)/milestones", requireRole("editor"), csrf, p
   backTo(res, a.id, `Added "${m.title}" (${money(m.amount)}).`);
 }));
 
+// The short, public "what they achieved" line (the report itself stays internal).
+const readSummary = (b) => String(b.public_summary || "").replace(/\s+/g, " ").trim().slice(0, 600) || null;
+
 async function loadMilestone(id) {
   return (await pool.query("select * from uni_milestones where id = $1", [id])).rows[0] || null;
 }
@@ -185,9 +188,10 @@ router.post("/milestones/:mid(\\d+)/report", requireRole("editor"), csrf, page(a
   if (m.status === "released") return backTo(res, m.application_id, "That milestone's funding was already released, so its report is locked.");
   const report = String(req.body.report || "").replace(/\r\n?/g, "\n").trim().slice(0, 10000);
   if (report.length < 10) return backTo(res, m.application_id, "Paste the team's progress report (at least a sentence) before saving it.");
-  await pool.query(`update uni_milestones set report = $2, status = 'report_in', report_received_at = coalesce(report_received_at, now()), report_logged_by = $3 where id = $1`,
-    [m.id, report, req.session.user.id]);
-  await audit(req, "update", "uni_milestones", m.id, { title: m.title, report: m.report ? "edited" : "received" });
+  const summary = readSummary(req.body);
+  await pool.query(`update uni_milestones set report = $2, status = 'report_in', report_received_at = coalesce(report_received_at, now()), report_logged_by = $3,
+      public_summary = $4 where id = $1`, [m.id, report, req.session.user.id, summary]);
+  await audit(req, "update", "uni_milestones", m.id, { title: m.title, report: m.report ? "edited" : "received", public_summary: summary ? "set" : undefined });
   backTo(res, m.application_id, `Progress report saved for "${m.title}". An admin can now release its funding.`);
 }));
 
@@ -200,6 +204,16 @@ router.post("/milestones/:mid(\\d+)/release", requireRole("admin"), csrf, page(a
   if (!rowCount) return backTo(res, m.application_id, "That funding was already released.");
   await audit(req, "approve", "uni_milestones", m.id, { title: m.title, released: Number(m.amount), application: m.application_id });
   backTo(res, m.application_id, `Released ${money(m.amount)} for "${m.title}". Send the payment, then let the team know with Reply.`);
+}));
+
+// Edit the public achievement line, also after release (the report itself is locked then).
+router.post("/milestones/:mid(\\d+)/summary", requireRole("editor"), csrf, page(async (req, res, next) => {
+  const m = await loadMilestone(req.params.mid);
+  if (!m) return next();
+  const summary = readSummary(req.body);
+  await pool.query("update uni_milestones set public_summary = $2 where id = $1", [m.id, summary]);
+  await audit(req, "update", "uni_milestones", m.id, { title: m.title, public_summary: summary ? "edited" : "removed" });
+  backTo(res, m.application_id, summary ? `Saved what the team achieved for "${m.title}".` : `Removed the public summary for "${m.title}".`);
 }));
 
 router.post("/milestones/:mid(\\d+)/delete", requireRole("editor"), csrf, page(async (req, res, next) => {

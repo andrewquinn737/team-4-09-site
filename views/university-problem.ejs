@@ -33,20 +33,27 @@
       </dl>
 
       <% if (pr.milestones && pr.milestones.length) {
-        var planned = pr.milestones.reduce(function (s, m) { return s + Number(m.amount); }, 0);
-        var released = pr.milestones.filter(function (m) { return m.status === "released"; }).reduce(function (s, m) { return s + Number(m.amount); }, 0);
+        var released = pr.milestones.filter(function (m) { return m.done; }).reduce(function (s, m) { return s + Number(m.amount); }, 0);
         var usd = function (n) { return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); };
-        var STATE = { planned: ["Planned", "tag-planned"], report_in: ["Progress report in", "tag-pending"], released: ["Funding released", "tag-approved"] };
       %>
-      <section class="uni-funding" aria-labelledby="uni-funding-heading">
-        <h2 id="uni-funding-heading"><%= t("university_problem.funding", "Funding milestones") %></h2>
-        <p class="muted m0"><%= t("university_problem.funding-intro", "A student team is working on this. SR&C releases funding at each milestone, after the team's progress report.") %></p>
-        <p class="m0 mt8"><strong><%= usd(released) %></strong> <%= t("university_problem.released-of", "released of") %> <%= usd(planned) %></p>
-        <progress class="progress" max="<%= planned || 1 %>" value="<%= released %>" aria-label="<%= usd(released) %> of <%= usd(planned) %> released"></progress>
+      <section class="uni-funding" aria-labelledby="uni-progress-heading">
+        <h2 id="uni-progress-heading"><%= t("university_problem.progress", "Progress and funding") %></h2>
+        <p class="muted m0"><%= t("university_problem.progress-intro", "A student team is working on this with SR&C. Funding is released one milestone at a time, after our staff check the team's progress report.") %></p>
+        <p class="uni-released m0 mt12"><%= t("university_problem.total-released", "Total funding released") %> <strong><%= usd(released) %></strong></p>
         <ol class="uni-milestones">
-          <% pr.milestones.forEach(function (m) { var st = STATE[m.status] || STATE.planned; %>
-            <li><span><strong><%= m.title %></strong><% if (m.due) { %> <span class="muted">· <%= m.due %></span><% } %></span>
-              <span><%= usd(m.amount) %> <span class="tag <%= st[1] %>"><%= st[0] %></span></span></li>
+          <% pr.milestones.forEach(function (m) { %>
+            <li class="<%= m.done ? "is-done" : "" %>">
+              <span class="uni-ms-mark" aria-hidden="true"><%- m.done ? icon("check", 16) : "" %></span>
+              <div class="uni-ms-body">
+                <span class="uni-ms-head"><strong><%= m.title %></strong> <span class="uni-ms-amount"><%= usd(m.amount) %></span></span>
+                <% if (m.done) { %>
+                  <% if (m.achieved) { %><p class="m0"><%= m.achieved %></p><% } %>
+                  <p class="muted m0 uni-ms-when"><%= t("university_problem.done", "Done, funding released") %><%= m.done_on ? " · " + m.done_on : "" %></p>
+                <% } else { %>
+                  <p class="muted m0 uni-ms-when"><%= t("university_problem.up-next", "Still to come") %><%= m.due ? " · " + t("university_problem.due", "due") + " " + m.due : "" %></p>
+                <% } %>
+              </div>
+            </li>
           <% }) %>
         </ol>
         <p class="mt12 m0"><a href="/give/donate"><%= t("university_problem.support-link", "Support SR&C's work") %> →</a></p>

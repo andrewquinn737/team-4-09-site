@@ -81,6 +81,20 @@
               <p class="crm-message-body"><%= m.report %></p>
             </details>
           <% } %>
+          <% if (m.public_summary) { %>
+            <p class="m0 mt8 milestone-public"><strong>On the public page<%= m.status === "released" ? "" : " once released" %>:</strong> <%= m.public_summary %></p>
+          <% } %>
+          <% if (canEdit && m.status === "released") { %>
+            <details class="mt8"><summary><%= m.public_summary ? "Edit what the team achieved" : "Add what the team achieved (public)" %></summary>
+              <form class="form mt8" method="post" action="/admin/university/milestones/<%= m.id %>/summary">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <div class="field"><label for="summary-<%= m.id %>">What the team achieved</label>
+                  <textarea id="summary-<%= m.id %>" name="public_summary" rows="2" maxlength="600" placeholder="Tested the water kit with 12 families in Auki; 11 of 12 results matched the lab."><%= m.public_summary || "" %></textarea>
+                  <p class="muted site-text-hint">One or two sentences for the public project page. No names of the people served. Leave empty to show only the milestone's name.</p></div>
+                <div class="btn-row"><button class="btn btn-small" type="submit">Save</button></div>
+              </form>
+            </details>
+          <% } %>
 
           <% if (canEdit && m.status !== "released") { %>
             <% var reportForm = function () { %>
@@ -88,6 +102,9 @@
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
                 <div class="field"><label for="report-<%= m.id %>"><%= m.report ? "Progress report" : "Progress report from the team" %></label>
                   <textarea id="report-<%= m.id %>" name="report" rows="3" maxlength="10000" required placeholder="Paste what the team sent: what they finished, what's next, any problems."><%= m.report || "" %></textarea></div>
+                <div class="field"><label for="summary-<%= m.id %>">What the team achieved (public, optional)</label>
+                  <textarea id="summary-<%= m.id %>" name="public_summary" rows="2" maxlength="600" placeholder="Tested the water kit with 12 families in Auki; 11 of 12 results matched the lab."><%= m.public_summary || "" %></textarea>
+                  <p class="muted site-text-hint">Shown on the public project page once an admin releases this milestone. The report above stays private.</p></div>
                 <div class="btn-row"><button class="btn btn-small" type="submit"><%= m.report ? "Save report" : "Log report" %></button></div>
               </form>
             <% } %>

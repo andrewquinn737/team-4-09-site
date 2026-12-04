@@ -20,9 +20,18 @@ async function problems() {
   return rows;
 }
 
+// The newest approved milestones with an achievement line, for the board's "What teams achieved".
+async function achievements() {
+  const { rows } = await pool.query(`select m.title, m.public_summary as achieved, to_char(m.released_at, 'Mon YYYY') as done_on, u.title as problem_title, u.slug
+    from uni_milestones m join uni_applications a on a.id = m.application_id join uni_problems u on u.id = a.problem_id
+    where m.status = 'released' and m.public_summary is not null and a.status = 'accepted' and u.${LIVE}
+    order by m.released_at desc limit 4`);
+  return rows;
+}
+
 router.get("/", page(async (req, res) => {
   res.render("university", {
-    title: "University project board", list: await problems(), ogImage: null,
+    title: "University project board", list: await problems(), achieved: await achievements(), ogImage: null,
     pageDescription: "Real problems from SR&C’s work in the Solomon Islands for university and student teams to take on.",
   });
 }));
@@ -33,9 +42,12 @@ async function findProblem(req, slug) {
     left join pillars p on p.id = u.pillar_id where u.slug = $1`, [slug]);
   const pr = rows[0];
   if (!pr || (!staff && !["open", "in_progress"].includes(pr.status))) return null;
-  // Funding milestones of the accepted team(s): what each step releases and whether it has.
-  // Only the milestone itself is public, never who applied.
-  pr.milestones = (await pool.query(`select m.title, m.amount, m.status, to_char(m.due_on, 'Mon YYYY') as due
+  // Progress of the accepted team(s): each milestone, its funding, and once an admin has
+  // approved it (released the funding), what the team achieved. Never who applied or the
+  // internal progress report.
+  pr.milestones = (await pool.query(`select m.title, m.amount, m.status = 'released' as done,
+        case when m.status = 'released' then m.public_summary end as achieved,
+        to_char(m.due_on, 'Mon YYYY') as due, to_char(m.released_at, 'Mon YYYY') as done_on
       from uni_milestones m join uni_applications a on a.id = m.application_id
       where a.problem_id = $1 and a.status = 'accepted' order by m.due_on nulls last, m.id`, [pr.id])).rows;
   return pr;
