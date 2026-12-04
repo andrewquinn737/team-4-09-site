@@ -1,15 +1,15 @@
 <%
   var canEdit = user.role === "admin" || user.role === "editor";
   var isNew = !row.id;
-  var action = "/admin/records/" + t.name + "/" + (isNew ? "new" : row.id);
+  var action = "/admin/records/" + tbl.name + "/" + (isNew ? "new" : row.id);
   function val(f) { var x = row[f.key]; if (x === null || x === undefined) return ""; if (x instanceof Date) return x.toISOString().slice(0, 10); return String(x); }
   function when(d) { return new Date(d).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }); }
 %>
 <%- include("../partials/head") %>
 <%- include("../partials/admin-header") %>
 <div class="wrap">
-  <%- include("../partials/back-link", { fallback: "/admin/records/" + t.name }) %>
-  <h1 class="admin-title mt8"><%= isNew ? "Add " + t.one : (row.title || row.name) %></h1>
+  <%- include("../partials/back-link", { fallback: "/admin/records/" + tbl.name }) %>
+  <h1 class="admin-title mt8"><%= isNew ? "Add " + tbl.one : (row.title || row.name) %></h1>
   <% if (notice) { %><p class="db-notice" role="status"><%= notice %></p><% } %>
   <% if (Object.keys(errors).length) { %><p class="alert" role="alert"><%= errors._ || "Please fix the highlighted parts. Nothing was saved." %></p><% } %>
 
@@ -17,7 +17,7 @@
     <form class="form record-form panel-card" method="post" action="<%= action %>">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <fieldset <%= canEdit ? "" : "disabled" %>>
-        <% (t.readOnly || []).forEach(function (f) { if (isNew) return; %>
+        <% (tbl.readOnly || []).forEach(function (f) { if (isNew) return; %>
           <div class="field"><span class="field-label"><%= f.label %></span><p class="m0"><strong><%= f.fmt(row[f.key]) %></strong> <span class="muted">(counted automatically)</span></p></div>
         <% }) %>
         <% fields.forEach(function (f) { var id = "f_" + f.key; %>
@@ -48,7 +48,7 @@
             </div>
           <% } %>
         <% }) %>
-        <% if (canEdit) { %><div class="sticky-save"><button class="btn" type="submit"><%= isNew ? "Add " + t.one : "Save changes" %></button><a class="btn btn-ghost" href="/admin/records/<%= t.name %>">Cancel</a></div><% } %>
+        <% if (canEdit) { %><div class="sticky-save"><button class="btn" type="submit"><%= isNew ? "Add " + tbl.one : "Save changes" %></button><a class="btn btn-ghost" href="/admin/records/<%= tbl.name %>">Cancel</a></div><% } %>
       </fieldset>
     </form>
 
@@ -61,7 +61,7 @@
               <li>
                 <div><strong><%= when(h.saved_at) %></strong> <span class="muted">· <%= h.saved_by_name || "staff" %><%= h.note ? " · " + h.note : "" %></span></div>
                 <details><summary>What it said</summary><ul class="link-list"><% fields.forEach(function (f) { if (!(f.key in h.data)) return; %><li><span class="muted"><%= f.label %>:</span> <%= display(f, h.data[f.key]) %></li><% }) %></ul></details>
-                <% if (canEdit) { %><form method="post" action="/admin/records/<%= t.name %>/<%= row.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
+                <% if (canEdit) { %><form method="post" action="/admin/records/<%= tbl.name %>/<%= row.id %>/restore/<%= h.id %>" data-confirm="Put back this version? The current one is kept in the history."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit">Restore</button></form><% } %>
               </li>
             <% }) %>
           </ol>
@@ -71,8 +71,8 @@
   </div>
 
   <% if (!isNew && user.role === "admin") { %>
-    <form method="post" action="/admin/records/<%= t.name %>/<%= row.id %>/delete" class="mt16" data-confirm="Delete &quot;<%= row.title || row.name %>&quot;? It disappears from the website.">
-      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-small" type="submit">Delete <%= t.one %></button>
+    <form method="post" action="/admin/records/<%= tbl.name %>/<%= row.id %>/delete" class="mt16" data-confirm="Delete &quot;<%= row.title || row.name %>&quot;? It disappears from the website.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-outline btn-small" type="submit">Delete <%= tbl.one %></button>
     </form>
   <% } %>
 </div>

@@ -81,13 +81,13 @@
         </div>
         <% if (!i.first_response_at && i.business_days_waiting >= 5) { %><p class="overdue-flag m0"><%- icon("info", 14) %>No reply for <%= i.business_days_waiting %> business days</p><% } %>
         <p class="crm-message-body"><%= i.message %></p>
-        <% if (i.ai_triage) { var t = i.ai_triage; %>
+        <% if (i.ai_triage) { var tri = i.ai_triage; %>
           <div class="ai-summary">
-            <p class="m0"><%- icon("sparkle", 14) %> <strong>AI summary</strong> <span class="tag"><%= String(t.category || "").replace(/_/g, " ") %></span><% if (t.urgency === "high") { %> <span class="tag tag-rejected"><%= URG[t.urgency] %></span><% } %></p>
-            <p class="m0"><%= t.summary %></p>
-            <% if (t.next_step) { %><p class="m0 muted">Suggested next step: <%= t.next_step %></p><% } %>
+            <p class="m0"><%- icon("sparkle", 14) %> <strong>AI summary</strong> <span class="tag"><%= String(tri.category || "").replace(/_/g, " ") %></span><% if (tri.urgency === "high") { %> <span class="tag tag-rejected"><%= URG[tri.urgency] %></span><% } %></p>
+            <p class="m0"><%= tri.summary %></p>
+            <% if (tri.next_step) { %><p class="m0 muted">Suggested next step: <%= tri.next_step %></p><% } %>
           </div>
-          <% if (i === latest && t.suggested_type) { %><%- include("../partials/ai-suggestions", { t: t, c: c, canEdit: canEdit, reviews: aiReviews, staff: staff, pillars: pillarList, inq: inq, csrf: csrf }) %><% } %>
+          <% if (i === latest && tri.suggested_type) { %><%- include("../partials/ai-suggestions", { t: tri, c: c, canEdit: canEdit, reviews: aiReviews, staff: staff, pillars: pillarList, inq: inq, csrf: csrf }) %><% } %>
         <% } %>
         <p class="muted m0 crm-meta">
           <% if (i.pillars) { %>Interested in: <%= i.pillars %>. <% } %>

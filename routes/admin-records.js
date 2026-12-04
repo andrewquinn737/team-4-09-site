@@ -154,13 +154,13 @@ router.get("/:table", load, page(async (req, res) => {
   const fields = await withOptions(t);
   const { rows } = await pool.query(`select * from ${t.name} order by ${t.order}`); // table/order come from TABLES, never the request
   const cols = t.list.map((k) => fields.find((f) => f.key === k) || (t.readOnly || []).find((f) => f.key === k) || { key: k, label: k });
-  res.render("admin/records", { title: t.title, t, rows, cols, display, notice: req.query.notice || null });
+  res.render("admin/records", { title: t.title, tbl: t, rows, cols, display, notice: req.query.notice || null });
 }));
 
 async function renderForm(res, t, row, { errors = {}, status = 200, notice = null } = {}) {
   const fields = await withOptions(t);
   const history = row.id ? await versions.list(`record:${t.name}`, row.id, 10) : [];
-  res.status(status).render("admin/record-form", { title: (row.id ? "Edit " : "Add ") + t.one, t, row, fields, errors, history, display, notice });
+  res.status(status).render("admin/record-form", { title: (row.id ? "Edit " : "Add ") + t.one, tbl: t, row, fields, errors, history, display, notice });
 }
 
 router.get("/:table/new", load, requireRole("editor"), page(async (req, res) => {
