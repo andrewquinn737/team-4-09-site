@@ -81,6 +81,11 @@ they stay queued (visible in Admin → Email). Domain setup (SPF, DKIM, DMARC) i
 `docs/email-setup.md`. Payments setup: `docs/payments-setup.md`. Social media:
 `docs/social-media-setup.md`.
 
+### Security
+
+The threat model (`docs/threat-model.md`) lists what the site protects, who could cause harm,
+how each threat is handled and what SR&C should do to keep it safe.
+
 ### Environment settings (Beanstalk → Configuration → Environment properties)
 
 | Setting | Purpose |
