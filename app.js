@@ -61,7 +61,14 @@ app.use(helmet({
 }));
 
 app.use(compression()); // gzip pages: matters on slow, expensive connections
-app.use(express.static(path.join(__dirname, "public"), { maxAge: "7d" }));
+// A withdrawn photo (or one showing children without consent) skips the static files, so its
+// direct address 404s for the public; signed-in staff still see it (lib/photoGate.js).
+const statics = express.static(path.join(__dirname, "public"), { maxAge: "7d" });
+const photoGate = require("./lib/photoGate");
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/img/")) return statics(req, res, next);
+  photoGate.blocked(req.path).then((no) => (no ? next() : statics(req, res, next)), () => statics(req, res, next));
+});
 // Passkey helper for the admin sign-in pages (public/js/mfa.js), served from the npm package.
 app.use("/vendor/simplewebauthn", express.static(path.join(__dirname, "node_modules/@simplewebauthn/browser/dist/bundle"), { maxAge: "7d" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));

@@ -3316,6 +3316,8 @@ html { scroll-behavior: smooth; }
 .g-blue { color: #4285F4; } .g-red { color: #EA4335; } .g-yellow { color: #FBBC05; } .g-green { color: #34A853; }
 .pay-wallet-note { margin: 0; font-size: .88rem; text-align: center; }
 .donate-submit[hidden] { display: none; }
+.pay-soon { padding: 14px 16px; border-radius: 10px; background: #FFF6DB; color: var(--navy); border: 1px solid #F2D27A; }
+.pay-soon svg { vertical-align: -3px; }
 .pay-closed { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 10px; background: #FFF6DB; color: var(--navy); border: 1px solid #F2D27A; }
 .pay-closed[hidden] { display: none; }
 .pay-closed svg { flex: none; margin-top: 2px; }
@@ -3331,6 +3333,10 @@ html { scroll-behavior: smooth; }
 .edits-table th[scope="col"] { vertical-align: bottom; min-width: 170px; }
 .edits-table th[scope="row"] { white-space: nowrap; }
 .edits-table td { vertical-align: top; }
+/* Wide enough tables scroll sideways inside the card instead of being cut off (e.g. three versions at 1024px). */
+.edits-card { min-width: 0; max-width: 100%; }
+.edits-card .table-wrap { max-width: 100%; overflow-x: auto; }
+.edits-table td, .edits-table th[scope="col"] { white-space: normal; overflow-wrap: anywhere; }
 .edit-meta { display: block; font-size: .78rem; font-weight: 500; color: var(--muted, #56616E); text-transform: none; letter-spacing: 0; }
 .edit-meta.warn { color: #8A5300; font-weight: 700; }
 .edit-pick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; margin: 0; font-weight: 400; }

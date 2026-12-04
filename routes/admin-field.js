@@ -234,6 +234,23 @@ router.post("/:id(\\d+)/edits/:rid(\\d+)/:act(apply|dismiss)", requireRole("edit
 }));
 
 // Approve or reject. Rejections need a short reason, which the field worker sees.
+// Approve several waiting entries at once (Field entries list). Only entries still waiting for
+// review with no proposed edits to choose between; anything else is skipped and reported.
+router.post("/approve-selected", requireRole("editor"), csrf, page(async (req, res) => {
+  const ids = [].concat(req.body.ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 300);
+  if (!ids.length) return res.redirect(`/admin/field?status=pending&notice=${encodeURIComponent("Tick the entries to approve first.")}`);
+  const { rows } = await pool.query(`update field_entries e set review_status = 'approved', review_note = null, reviewed_by = $2, reviewed_at = now()
+      where e.id = any($1) and e.review_status = 'pending'
+        and not exists (select 1 from field_entry_revisions r where r.entry_id = e.id and r.status = 'pending')
+      returning e.id`, [ids, req.session.user.id]);
+  for (const r of rows) await audit(req, "approve", "field_entries", r.id, { bulk: true });
+  if (rows.length) require("./public").refresh();
+  const skipped = ids.length - rows.length;
+  const msg = `Approved ${rows.length} entr${rows.length === 1 ? "y" : "ies"}. They're on the public site now.`
+    + (skipped ? ` ${skipped} skipped: already reviewed, or with proposed edits to choose between first.` : "");
+  res.redirect(`/admin/field?status=pending&notice=${encodeURIComponent(msg)}`);
+}));
+
 router.post("/:id(\\d+)/review", requireRole("editor"), csrf, page(async (req, res) => {
   const decision = req.body.decision === "approve" ? "approved" : req.body.decision === "reject" ? "rejected" : null;
   const note = String(req.body.review_note || "").trim().slice(0, 500) || null;

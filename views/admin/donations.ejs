@@ -19,7 +19,7 @@
       <div class="stat"><strong><%= totals.donors %></strong><span>donor<%= totals.donors === 1 ? "" : "s" %> · <%= totals.gifts %> gift<%= totals.gifts === 1 ? "" : "s" %></span></div>
       <div class="stat"><strong><%= totals.monthly_donors %></strong><span>monthly donor<%= totals.monthly_donors === 1 ? "" : "s" %></span></div>
     </div>
-    <p class="muted mt8"><%= testMode ? "Totals show test gifts only." : "Totals show real gifts only (test gifts are left out)." %> Amounts are the gifts themselves; extra added for card fees isn't counted.</p>
+    <p class="muted mt8"><%= !online ? "Online giving isn't connected yet, so these totals are demo and test gifts only. No real money has been received here." : testMode ? "Totals show test gifts only." : "Totals show real gifts only (test gifts are left out)." %> Amounts are the gifts themselves; extra added for card fees isn't counted.</p>
   </section>
 
   <% if (notice) { %><p class="db-notice mt16" role="status"><%= notice %></p><% } %>

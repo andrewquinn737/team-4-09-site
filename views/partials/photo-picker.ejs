@@ -32,15 +32,16 @@
       <div class="field"><label for="<%= pid %>-alt">Describe the photo <span class="muted">(for people who can't see it)</span></label><input id="<%= pid %>-alt" name="np_alt" maxlength="300" value="<%= up.alt || "" %>" placeholder="e.g. Two builders fitting a water tank in Auki"></div>
       <div class="field"><label for="<%= pid %>-cap">Caption <span class="muted">(optional)</span></label><input id="<%= pid %>-cap" name="np_caption" maxlength="300" value="<%= up.caption || "" %>"></div>
       <fieldset class="field consent-q" data-children-q>
-        <legend>Does it show anyone under 18?</legend>
-        <label class="check-row"><input type="radio" name="np_children" value="no" <%= up.children === "no" ? "checked" : "" %>> No, adults only (or no people)</label>
-        <label class="check-row"><input type="radio" name="np_children" value="yes" <%= up.children === "yes" ? "checked" : "" %>> Yes, it shows children</label>
+        <legend>Who is in it?</legend>
+        <label class="check-row"><input type="radio" name="np_children" value="none" <%= up.children === "none" ? "checked" : "" %>> No one who can be recognized</label>
+        <label class="check-row"><input type="radio" name="np_children" value="no" <%= up.children === "no" ? "checked" : "" %>> Adults only</label>
+        <label class="check-row"><input type="radio" name="np_children" value="yes" <%= up.children === "yes" ? "checked" : "" %>> Children (anyone under 18)</label>
       </fieldset>
       <div class="consent-guardian" data-guardian hidden>
         <label class="check-row"><input type="checkbox" name="np_guardian" <%= up.guardian === "on" ? "checked" : "" %>> A parent or guardian agreed to this photo being published</label>
         <p class="muted site-text-hint">Without this, the photo is saved but stays hidden from the public site until consent is recorded (in Photos).</p>
       </div>
-      <div class="field"><label for="<%= pid %>-by">Who gave consent <span class="muted">(name and relationship; needed for children)</span></label><input id="<%= pid %>-by" name="np_consent_by" maxlength="200" value="<%= up.consent_by || "" %>" placeholder="e.g. Mary K., mother"></div>
+      <div class="field"><label for="<%= pid %>-by">Who gave consent <span class="muted">(needed whenever people can be recognized; for children, name and relationship)</span></label><input id="<%= pid %>-by" name="np_consent_by" maxlength="200" value="<%= up.consent_by || "" %>" placeholder="e.g. Mary K., mother"></div>
       <div class="field"><label for="<%= pid %>-note">Consent note <span class="muted">(optional: where the signed form is kept)</span></label><input id="<%= pid %>-note" name="np_consent_note" maxlength="500" value="<%= up.consent_note || "" %>"></div>
       <% if (!noSelect) { %><p class="muted site-text-hint">The new photo is used here when you save.</p><% } %>
     </div>

@@ -5,7 +5,7 @@
   var toGoal = campaign && values.campaign === String(campaign.id);
   // Until Stripe is connected (Admin > Donations) the payment form is a preview whose button
   // plays the thank-you animation; nothing typed is sent and nothing is charged.
-  var preview = !demoMode && !online;
+  var preview = false; // no payment preview: until Stripe is connected the page says giving opens soon
 %>
 <%- include("partials/head", { backHistoryUnsafe: true, extraHead: preview ? '<link rel="stylesheet" href="/css/celebration.css?v=' + v + '">' : "" }) %>
 <%- include("partials/header") %>
@@ -13,7 +13,7 @@
   heroBack: "/get-involved#give",
   heroEyebrow: t("donate.hero-eyebrow", "GIVE ONLINE"),
   heroTitle: toGoal ? t("donate.goal-title", "Help reach the goal:") + " " + e("campaigns", campaign, "title") : t("donate.hero-title", "Your gift, put to work by local hands."),
-  heroLead: demoMode ? t("donate.demo-lead", "Try the donation form with a one-time or monthly gift.") : t("donate.hero-lead", "Give once or monthly by card, Apple Pay, or Google Pay. It takes about two minutes."),
+  heroLead: demoMode ? t("donate.demo-lead", "Try the donation form with a one-time or monthly gift.") : !online ? t("donate.soon-lead", "Online giving opens soon. Until then, contact us and we’ll explain how to give.") : t("donate.hero-lead", "Give once or monthly by card, Apple Pay, or Google Pay. It takes about two minutes."),
   heroTheme: "green",
   heroWave: false
 }) %>
@@ -51,48 +51,12 @@
       <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? "checked" : "" %>> <%= t("donate.send-me-occasional-updates-showing", "Send me occasional updates showing what gifts achieve") %> <span class="optional"><%= t("donate.optional", "(optional)") %></span></label>
 
       <% if (!demoMode && !online) { %>
-      <%# Payment details. Until online giving is switched on (Stripe keys in Beanstalk) this is
-          the finished design only: the card boxes have no name, so nothing typed in them is ever
-          sent, not even to our server, and the button below never submits. Once Stripe is on,
-          visitors pay on Stripe's own secure page instead (lib/payments.js). %>
-      <fieldset class="pay" id="pay" data-preview>
-        <legend><%= t("donate.payment", "Payment") %></legend>
-        <div class="pay-methods" role="radiogroup" aria-label="Payment method">
-          <label class="pay-method"><input type="radio" name="pay_method_preview" value="card" checked form="pay-preview"><span><%- icon("lock", 18) %><%= t("donate.card", "Card") %></span></label>
-          <label class="pay-method"><input type="radio" name="pay_method_preview" value="apple" form="pay-preview"><span class="pay-apple-mark"><%= t("donate.apple-pay", "Apple Pay") %></span></label>
-          <label class="pay-method"><input type="radio" name="pay_method_preview" value="google" form="pay-preview"><span class="pay-google-mark"><b>G</b><%= t("donate.pay", " Pay") %></span></label>
-        </div>
-
-        <div class="pay-panel" data-pay="card">
-          <div class="field">
-            <label for="cc-number"><%= t("donate.card-number", "Card number") %></label>
-            <div class="pay-input-icon">
-              <input id="cc-number" form="pay-preview" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23">
-              <span class="pay-brands" aria-hidden="true"><span class="pay-brand" data-brand="visa"><%= t("donate.visa", "VISA") %></span><span class="pay-brand" data-brand="mastercard"><%= t("donate.mc", "MC") %></span><span class="pay-brand" data-brand="amex"><%= t("donate.amex", "AMEX") %></span></span>
-            </div>
-          </div>
-          <div class="pay-row">
-            <div class="field"><label for="cc-exp"><%= t("donate.expiry", "Expiry") %></label><input id="cc-exp" form="pay-preview" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"></div>
-            <div class="field"><label for="cc-cvc"><%= t("donate.security-code", "Security code") %></label><input id="cc-cvc" form="pay-preview" inputmode="numeric" autocomplete="cc-csc" placeholder="CVC" maxlength="4"></div>
-          </div>
-          <div class="pay-row">
-            <div class="field"><label for="cc-name"><%= t("donate.name-on-card", "Name on card") %></label><input id="cc-name" form="pay-preview" autocomplete="cc-name"></div>
-            <div class="field"><label for="cc-zip"><%= t("donate.zip-postcode", "ZIP / postcode") %></label><input id="cc-zip" form="pay-preview" autocomplete="postal-code" maxlength="10"></div>
-          </div>
-        </div>
-        <div class="pay-panel" data-pay="apple" hidden>
-          <button type="button" class="pay-wallet pay-wallet-apple" data-pay-confirm><%= t("donate.pay-with", "Pay with ") %><strong><%= t("donate.apple-pay-2", "Apple Pay") %></strong></button>
-          <p class="muted pay-wallet-note"><%= t("donate.you-ll-confirm-with-face", "You’ll confirm with Face ID, Touch ID, or your passcode.") %></p>
-        </div>
-        <div class="pay-panel" data-pay="google" hidden>
-          <button type="button" class="pay-wallet pay-wallet-google" data-pay-confirm><%= t("donate.pay-with-2", "Pay with ") %><strong><span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span> <%= t("donate.pay-2", "Pay") %></strong></button>
-          <p class="muted pay-wallet-note"><%= t("donate.you-ll-confirm-on-your", "You’ll confirm on your phone or in the Google Pay window.") %></p>
-        </div>
-      </fieldset>
-
-      <button class="btn btn-sun donate-submit" type="button" id="donate-submit" data-pay-confirm><%- icon("lock", 18) %><span id="submit-text"><%= t("donate.give-now", "Give now") %></span></button>
-      <p class="pay-closed" id="pay-closed" role="alert" hidden><%- icon("info", 18) %><span><strong><%= t("donate.online-payments-aren-t-switched", "Online payments aren’t switched on yet.") %></strong> <%= t("donate.nothing-was-charged-and-your", "Nothing was charged, and your card details weren’t sent anywhere. Please check back soon, or") %> <a href="/contact?type=donor"><%= t("donate.tell-us-about-your-gift", "tell us about your gift") %></a>.</span></p>
-      <p class="muted donate-fine"><%- icon("lock", 14) %> <%= t("donate.payments-are-processed-securely-by", "Payments are processed securely by Stripe. SR&C never sees or stores your card number. Monthly gifts can be changed or stopped any time.") %> <a href="/privacy"><%= t("donate.privacy-link", "Privacy policy") %></a></p>
+      <%# Online giving isn't connected (Admin > Donations), so there's no payment form: just say so. %>
+      <div class="pay-soon" role="note">
+        <p class="m0"><%- icon("info", 18) %> <strong><%= t("donate.coming-soon", "Online giving is coming soon.") %></strong>
+          <%= t("donate.contact-to-give", "Card payments aren't switched on yet. To give now, contact us and we'll explain how. Nothing on this page charges you.") %></p>
+        <a class="btn btn-sun mt12" href="/contact?type=donor"><%= t("donate.contact-us-to-give", "Contact us to give") %></a>
+      </div>
       <% } else { %>
       <button class="btn btn-sun donate-submit" type="submit" id="donate-submit"><%- icon("lock", 18) %><span id="submit-text"><%= t("donate.continue-to-secure-payment", "Continue to secure payment") %></span></button>
       <% if (demoMode) { %>

@@ -39,6 +39,12 @@
           <button class="btn btn-small <%= c.is_spam ? "" : "btn-ghost" %>" type="submit"><%= c.is_spam ? "Not spam" : "Move to spam" %></button></form>
       <% } %>
     </div>
+  <% } else if (canEdit) { %>
+    <%# Not flagged: still let staff move it to spam if the filter missed it. %>
+    <form class="spam-quiet mt8" method="post" action="/admin/inquiries/<%= c.id %>/spam" data-confirm="Move this inquiry to Possible spam? You can move it back any time.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="spam" value="1">
+      <button class="btn btn-ghost btn-small" type="submit">Move to spam</button>
+    </form>
   <% } %>
 
   <div class="grid grid-2 mt20 crm-grid">

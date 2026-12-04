@@ -3,6 +3,9 @@
 const express = require("express");
 const { randomUUID } = require("node:crypto");
 const { pool } = require("../db");
+const photoGate = require("../lib/photoGate");
+const path = require("path");
+const fs = require("fs");
 const { csrf, sessionSecret } = require("../lib/auth");
 const inq = require("../lib/inquiries");
 const share = require("../lib/share");
@@ -145,19 +148,32 @@ const OG_SOURCE = {
   "/img/og/home-repair.jpg": "g-home-construction.jpg",
 };
 // Admin > Site calls this after a save so the change shows at once instead of within a minute.
-router.refresh = () => { chrome.at = 0; };
+router.refresh = () => { chrome.at = 0; photoGate.bust(); };
+photoGate.setOgSources(OG_SOURCE);
 
 // Photos and PDFs uploaded in the admin (lib/files.js). Built-in files in public/ are served
 // first by express.static; these routes only run when no such file exists. A withdrawn
 // uploaded photo, or one showing children without consent, is only shown to signed-in staff.
 router.get("/img/photos/:name([a-z0-9][a-z0-9._-]+)", page(async (req, res, next) => {
   const f = await require("../lib/files").get(req.params.name);
-  if (!f || f.kind !== "photo") return next();
   const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (!f || f.kind !== "photo") {
+    // A built-in photo the gate held back (withdrawn, or children without consent): staff only.
+    const disk = path.join(__dirname, "..", "public", "img", "photos", req.params.name);
+    if (staff && fs.existsSync(disk)) { res.set("Cache-Control", "private, no-store"); return res.sendFile(disk); }
+    return next();
+  }
   if (!staff && res.locals.photo(f.name, null) === null) return next();
   res.set({ "Content-Type": f.mime, "Cache-Control": staff ? "private, no-store" : "public, max-age=604800" });
   res.end(f.bytes);
 }));
+router.get("/img/og/:name([a-z0-9][a-z0-9._-]+)", (req, res, next) => {
+  // A link-preview copy of a held-back photo: staff only (the gate skipped the static file).
+  const disk = path.join(__dirname, "..", "public", "img", "og", req.params.name);
+  const staff = req.session && req.session.user && req.session.user.role !== "field";
+  if (staff && fs.existsSync(disk)) { res.set("Cache-Control", "private, no-store"); return res.sendFile(disk); }
+  next();
+});
 router.get("/files/:name([a-z0-9][a-z0-9._-]+\\.pdf)", page(async (req, res, next) => {
   const f = await require("../lib/files").get(req.params.name);
   if (!f || f.kind !== "document") return next();
@@ -258,7 +274,7 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
   const { rows } = await pool.query("select * from pillars where slug = $1", [req.params.slug]);
   if (!rows[0]) return next();
   const pillar = rows[0];
-  const [projects, results, photos] = await Promise.all([
+  const [projects, results, photos, stories] = await Promise.all([
     pool.query(`select pr.id, pr.name, pr.province, pr.summary, pr.status, pr.started_on, photo.client_uuid as photo
                 from projects pr
                 left join lateral (
@@ -273,8 +289,9 @@ router.get("/our-work/:slug", page(async (req, res, next) => {
     recentResults(5, pillar.id),
     // Only published photos; a withdrawn photo disappears from the site immediately.
     pool.query("select id, file, alt_text, caption from photos where pillar_id = $1 and status = 'published' and placement = 'gallery' and (not shows_children or guardian_consent) order by sort_order", [pillar.id]),
+    newsUpdates(6, pillar.id), // published stories for this pillar (the story editor says they show here)
   ]);
-  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows });
+  res.render("pillar", { title: pillar.name, ogImage: PILLAR_OG[pillar.slug], pageDescription: pillar.summary, pillar, projects: projects.rows, results, photos: photos.rows, stories });
 }));
 
 // Link-preview photo for each pillar page (no children until guardian consent is confirmed).
@@ -567,6 +584,9 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   if (!donationDemoMode) return next();
   const values = donationValues(req.body);
   const { errors, amountCents } = validateSelection(values);
+  // Same checks as a real gift, so a stray or empty submit doesn't record a demo gift.
+  if (!values.name || values.name.length > 120) errors.name = "Enter your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) || values.email.length > 200) errors.email = "Enter a valid email so we can send your receipt.";
   const campaign = await activeCampaign();
   if (Object.keys(errors).length) return renderDonate(res, { campaign }, values, errors, 400);
 
@@ -577,11 +597,10 @@ router.post("/give/donate/demo", csrf, page(async (req, res, next) => {
   // contact and sends no email.
   if (checkoutLimit(req)) {
     const campaignId = campaign && values.campaign === String(campaign.id) ? campaign.id : null;
-    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 200 ? values.email : "demo@example.invalid";
     await pool.query(`insert into donations (amount_cents, fee_cover_cents, frequency, status, donor_name, donor_email, newsletter,
         designation, campaign_id, checkout_session_id, payment_intent_id, livemode, paid_at, referral_source)
       values ($1, $2, $3, 'paid', $4, $5, false, $6, $7, $8, 'demo', false, now(), $9)`,
-      [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, (values.name || "Demo donor").slice(0, 120), email,
+      [amountCents, values.cover ? payments.feeCover(amountCents) : 0, values.frequency, values.name.slice(0, 120), values.email,
        values.designation, campaignId, `demo_${id}`,
        social.SOURCES.includes(req.session && req.session.ref) ? req.session.ref : null]);
   }

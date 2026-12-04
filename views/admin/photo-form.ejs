@@ -29,15 +29,16 @@
 
         <h2 class="mt16">Consent</h2>
         <fieldset class="field consent-q" data-children-q>
-          <legend>Does it show anyone under 18?</legend>
-          <label class="check-row"><input type="radio" name="shows_children" value="no" <%= p.shows_children ? "" : "checked" %>> No, adults only (or no people)</label>
-          <label class="check-row"><input type="radio" name="shows_children" value="yes" <%= p.shows_children ? "checked" : "" %>> Yes, it shows children</label>
+          <legend>Who is in it?</legend>
+          <label class="check-row"><input type="radio" name="shows_children" value="none" <%= !p.shows_children && p.shows_people === false ? "checked" : "" %>> No one who can be recognized</label>
+          <label class="check-row"><input type="radio" name="shows_children" value="no" <%= !p.shows_children && p.shows_people !== false ? "checked" : "" %>> Adults only</label>
+          <label class="check-row"><input type="radio" name="shows_children" value="yes" <%= p.shows_children ? "checked" : "" %>> Children (anyone under 18)</label>
         </fieldset>
         <div class="consent-guardian" data-guardian <%= p.shows_children ? "" : "hidden" %>>
           <label class="check-row"><input type="checkbox" name="guardian_consent" <%= p.guardian_consent ? "checked" : "" %>> A parent or guardian agreed to this photo being published</label>
         </div>
         <div class="form-pair">
-          <div class="field"><label for="consent_given_by">Who gave consent</label><input id="consent_given_by" name="consent_given_by" maxlength="200" value="<%= p.consent_given_by || "" %>" placeholder="e.g. Mary K., mother"><%- err("consent_given_by") %></div>
+          <div class="field"><label for="consent_given_by">Who gave consent <span class="muted">(needed whenever people can be recognized)</span></label><input id="consent_given_by" name="consent_given_by" maxlength="200" value="<%= p.consent_given_by || "" %>" placeholder="e.g. Mary K., mother"><%- err("consent_given_by") %></div>
           <div class="field"><label for="consent_recorded_on">Date recorded</label><input id="consent_recorded_on" name="consent_recorded_on" type="date" value="<%= p.consent_recorded_on || "" %>"></div>
         </div>
         <div class="field"><label for="consent_note">Note <span class="muted">(e.g. where the signed form is kept)</span></label><input id="consent_note" name="consent_note" maxlength="500" value="<%= p.consent_note || "" %>"></div>

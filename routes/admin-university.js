@@ -136,7 +136,15 @@ router.post("/applications/:id(\\d+)", requireRole("editor"), csrf, page(async (
   // Moving an application along counts as responding to the inquiry (clears the 5-day flag).
   if (status !== "new") await pool.query("update inquiries set first_response_at = coalesce(first_response_at, now()) where id = $1", [a.inquiry_id]);
   await audit(req, "update", "uni_applications", a.id, { scores, total, status: status !== a.status ? { from: a.status, to: status } : undefined });
-  const msg = total === null ? "Saved. Score every part of the rubric to get a total." : `Saved. Score ${total} of ${board.MAX_TOTAL}.`;
+  let msg = total === null ? "Saved. Score every part of the rubric to get a total." : `Saved. Score ${total} of ${board.MAX_TOTAL}.`;
+  // Accepting a team means the problem is being worked on: take it off "Open for applications".
+  if (status === "accepted" && a.status !== "accepted" && a.problem_id) {
+    const moved = await pool.query("update uni_problems set status = 'in_progress', updated_at = now() where id = $1 and status = 'open' returning id", [a.problem_id]);
+    if (moved.rowCount) {
+      await audit(req, "update", "uni_problems", a.problem_id, { status: { from: "open", to: "in_progress" }, why: "a team was accepted" });
+      msg += ` "${a.problem_title}" is now In progress on the public board, so it no longer takes applications.`;
+    }
+  }
   res.redirect(`/admin/university/applications/${a.id}?notice=${encodeURIComponent(msg)}`);
 }));
 
