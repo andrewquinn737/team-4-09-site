@@ -97,6 +97,12 @@ and email, and explains why SR&C should keep the system built on AWS.
 in AWS's Sydney region), the assumptions behind it, how to keep costs down, and the accounts
 SR&C must own.
 
+### Admin guide
+
+`docs/admin-guide.md` is the step-by-step guide for SR&C staff: signing in, answering and
+exporting inquiries, approving field entries, publishing updates, university projects, email,
+donations, the AI assistant and managing staff accounts.
+
 ### Environment settings (Beanstalk → Configuration → Environment properties)
 
 | Setting | Purpose |
