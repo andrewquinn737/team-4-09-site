@@ -1,3 +1,6 @@
+// Add subtle entrance and count-up effects only when the visitor has not requested
+// reduced motion. IntersectionObserver keeps off-screen content idle until needed,
+// and observing individual content avoids moving section backgrounds or page anchors.
 (() => {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (motion.matches || !("IntersectionObserver" in window)) return;
