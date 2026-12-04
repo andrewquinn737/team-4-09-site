@@ -3902,3 +3902,35 @@ fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select
 .give-talk { text-align: center; }
 .milestone .tag { text-transform: none; }
 .milestone details > summary { margin-bottom: 4px; }
+
+/* ---- Give online: the current goal, its steps, and what this gift adds (views/donate.ejs) ---- */
+.goal-box { border: 1px solid #DDE6DC; border-radius: 14px; padding: 16px 18px; margin: 18px 0; background: #F5FAF4; display: grid; gap: 8px; min-width: 0; }
+.goal-eyebrow { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #007A3D; }
+.goal-title { margin: 0; font-size: 1.2rem; }
+.goal-summary, .goal-numbers { margin: 0; }
+.goal-numbers strong { font-size: 1.15rem; }
+.goal-bar { position: relative; height: 14px; border-radius: 999px; background: #E3E8E2; overflow: visible; margin: 6px 0 4px; }
+.goal-fill, .goal-gift { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; transition: width .3s ease, left .3s ease; }
+.goal-fill { background: #007A3D; }
+.goal-gift { background: repeating-linear-gradient(45deg, #FCD116 0 6px, #F2C200 6px 12px); box-shadow: 0 0 0 2px #fff inset; }
+.goal-mark { position: absolute; top: -4px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #9AA7A0; }
+.goal-mark.is-reached { background: #005C2E; }
+.goal-mark.is-yours { background: #B58900; }
+.goal-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: .9375rem; }
+.goal-steps li { display: flex; gap: 8px; align-items: flex-start; }
+.goal-step-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 2px solid #9AA7A0; display: grid; place-items: center; color: #fff; }
+.goal-steps li.is-reached .goal-step-dot { background: #007A3D; border-color: #007A3D; }
+.goal-steps li.is-next .goal-step-dot { border-color: #007A3D; }
+.goal-steps li.is-yours .goal-step-dot { background: #FCD116; border-color: #B58900; }
+.goal-steps li.is-yours strong { color: #7A5C00; }
+.goal-step-state { color: var(--muted, #5B6875); font-size: .875rem; }
+.goal-you { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px dashed #F2C200; font-weight: 600; }
+.goal-you:empty { display: none; }
+.goal-count { margin-top: 2px; }
+
+/* ---- University problem: funding released at each milestone (views/university-problem.ejs) ---- */
+.uni-funding { margin-top: 28px; }
+.uni-funding .progress { width: 100%; margin: 8px 0; }
+.uni-milestones { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.uni-milestones li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #DDE2E7; border-radius: 10px; background: #fff; }
+.uni-milestones .tag { white-space: nowrap; }

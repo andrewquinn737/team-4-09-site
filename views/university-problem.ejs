@@ -31,6 +31,27 @@
         <% if (pr.location) { %><dt><%= t("university_problem.where", "Where") %></dt><dd><%= pr.location %></dd><% } %>
         <% if (pr.support_note) { %><dt><%= t("university_problem.support", "Support from SR&C") %></dt><dd><%= pr.support_note %></dd><% } %>
       </dl>
+
+      <% if (pr.milestones && pr.milestones.length) {
+        var planned = pr.milestones.reduce(function (s, m) { return s + Number(m.amount); }, 0);
+        var released = pr.milestones.filter(function (m) { return m.status === "released"; }).reduce(function (s, m) { return s + Number(m.amount); }, 0);
+        var usd = function (n) { return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); };
+        var STATE = { planned: ["Planned", "tag-planned"], report_in: ["Progress report in", "tag-pending"], released: ["Funding released", "tag-approved"] };
+      %>
+      <section class="uni-funding" aria-labelledby="uni-funding-heading">
+        <h2 id="uni-funding-heading"><%= t("university_problem.funding", "Funding milestones") %></h2>
+        <p class="muted m0"><%= t("university_problem.funding-intro", "A student team is working on this. SR&C releases funding at each milestone, after the team's progress report.") %></p>
+        <p class="m0 mt8"><strong><%= usd(released) %></strong> <%= t("university_problem.released-of", "released of") %> <%= usd(planned) %></p>
+        <progress class="progress" max="<%= planned || 1 %>" value="<%= released %>" aria-label="<%= usd(released) %> of <%= usd(planned) %> released"></progress>
+        <ol class="uni-milestones">
+          <% pr.milestones.forEach(function (m) { var st = STATE[m.status] || STATE.planned; %>
+            <li><span><strong><%= m.title %></strong><% if (m.due) { %> <span class="muted">· <%= m.due %></span><% } %></span>
+              <span><%= usd(m.amount) %> <span class="tag <%= st[1] %>"><%= st[0] %></span></span></li>
+          <% }) %>
+        </ol>
+        <p class="mt12 m0"><a href="/give/donate"><%= t("university_problem.support-link", "Support SR&C's work") %> →</a></p>
+      </section>
+      <% } %>
     </article>
 
     <div class="panel-card uni-apply" id="apply">

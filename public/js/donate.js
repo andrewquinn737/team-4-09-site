@@ -19,6 +19,46 @@
   // Same formula as lib/payments.js feeCover(): Stripe's 2.9% + 30c.
   function fee(cents) { return Math.ceil((cents + 30) / (1 - 0.029)) - cents; }
 
+  // ---- The current goal: progress bar, its steps, and what this gift adds ---------------------
+  var goalBox = document.getElementById("goal-box");
+  var goalCount = document.getElementById("goal-count");
+  var goalYou = document.getElementById("goal-you");
+  function usd(d) { return "$" + Math.round(d).toLocaleString("en-US"); }
+  function showGoal(cents, monthly) {
+    if (!goalBox) return;
+    var goal = Number(goalBox.dataset.goal), raised = Number(goalBox.dataset.raised);
+    var steps = []; try { steps = JSON.parse(goalBox.dataset.steps || "[]"); } catch (err) { steps = []; }
+    var pct = function (d) { return Math.max(0, Math.min(100, 100 * d / goal)); };
+    var counting = goalCount ? goalCount.checked : false;
+    var gift = counting ? cents / 100 : 0; // the gift itself; extra for card fees isn't counted
+    var after = raised + gift;
+    goalBox.querySelector("[data-goal-fill]").style.width = pct(raised) + "%";
+    var giftBar = goalBox.querySelector("[data-goal-gift]");
+    giftBar.style.left = pct(raised) + "%";
+    giftBar.style.width = Math.max(0, pct(after) - pct(raised)) + "%";
+    goalBox.querySelectorAll("[data-goal-mark]").forEach(function (m) {
+      var a = Number(m.getAttribute("data-goal-mark"));
+      m.style.left = pct(a) + "%";
+      m.classList.toggle("is-yours", a > raised && a <= after);
+    });
+    goalBox.querySelectorAll("[data-goal-step]").forEach(function (li) {
+      var a = Number(li.getAttribute("data-goal-step"));
+      li.classList.toggle("is-yours", a > raised && a <= after);
+    });
+    if (!goalYou) return;
+    if (!counting) { goalYou.textContent = "Your gift goes where it's needed most, not toward this goal."; return; }
+    if (!gift) { goalYou.textContent = "Choose an amount to see what it adds to the goal."; return; }
+    var parts = ["Your " + usd(gift) + (monthly ? " this month" : "") + " brings the goal to " + usd(Math.min(after, goal)) + " of " + usd(goal) + " (" + Math.round(pct(after)) + "%)."];
+    var hit = steps.filter(function (s) { return s[0] > raised && s[0] <= after; });
+    var next = steps.filter(function (s) { return s[0] > after; })[0];
+    if (after >= goal && raised < goal) parts.push("That completes the goal!");
+    else if (hit.length) parts.push("It reaches the step: " + hit[hit.length - 1][1] + ".");
+    if (next && after < goal) parts.push(usd(next[0] - after) + " more reaches the next step: " + next[1] + ".");
+    else if (!next && after < goal) parts.push(usd(goal - after) + " still to go.");
+    goalYou.textContent = parts.join(" ");
+  }
+  if (goalCount) goalCount.addEventListener("change", function () { update(); });
+
   function chosen(name) {
     var el = form.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -43,6 +83,7 @@
       if (summary.textContent !== message) summary.textContent = message;
       return;
     }
+    showGoal(cents, monthly);
     if (cents) {
       var f = fee(cents);
       coverLabel.textContent = "Add " + money(f) + " to cover card fees, so SR&C receives your whole " + money(cents) + ".";

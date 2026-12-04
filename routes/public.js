@@ -508,7 +508,8 @@ const donationDemoMode = process.env.DONATION_DEMO_MODE === "true";
 
 function renderDonate(res, opts, values, errors, status = 200) {
   res.status(status).render("donate", {
-    title: "Give online", ...opts, values, errors, presets, designations,
+    title: "Give online", goalLink: false, ...opts, values, errors, presets, designations,
+    goalSteps: require("../lib/goalSteps").forCampaign(opts.campaign),
     online: payments.configured(), testMode: payments.testMode(), demoMode: donationDemoMode,
     min: payments.MIN_DOLLARS, max: payments.MAX_DOLLARS,
     pageDescription: "Give online to Solomon Rise & Care: once or monthly, by card, Apple Pay, or Google Pay.",
@@ -534,8 +535,10 @@ router.get("/give/donate", page(async (req, res) => {
   const { errors } = validateSelection(values);
   if (values.amount === "other" && !values.custom && req.query.custom === undefined) delete errors.amount;
   res.set("Cache-Control", "no-store");
-  renderDonate(res, { campaign, canceled: req.query.canceled === "1" }, {
-    ...values, campaign: toGoal ? String(campaign.id) : "", cover: "yes",
+  // The current goal is shown with its progress, and a gift counts toward it unless the donor
+  // unticks that (or the link says campaign=none).
+  renderDonate(res, { campaign, goalLink: toGoal, canceled: req.query.canceled === "1" }, {
+    ...values, campaign: campaign && req.query.campaign !== "none" ? String(campaign.id) : "", cover: "yes",
   }, errors, Object.keys(errors).length ? 400 : 200);
 }));
 

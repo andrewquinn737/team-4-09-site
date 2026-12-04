@@ -33,6 +33,11 @@ async function findProblem(req, slug) {
     left join pillars p on p.id = u.pillar_id where u.slug = $1`, [slug]);
   const pr = rows[0];
   if (!pr || (!staff && !["open", "in_progress"].includes(pr.status))) return null;
+  // Funding milestones of the accepted team(s): what each step releases and whether it has.
+  // Only the milestone itself is public, never who applied.
+  pr.milestones = (await pool.query(`select m.title, m.amount, m.status, to_char(m.due_on, 'Mon YYYY') as due
+      from uni_milestones m join uni_applications a on a.id = m.application_id
+      where a.problem_id = $1 and a.status = 'accepted' order by m.due_on nulls last, m.id`, [pr.id])).rows;
   return pr;
 }
 

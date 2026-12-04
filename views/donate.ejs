@@ -12,7 +12,7 @@
 <%- include("partials/page-hero", {
   heroBack: "/get-involved#give",
   heroEyebrow: t("donate.hero-eyebrow", "GIVE ONLINE"),
-  heroTitle: toGoal ? t("donate.goal-title", "Help reach the goal:") + " " + e("campaigns", campaign, "title") : t("donate.hero-title", "Your gift, put to work by local hands."),
+  heroTitle: goalLink ? t("donate.goal-title", "Help reach the goal:") + " " + e("campaigns", campaign, "title") : t("donate.hero-title", "Your gift, put to work by local hands."),
   heroLead: demoMode ? t("donate.demo-lead", "Try the donation form with a one-time or monthly gift.") : !online ? t("donate.soon-lead", "Online giving opens soon. Until then, contact us and we’ll explain how to give.") : t("donate.hero-lead", "Give once or monthly by card, Apple Pay, or Google Pay. It takes about two minutes."),
   heroTheme: "green",
   heroWave: false
@@ -31,9 +31,41 @@
     <form class="form donate-form" method="post" action="/give/donate" novalidate id="donate-form"<% if (demoMode) { %> data-demo<% } %>>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <% if (demoMode) { %><input type="hidden" name="demo" value="1"><% } %>
-      <% if (toGoal) { %><input type="hidden" name="campaign" value="<%= campaign.id %>"><% } %>
 
       <%- include("partials/donation-selection") %>
+
+      <% if (campaign) {
+        var goal = Number(campaign.goal_amount), raised = Number(campaign.raised_amount || 0);
+        var pctNow = Math.min(100, Math.round(100 * raised / goal));
+        var nextStep = goalSteps.filter(function (s) { return !s.reached; })[0];
+        var usd = function (n) { return "$" + Number(n).toLocaleString("en-US"); };
+      %>
+      <%# The current fundraising goal: its progress, the steps along it, and (public/js/donate.js)
+          what the chosen gift adds. Counted from real paid gifts; card-fee extras aren't counted. %>
+      <fieldset class="goal-box" id="goal-box" data-goal="<%= goal %>" data-raised="<%= raised %>" data-steps="<%= JSON.stringify(goalSteps.map(function (s) { return [s.amount, s.title]; })) %>">
+        <legend class="sr-only"><%= t("donate.goal-legend", "The current goal") %></legend>
+        <p class="goal-eyebrow"><%- icon("target", 16) %> <%= t("donate.goal-eyebrow", "Current goal") %></p>
+        <h2 class="goal-title"><%= e("campaigns", campaign, "title") %></h2>
+        <% if (campaign.summary) { %><p class="muted goal-summary"><%= e("campaigns", campaign, "summary") %></p><% } %>
+        <p class="goal-numbers"><strong><%= usd(raised) %></strong> <%= t("donate.goal-raised-of", "raised of") %> <%= usd(goal) %> · <%= pctNow %>%<%= campaign.donor_count ? " · " + campaign.donor_count + " donor" + (campaign.donor_count === 1 ? "" : "s") : "" %></p>
+        <div class="goal-bar" role="img" aria-label="<%= pctNow %>% of the <%= usd(goal) %> goal raised">
+          <span class="goal-fill" data-goal-fill></span><span class="goal-gift" data-goal-gift></span>
+          <% goalSteps.forEach(function (s) { %><span class="goal-mark<%= s.reached ? " is-reached" : "" %>" data-goal-mark="<%= s.amount %>"></span><% }) %>
+        </div>
+        <% if (goalSteps.length) { %>
+          <ol class="goal-steps">
+            <% goalSteps.forEach(function (s) { %>
+              <li class="<%= s.reached ? "is-reached" : s === nextStep ? "is-next" : "" %>" data-goal-step="<%= s.amount %>">
+                <span class="goal-step-dot" aria-hidden="true"><%- s.reached ? icon("check", 14) : "" %></span>
+                <span><strong><%= usd(s.amount) %></strong> <%= s.title %><span class="goal-step-state"><%= s.reached ? " · reached" : s === nextStep ? " · next step" : "" %></span></span>
+              </li>
+            <% }) %>
+          </ol>
+        <% } %>
+        <p class="goal-you" id="goal-you" aria-live="polite"></p>
+        <label class="check goal-count"><input type="checkbox" name="campaign" value="<%= campaign.id %>" id="goal-count" <%= values.campaign === String(campaign.id) ? "checked" : "" %>> <%= t("donate.goal-count", "Count my gift toward this goal") %></label>
+      </fieldset>
+      <% } %>
 
       <label class="check donate-cover"><input type="checkbox" name="cover" value="yes" id="cover" <%= values.cover ? "checked" : "" %>>
         <span><span id="cover-label"><%= t("donate.add-about-3-to-cover", "Add about 3% to cover card fees, so SR&C receives your whole gift.") %></span> <span class="optional"><%= t("donate.optional", "(optional)") %></span></span></label>

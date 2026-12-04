@@ -68,6 +68,9 @@ const TABLES = {
       { key: "goal_amount", label: "Target (US dollars)", type: "number", required: true, min: 1, max: 100000000 },
       { key: "project_id", label: "Project it pays for", type: "select", options: projectOptions, empty: "None" },
       { key: "ends_on", label: "Ends on", type: "date", hint: "Optional. The goal stops showing after this day." },
+      { key: "milestones", label: "Steps along the way", type: "textarea", max: 2000,
+        hint: "Optional. One per line: an amount, a bar, then what it pays for, e.g. \"1500 | First 3 water tanks\". The Give page shows them on the progress bar and tells donors which step their gift helps reach.",
+        check: (v, body) => require("../lib/goalSteps").check(v, Number(body.goal_amount) || 0) },
       { key: "active", label: "Show this goal on the website", type: "boolean", default: false },
     ],
   },
@@ -141,6 +144,8 @@ function read(fields, body) {
     } else {
       v = raw.replace(/\r\n?/g, "\n").slice(0, f.max || 500) || null;
     }
+    // A field's own check, given the whole form (e.g. goal steps must be within the target).
+    if (f.check && v != null) { const msg = f.check(v, body); if (msg) { errors[f.key] = msg; continue; } }
     if (f.required && (v === null || v === "")) { errors[f.key] = `${f.label} is needed.`; continue; }
     values[f.key] = v;
   }
